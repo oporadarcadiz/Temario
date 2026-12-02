@@ -48,6 +48,25 @@ function parseCallback(update){
   if(!match||!ACTIONS.has(match[1])||!REVIEW_ID.test(match[2])||!string(q?.id))return null;
   return {accion:match[1],revision_id:match[2],callback_query_id:string(q.id),telegram_message_id:q.message?.message_id??null,chat_id:q.message?.chat?.id??null};
 }
+function decisionPatch(existing,callback,at){
+  // Pasar a actualizar la fila YA encontrada por revision_id; nunca añadir una fila.
+  const id=string(callback?.revision_id);
+  if(!existing||string(existing.revision_id)!==id||!REVIEW_ID.test(id))
+    return {ok:false,reason:'La revisión no existe o no coincide exactamente',patch:null};
+  const action=string(callback?.accion);
+  if(!ACTIONS.has(action)||!string(callback?.callback_query_id))
+    return {ok:false,reason:'Pulsación inválida',patch:null};
+  const previous=string(existing.decision);
+  if(previous===action)return {ok:true,idempotent:true,patch:null,notice:'Decisión ya registrada. La publicación se comprueba por separado.'};
+  if(previous&&previous!==action)
+    return {ok:false,reason:'La ficha tiene otra decisión; requiere corrección explícita',patch:null};
+  if(!at||Number.isNaN(Date.parse(at)))return {ok:false,reason:'Fecha de decisión inválida',patch:null};
+  const state=action==='ACEPTAR'?'Aprobada — pendiente de verificar datos y publicación':action==='RECHAZAR'?'Rechazada':'Pendiente de corregir';
+  return {ok:true,idempotent:false,patch:{
+    revision_id:id,decision:action,estado_revision:state,aprobacion:action==='ACEPTAR'?'Aprobada':action==='RECHAZAR'?'Rechazada':'Pendiente',
+    fecha_decision:at,callback_query_id:string(callback.callback_query_id),publicado:false
+  },notice:action==='ACEPTAR'?'Aprobación registrada. Validando datos y publicación; todavía NO está publicada.':action==='RECHAZAR'?'Rechazo registrado. No se publicará.':'Pendiente de corrección. No se publicará.'};
+}
 function validateDecision(row={},opts={}){
   const issues=[],revision_id=string(row.revision_id);
   const action=string(row.decision||row.aprobacion).toUpperCase();
@@ -116,4 +135,4 @@ function uniqueNotices(rows=[]){
   }
   return out;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={parseCallback,titleKind,kind,validateDecision,confirmPublication,noticeCategory,formatNotice,uniqueNotices,iso,url};
+if(typeof module!=='undefined'&&module.exports)module.exports={parseCallback,titleKind,kind,decisionPatch,validateDecision,confirmPublication,noticeCategory,formatNotice,uniqueNotices,iso,url};
