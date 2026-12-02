@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {parseCallback,titleKind,kind,validateDecision,confirmPublication,noticeCategory,formatNotice,uniqueNotices}=require('./radar-review-guard');
+const {parseCallback,titleKind,kind,decisionPatch,validateDecision,confirmPublication,noticeCategory,formatNotice,uniqueNotices}=require('./radar-review-guard');
 const ID='REV-RADAR-78C58DFE';
 const F='https://www.bopcadiz.es/anuncio.pdf';
 const row={revision_id:ID,decision:'ACEPTAR',titulo:'Modificacion de la bolsa de empleo temporal',
@@ -71,4 +71,18 @@ check('No se repiten avisos del mismo anuncio aunque tengan revision_id diferent
   const output=uniqueNotices([events,copied,error]);
   assert.equal(output.length,1);
   assert.equal(output[0].revision_id,ID);
+});
+
+check('ACEPTAR actualiza SOLO la misma fila y nunca afirma publicación',()=>{
+  const existing={revision_id:ID,decision:'',estado_revision:'Pendiente de validar'};
+  const callback={accion:'ACEPTAR',revision_id:ID,callback_query_id:'telegram-123'};
+  const update=decisionPatch(existing,callback,'2026-12-02T07:16:51Z');
+  assert.equal(update.ok,true);
+  assert.equal(update.patch.revision_id,ID);
+  assert.equal(update.patch.decision,'ACEPTAR');
+  assert.equal(update.patch.publicado,false);
+  assert.match(update.notice,/todavía NO está publicada/);
+  assert.equal(decisionPatch({...existing,decision:'ACEPTAR'},callback,'2026-12-02T07:16:51Z').idempotent,true);
+  assert.equal(decisionPatch(existing,{...callback,revision_id:'REV-RADAR-OTRA'},'2026-12-02T07:16:51Z').ok,false);
+  assert.equal(decisionPatch({...existing,decision:'RECHAZAR'},callback,'2026-12-02T07:16:51Z').ok,false);
 });
