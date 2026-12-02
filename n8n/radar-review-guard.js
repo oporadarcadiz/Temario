@@ -18,7 +18,14 @@ const REASONS={
 };
 function string(value){return String(value??'').trim();}
 function iso(value){if(!OFFICIAL_DATE.test(string(value)))return false;const d=new Date(value+'T12:00:00Z');return !Number.isNaN(+d)&&d.toISOString().slice(0,10)===value;}
-function url(value){try{const u=new URL(string(value));return u.protocol==='https:'&&!!u.hostname;}catch{return false;}}
+function url(value){
+  const v=string(value);
+  if(!/^https:\/\/[^\s/?#@]+(?:[/?#]|$)/i.test(v))return false;
+  if(typeof URL==='function'){
+    try{const u=new URL(v);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}
+  }
+  return /^https:\/\/[a-z\d.-]+\.[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i.test(v);
+}
 function titleKind(input={}){
   const t=string(input.titulo||input.title).toLowerCase();
   if(input.error||input.tipo_evento==='ERROR_FUENTE'||/no se pudo consultar la fuente|http 40[0-9]|error de fuente/.test(t))return 'ERROR_FUENTE';
