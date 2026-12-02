@@ -6,7 +6,7 @@ const F='https://www.bopcadiz.es/anuncio.pdf';
 const row={revision_id:ID,decision:'ACEPTAR',titulo:'Modificacion de la bolsa de empleo temporal',
   organismo:'Agencia publica',dedupe_key:'BOJA-7975bfc3',fecha_oficial:'2026-12-02',url_oficial:F};
 const opts={officialVerified:true,scopeVerified:true};
-const events={...row,clasificacion_verificada:'CAMBIO_IMPORTANTE',convocatoria_id:'OPO-2026-UNICA',
+const events={...row,clasificacion_verificada:'CAMBIO_IMPORTANTE',convocatoria_id:'OPO-2026-UNICA',evento_id:'EVT-OPO-2026-UNICA-ABC',
   evento_dedupe_key:'EVT-OPO-2026-UNICA-ABC',tipo_evento:'correccion_bases'};
 const fresh={...row,clasificacion_verificada:'NUEVA',fecha_inicio_plazo:'2026-12-01',
   fecha_fin_plazo:'2026-12-06'};
@@ -49,7 +49,7 @@ check('Callback mantiene revision_id exacto y exige formato conocido',()=>{
   assert.equal(parseCallback({message:{text:'ACEPTAR|'+ID}}),null);
 });
 check('Ningún supuesto envío confirma publicación sin relectura y URL visible',()=>{
-  let ack={id:'OPO-2026-UNICA',dedupe_key:'EVT-OPO-2026-UNICA-ABC',
+  let ack={id:'EVT-OPO-2026-UNICA-ABC',evento_dedupe_key:'EVT-OPO-2026-UNICA-ABC',
     published:true,readback:true,urlVisible:true};
   assert.equal(confirmPublication(events,ack),true);
   assert.equal(confirmPublication(events,{...ack,readback:false}),false);
@@ -85,4 +85,6 @@ check('ACEPTAR actualiza SOLO la misma fila y nunca afirma publicación',()=>{
   assert.equal(decisionPatch({...existing,decision:'ACEPTAR'},callback,'2026-12-02T07:16:51Z').idempotent,true);
   assert.equal(decisionPatch(existing,{...callback,revision_id:'REV-RADAR-OTRA'},'2026-12-02T07:16:51Z').ok,false);
   assert.equal(decisionPatch({...existing,decision:'RECHAZAR'},callback,'2026-12-02T07:16:51Z').ok,false);
+  assert.equal(decisionPatch({...existing,publicado:true},callback,'2026-12-02T07:16:51Z').ok,false);
+  assert.equal(decisionPatch({...existing,publicado:'TRUE'},callback,'2026-12-02T07:16:51Z').ok,false);
 });
