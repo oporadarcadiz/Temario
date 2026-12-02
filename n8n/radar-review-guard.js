@@ -70,7 +70,7 @@ function confirmPublication(row,ack){
   // Solo el acuse de escritura más la relectura de la misma identidad acredita publicación.
   const target=string(row.convocatoria_id||row.evento_id);
   const sameId=target&&string(ack?.id)===target;
-  const sameDedupe=string(ack?.dedupe_key)===string(row.evento_dedupe_key||row.dedupe_key);
+  const sameDedupe=string(ack?.evento_dedupe_key||ack?.dedupe_key)===string(row.evento_dedupe_key||row.dedupe_key);
   return Boolean(sameId&&sameDedupe&&ack?.published===true&&ack?.readback===true&&ack?.urlVisible===true);
 }
 function noticeCategory(row={},opts={}){
@@ -86,16 +86,27 @@ function noticeCategory(row={},opts={}){
 function formatNotice(row={},opts={}){
   const category=noticeCategory(row,opts);
   if(category==='INFORME_TECNICO'||category==='EXCLUIR')return null;
-  const labels={CAMBIO_DE_CONVOCATORIA:'CAMBIO EN CONVOCATORIA EXISTENTE',SOLO_INTEGRANTES_BOLSA:'LLAMAMIENTO SOLO PARA PERSONAS DE LA BOLSA',PENDIENTE_DE_VERIFICAR:'PENDIENTE DE VERIFICAR',INSCRIPCION_ABIERTA:'INSCRIPCION ABIERTA A NUEVAS PERSONAS',SIN_INSCRIPCION_CONFIRMADA:'NO HAY INSCRIPCION ABIERTA CONFIRMADA'};
+  const labels={CAMBIO_DE_CONVOCATORIA:'CAMBIO EN UNA CONVOCATORIA EXISTENTE',SOLO_INTEGRANTES_BOLSA:'LLAMAMIENTO SOLO PARA PERSONAS DE LA BOLSA',PENDIENTE_DE_VERIFICAR:'PENDIENTE DE VERIFICAR',INSCRIPCION_ABIERTA:'INSCRIPCIÓN ABIERTA A NUEVAS PERSONAS',SIN_INSCRIPCION_CONFIRMADA:'NO HAY INSCRIPCIÓN ABIERTA CONFIRMADA'};
   const title=string(row.titulo||row.title).replace(/^\d{3}\.\d{3}\.-\s*/,'').slice(0,175);
   const organism=string(row.organismo)||'Organismo pendiente de verificar';
-  const lines=['OPORADARCADIZ - '+labels[category],title,organism];
+  const lines=['OpoRadarCádiz — '+labels[category],title,organism];
   if(opts.openToNewApplicants===true&&opts.deadlineVerified===true&&iso(row.fecha_fin_plazo))lines.push('Ultimo dia para solicitar: '+row.fecha_fin_plazo);
-  if(category==='SOLO_INTEGRANTES_BOLSA')lines.push('No permite apuntarse a la bolsa desde cero: leer requisitos del llamamiento');
-  if(category==='CAMBIO_DE_CONVOCATORIA')lines.push('No crear ficha nueva: enlazar a la convocatoria original');
+  if(category==='SOLO_INTEGRANTES_BOLSA')lines.push('No se puede entrar en la bolsa desde cero mediante este llamamiento; consulta los requisitos oficiales.');
+  if(category==='CAMBIO_DE_CONVOCATORIA')lines.push('No es una plaza nueva: consultar la convocatoria original.');
   if(opts.requirementsText)lines.push('Requisitos: '+string(opts.requirementsText).slice(0,220));
   if(url(row.url_oficial||row.url_fuente))lines.push('Documento oficial: '+string(row.url_oficial||row.url_fuente));
   lines.push('Estado: '+(opts.officialVerified===true?'Revisado':'Pendiente de comprobacion oficial'));
   return lines.join('\n');
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={parseCallback,titleKind,kind,validateDecision,confirmPublication,noticeCategory,formatNotice,iso,url};
+function uniqueNotices(rows=[]){
+  const seen=new Set(),out=[];
+  for(const row of rows){
+    if(noticeCategory(row)==='INFORME_TECNICO'||noticeCategory(row)==='EXCLUIR')continue;
+    const dedupe=string(row.evento_dedupe_key||row.dedupe_key);
+    const key=dedupe&&kind(row)+'|'+dedupe;
+    if(!key||seen.has(key))continue;
+    seen.add(key);out.push(row);
+  }
+  return out;
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={parseCallback,titleKind,kind,validateDecision,confirmPublication,noticeCategory,formatNotice,uniqueNotices,iso,url};
