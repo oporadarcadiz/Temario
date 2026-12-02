@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {parseCallback,titleKind,kind,validateDecision,confirmPublication,noticeCategory,formatNotice}=require('./radar-review-guard');
+const {parseCallback,titleKind,kind,validateDecision,confirmPublication,noticeCategory,formatNotice,uniqueNotices}=require('./radar-review-guard');
 const ID='REV-RADAR-78C58DFE';
 const F='https://www.bopcadiz.es/anuncio.pdf';
 const row={revision_id:ID,decision:'ACEPTAR',titulo:'Modificacion de la bolsa de empleo temporal',
@@ -59,8 +59,16 @@ check('Ningún supuesto envío confirma publicación sin relectura y URL visible
 check('Aviso de plazo abierto informa claramente y no inventa detalles',()=>{
   const msg=formatNotice(fresh,{officialVerified:true,openToNewApplicants:true,
     deadlineVerified:true,requirementsText:'Cumplir las bases'});
-  assert.match(msg,/INSCRIPCION ABIERTA/);
+  assert.match(msg,/INSCRIPCIÓN ABIERTA/);
   assert.match(msg,/2026-12-06/);
   assert.match(msg,/Documento oficial/);
   assert.doesNotMatch(msg,/plazas inventadas/i);
+});
+
+check('No se repiten avisos del mismo anuncio aunque tengan revision_id diferente',()=>{
+  const copied={...events,revision_id:'REV-RADAR-OTRO'};
+  const error={titulo:'No se pudo consultar la fuente',tipo_evento:'ERROR_FUENTE',dedupe_key:'ERR-BOE'};
+  const output=uniqueNotices([events,copied,error]);
+  assert.equal(output.length,1);
+  assert.equal(output[0].revision_id,ID);
 });
