@@ -56,6 +56,7 @@ function decisionPatch(existing,callback,at){
   const action=string(callback?.accion);
   if(!ACTIONS.has(action)||!string(callback?.callback_query_id))
     return {ok:false,reason:'Pulsación inválida',patch:null};
+  if(existing.publicado===true||string(existing.publicado).toUpperCase()==='TRUE')return {ok:false,reason:'Este registro ya está publicado: no alterar su estado',patch:null};
   const previous=string(existing.decision);
   if(previous===action)return {ok:true,idempotent:true,patch:null,notice:'Decisión ya registrada. La publicación se comprueba por separado.'};
   if(previous&&previous!==action)
@@ -84,7 +85,7 @@ function validateDecision(row={},opts={}){
   if(!string(row.dedupe_key))issues.push(REASONS.DEDUPE);
   if(classification==='HITO'||classification==='CAMBIO_IMPORTANTE'){
     if(!string(row.convocatoria_id)||!/^OPO-/.test(string(row.convocatoria_id)))issues.push(REASONS.PARENT);
-    if(!string(row.evento_dedupe_key)||!string(row.tipo_evento))issues.push(REASONS.DEDUPE);
+    if(!/^EVT-/.test(string(row.evento_id))||!string(row.evento_dedupe_key)||!string(row.tipo_evento))issues.push(REASONS.DEDUPE);
   }else if(classification==='NUEVA'){
     if(opts.remuneratedPublicJob!==true||opts.accessType!=='LIBRE')issues.push(REASONS.PUBLIC);
     if(opts.requirementsVerified!==true)issues.push(REASONS.REQUIREMENTS);
@@ -94,7 +95,8 @@ function validateDecision(row={},opts={}){
 }
 function confirmPublication(row,ack){
   // Solo el acuse de escritura más la relectura de la misma identidad acredita publicación.
-  const target=string(row.convocatoria_id||row.evento_id);
+  const event=['HITO','CAMBIO_IMPORTANTE'].includes(kind(row));
+  const target=string(event?row.evento_id:row.convocatoria_id);
   const sameId=target&&string(ack?.id)===target;
   const sameDedupe=string(ack?.evento_dedupe_key||ack?.dedupe_key)===string(row.evento_dedupe_key||row.dedupe_key);
   return Boolean(sameId&&sameDedupe&&ack?.published===true&&ack?.readback===true&&ack?.urlVisible===true);
