@@ -249,7 +249,12 @@ $('claim').addEventListener('submit',async(event)=>{
  }catch{msg('No se pudo conectar con Supabase. Inténtalo de nuevo.')}
  finally{$('submit').disabled=false}
 });
-const requestMode=new URLSearchParams(location.search).get('solicitar')==='1';
+const params=new URLSearchParams(location.search);
+const requestMode=params.get('solicitar')==='1';
+// Solo fragmentos internos conocidos, nunca URLs externas.
+const permittedDestinations=new Set(['#saber-mas','#juegos','#tarjetas','#videos','#video-13-18','#audios','#test']);
+const requestedDestination=permittedDestinations.has(params.get('destino'))?params.get('destino'):'';
+
 if(requestMode){
  document.querySelector('h1').textContent='Solicita la verificación';
  document.querySelector('main > .intro').textContent='Paso 1 de 2: escribe el correo con el que hiciste la compra. Tras confirmar el código aparecerá el formulario para enviar tu número de pedido.';
@@ -285,7 +290,7 @@ async function refresh(){
   );
   if(allowed){
    show('login',false);show('activation',false);show('approved',true);
-   location.replace('../centro/');
+   location.replace('../centro/'+requestedDestination);
    return;
   }
   if(!requestMode){
