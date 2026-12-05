@@ -164,6 +164,9 @@ const URL_BASE="https://jtyjdrrxmuppulbekfai.supabase.co";
 const PUBLISHABLE="sb_publishable_-9m9ilEwGsM4tEBTVXS3FA_aRlVhNNc";
 const sb=createClient(URL_BASE,PUBLISHABLE,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const el=id=>document.getElementById(id);
+const allowedDestinations=new Set(["#saber-mas","#juegos","#tarjetas","#videos","#video-13-18","#audios","#test"]);
+const requestedDestination=()=>allowedDestinations.has(location.hash)?location.hash:"";
+const loginUrl=()=> "../acceso/" + (requestedDestination()?"?destino="+encodeURIComponent(requestedDestination()):"");
 let checking=false;
 async function authorize(){
  if(checking)return;
@@ -174,7 +177,7 @@ async function authorize(){
  try{
   const {data:{user},error:userError}=await sb.auth.getUser();
   if(userError||!user||!user.email_confirmed_at){
-   location.replace("../acceso/");return;
+   location.replace(loginUrl());return;
   }
   const {data:grant,error:grantError}=await sb.from("tema1_access")
    .select("active,expires_at,source_claim_id").eq("user_id",user.id).maybeSingle();
@@ -192,6 +195,8 @@ async function authorize(){
   el("identity").textContent="Acceso personal verificado: "+user.email;
   el("private").hidden=false;
   el("checking").hidden=true;
+  const destination=requestedDestination();
+  if(destination)requestAnimationFrame(()=>el(destination.slice(1))?.scrollIntoView({block:"start"}));
  }catch(_){
   el("checking").hidden=true;
   el("problem").hidden=false;
@@ -248,7 +253,7 @@ async function openDocument(n){
  }finally{btn.disabled=false}
 }
 for(const n of [1,2,3])el("pdf-"+n).addEventListener("click",()=>openDocument(n));
-const GAMES={conecta:"Conecta las señales",caja:"Caja fuerte",trampa:"Caza la trampa",fichas:"Fichas Radar"};
+const GAMES={conecta:"Conecta las señales",caja:"Caja fuerte",trampa:"Detecta el error",fichas:"Fichas Radar"};
 async function openGame(name){
  const button=el("game-"+name),status=el("game-status");
  button.disabled=true;status.textContent="Comprobando tu compra y cargando el juego privado...";
