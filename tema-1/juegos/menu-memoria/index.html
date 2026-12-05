@@ -35,29 +35,43 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;margin
 .media-access a:hover{border-color:var(--gold)}.media-access a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .media-access strong{display:block;color:var(--ink);font-size:clamp(16px,2vw,20px);line-height:1.3}.media-access small{display:block;color:var(--gold);font-size:13px;line-height:1.45;margin-top:6px}.media-access .media-symbol{font-size:25px;flex-shrink:0}.media-access a>span:last-child{margin-left:auto;color:var(--gold);font-size:25px}
 @media(max-width:540px){.media-access{grid-template-columns:1fr;gap:10px}.media-access a{padding:15px}.media-access small{font-size:12px}}
+.study-route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:25px 0 8px}
+.study-route a{min-width:0;display:flex;flex-direction:column;gap:6px;border:1px solid #f6cb7860;border-radius:13px;padding:14px;background:#102039;color:var(--ink);text-decoration:none}
+.study-route a:hover{border-color:var(--gold)}
+.study-route strong{font-size:15px;line-height:1.35;color:var(--gold)}
+.study-route span{font-size:12px;line-height:1.45;color:var(--muted)}
+.route-note{margin:0 0 24px;color:var(--muted);font-size:12px;line-height:1.5}
+.tip{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:8px}
+@media(max-width:680px){.study-route{grid-template-columns:1fr;gap:8px}.study-route a{padding:11px 13px}.study-route span{font-size:12px}}
 </style></head><body><a class="skip" href="#juegos">Ir a los juegos</a>
 <div class="container">
 <header class="masthead"><a class="brand" href="../../radar/" aria-label="OpoRadarCádiz Radar Digital">Opo<b>Radar</b><small>CÁDIZ</small></a><a class="back" href="../../radar/">← Radar Digital</a></header>
 <main><div class="hero"><span class="eyebrow">Constitución Española · Tema 1</span><h1>Entrena tu <em>memoria.</em></h1><p class="lead">Pocas actividades, bien elegidas. Observa, recuerda y comprueba: entrenamientos cortos para memorizar artículos, comprender conceptos jurídicos y preparar el examen.</p></div>
+<nav class="study-route" aria-label="Ruta de aprendizaje recomendada">
+<a href="#ruta-aprender"><strong>Nivel 1 · Aprender</strong><span>Entiende el vocabulario antes de memorizar</span></a>
+<a href="#ruta-practicar"><strong>Nivel 2 · Practicar</strong><span>Detecta errores y explica por qué</span></a>
+<a href="#ruta-dominar"><strong>Nivel 3 · Dominar</strong><span>Comprueba lo aprendido con preguntas</span></a>
+</nav>
+<p class="route-note">Esta ruta es orientativa. Cada actividad conserva su propio motor, preguntas y repaso. Los resultados todavía no se sincronizan entre aulas o dispositivos.</p>
 <nav class="media-access" aria-label="Bibliotecas para estudiar">
 <a href="../../videos/"><span class="media-symbol" aria-hidden="true">🎬</span><span><strong>Estudia con vídeos</strong><small>Explicaciones visuales organizadas por temas</small></span><span aria-hidden="true">›</span></a>
 <a href="../../audios/"><span class="media-symbol" aria-hidden="true">🎧</span><span><strong>Escucha los pódcast</strong><small>Episodios aprobados para estudiar a tu ritmo</small></span><span aria-hidden="true">›</span></a>
 </nav>
 <div id="juegos">
 <section aria-labelledby="visual"><div class="section-head"><div><h2 id="visual">Memoria visual</h2><p class="sub">Aprende a identificar artículos y estructuras a partir de imágenes.</p></div><span class="section-number" aria-hidden="true">01</span></div><div class="grid">
-<a class="activity" href="articulo-en-imagen.html"><span class="details"><span class="name">Artículo en imagen</span><span class="desc">Mira la imagen y recuerda el artículo.</span><span class="action">Practicar con 8 imágenes →</span></span></a>
-<a class="activity" href="https://oporadarcadiz.github.io/Tarjetas-repaso/juegos/centro-radar/tema-1/?modo=visual&amp;radar=4"><span class="details"><span class="name">Mapa constitucional</span><span class="desc">Sitúa títulos y artículos.</span><span class="action">Abrir modo existente →</span></span></a>
+<a class="activity" href="articulo-en-imagen.html"><span class="details"><span class="name">Artículo en imagen</span><span class="desc">Mira la imagen y recuerda el artículo.</span><span class="tip">Observa la ilustración, elige el artículo y comprueba la corrección antes de avanzar.</span><span class="action">Practicar con 8 imágenes →</span></span></a>
+<a class="activity" href="https://oporadarcadiz.github.io/Tarjetas-repaso/juegos/centro-radar/tema-1/?modo=visual&amp;radar=4"><span class="details"><span class="name">Mapa constitucional</span><span class="desc">Sitúa títulos y artículos.</span><span class="tip">Ubica el concepto en la estructura de la Constitución y revisa su explicación.</span><span class="action">Abrir modo existente →</span></span></a>
 </div></section>
 <section aria-labelledby="fichas"><div class="section-head"><div><h2 id="fichas">Fichas y vocabulario</h2><p class="sub">Tres herramientas para recuperar información y comprender el lenguaje jurídico.</p></div><span class="section-number" aria-hidden="true">02</span></div><div class="grid">
-<a class="activity" href="../fichas-radar.html"><span class="details"><span class="name">Fichas Radar</span><span class="desc">Recuerda, revela y repasa.</span><span class="action">Abrir fichas →</span></span></a>
-<a class="activity" href="vocabulario-juridico.html"><span class="details"><span class="name">Vocabulario jurídico</span><span class="desc">Entiende los conceptos jurídicos.</span><span class="action">Elegir una modalidad →</span></span></a>
-<a class="activity" href="../nivel2-disposiciones.html"><span class="details"><span class="name">El candado 4-9-1-1</span><span class="desc">Memoriza las disposiciones.</span><span class="action">Practicar las disposiciones →</span></span></a>
+<a class="activity" href="../fichas-radar.html"><span class="details"><span class="name">Fichas Radar</span><span class="desc">Recuerda, revela y repasa.</span><span class="tip">Intenta responder sin mirar; revela la solución y marca si acertaste o necesitas repaso.</span><span class="action">Abrir fichas →</span></span></a>
+<a id="ruta-aprender" class="activity" href="vocabulario-juridico.html"><span class="details"><span class="name">Vocabulario jurídico</span><span class="desc">Entiende los conceptos jurídicos.</span><span class="tip">Elige una modalidad y practica definiciones, parejas o lenguaje jurídico.</span><span class="action">Elegir una modalidad →</span></span></a>
+<a class="activity" href="../nivel2-disposiciones.html"><span class="details"><span class="name">El candado 4-9-1-1</span><span class="desc">Memoriza las disposiciones.</span><span class="tip">Ajusta los cuatro diales y comprueba la estructura de las disposiciones.</span><span class="action">Practicar las disposiciones →</span></span></a>
 </div></section>
 <section aria-labelledby="precision"><div class="section-head"><div><h2 id="precision">Precisión y examen</h2><p class="sub">Cuatro accesos para comprobar lo aprendido. Algunos contienen modalidades internas de entrenamiento.</p></div><span class="section-number" aria-hidden="true">03</span></div><div class="grid">
-<a class="activity" href="../caza-la-trampa.html"><span class="details"><span class="name">Detecta el error</span><span class="desc">Detecta la trampa.</span><span class="action">Abrir ejercicio →</span></span></a>
-<a class="activity" href="https://oporadarcadiz.github.io/Tarjetas-repaso/juegos/centro-radar/tema-1/?modo=completa&amp;radar=4"><span class="details"><span class="name">Completa la frase</span><span class="desc">Recupera las palabras.</span><span class="action">Practicar literalidad →</span></span></a>
-<a class="activity" href="../nivel3-test.html"><span class="details"><span class="name">Test Radar</span><span class="desc">Muestra gratuita de 5 preguntas; el test completo espera autorización.</span><span class="action">Abrir test →</span></span></a>
-<a class="activity" href="../../simulacro/"><span class="details"><span class="name">Simulacro</span><span class="desc">Prueba gratis de 3 preguntas; el simulacro completo está pendiente.</span><span class="action">Abrir simulacro →</span></span></a>
+<a id="ruta-practicar" class="activity" href="../caza-la-trampa.html"><span class="details"><span class="name">Detecta el error</span><span class="desc">Detecta la trampa.</span><span class="tip">Lee la afirmación, localiza el error y consulta el motivo antes de continuar.</span><span class="action">Abrir ejercicio →</span></span></a>
+<a class="activity" href="https://oporadarcadiz.github.io/Tarjetas-repaso/juegos/centro-radar/tema-1/?modo=completa&amp;radar=4"><span class="details"><span class="name">Completa la frase</span><span class="desc">Recupera las palabras.</span><span class="tip">Recupera el término que falta sin mirar la solución y contrasta el resultado.</span><span class="action">Practicar literalidad →</span></span></a>
+<a id="ruta-dominar" class="activity" href="../nivel3-test.html"><span class="details"><span class="name">Test Radar</span><span class="desc">Muestra gratuita de 5 preguntas; el test completo espera autorización.</span><span class="tip">Responde las cinco preguntas de muestra; el banco completo requiere autorización y validación.</span><span class="action">Abrir test →</span></span></a>
+<a class="activity" href="../../simulacro/"><span class="details"><span class="name">Simulacro</span><span class="desc">Prueba gratis de 3 preguntas; el simulacro completo está pendiente.</span><span class="tip">Haz la miniprueba de tres preguntas y revisa los fallos al terminar.</span><span class="action">Abrir simulacro →</span></span></a>
 </div></section>
 </div>
 <aside class="note"><strong>Tu repaso, en cada juego.</strong> Los fallos y dudas se trabajan dentro de cada actividad, sin un historial central ni sincronización entre webs. <p class="pending"><strong>En construcción:</strong> las propuestas «Imagen y concepto», «¿Quién hace qué?», «Empareja» y «Radar Express» se conservan para una fase posterior, pero no se muestran como juegos disponibles.</p></aside>
