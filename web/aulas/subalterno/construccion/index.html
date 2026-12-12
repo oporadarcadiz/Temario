@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243A">
+  <meta name="robots" content="noindex, nofollow">
+  <title>En construcción · Aula 2 · OpoRadarCádiz</title>
+  <style>
+    :root{--ink:#10243A;--turq:#0B8094;--paper:#F9F8F5;--lilac:#DCCCEC}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.header{height:72px;background:var(--ink);border-bottom:3px solid #F2B544}.wrap{width:min(720px,calc(100% - 32px));margin:auto}.brand{height:69px;display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800}.brand img{width:42px;height:42px;border-radius:8px}.brand small{display:block;font-size:.68rem;letter-spacing:.07em;text-transform:uppercase}.panel{margin:clamp(50px,14vh,130px) auto 0;padding:clamp(28px,6vw,52px);border:1px solid #d5c7e5;border-radius:22px;background:#F7F1FB;text-align:center;box-shadow:0 10px 24px rgba(16,36,58,.09)}.mark{width:74px;height:74px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:var(--lilac);font-size:2rem}.eyebrow{margin:0 0 8px;font-size:.75rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.panel h1{margin:0;font-size:clamp(1.75rem,4vw,2.4rem);line-height:1.1}.panel p{max-width:38rem;margin:14px auto 24px;color:#40566c}.button{display:inline-block;padding:12px 18px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:850}.button:hover,.button:focus-visible{background:var(--turq);outline:3px solid #A9DCE4;outline-offset:3px}
+  </style>
+</head>
+<body>
+  <header class="header"><div class="wrap"><a class="brand" href="/aulas/subalterno/"><img src="/assets/marca-faro-dorado.jpg" alt=""><span>OpoRadarCádiz<small>Aula Virtual · Subalterno Cádiz</small></span></a></div></header>
+  <main class="wrap"><section class="panel" aria-labelledby="titulo"><div class="mark" aria-hidden="true">⌛</div><p class="eyebrow">Aula 2</p><h1 id="titulo">Esta modalidad está en construcción</h1><p id="texto">La estamos preparando para que puedas usarla muy pronto.</p><a class="button" href="/aulas/subalterno/">← Volver al aula</a></section></main>
+  <script>
+    const names={temas:"Tests por temas",aleatorios:"Tests aleatorios",simulacros:"Simulacros",errores:"Mis errores",explicamos:"Te explicamos",normativa:"Normativa y consulta rápida"};
+    const mode=new URLSearchParams(location.search).get("modalidad");
+    if(mode&&names[mode]){document.getElementById("titulo").textContent=names[mode]+" está en construcción";document.getElementById("texto").textContent="Estamos preparando esta modalidad para incorporarla al Aula 2."}
+  </script>
+</body>
+</html>
