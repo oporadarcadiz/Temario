@@ -4,7 +4,7 @@
 set -euo pipefail
 OUT=".cloudflare-dist"
 rm -rf "$OUT"
-mkdir -p "$OUT/assets" "$OUT/aulas/tema-1"
+mkdir -p "$OUT/assets" "$OUT/aulas/tema-1" "$OUT/aulas/subalterno"
 
 # Las páginas públicas del radar y de las muestras gratuitas.
 for name in index.html convocatorias.html convocatoria.html estudiar.html ruta.html cuenta.html planes.html tema1-venta.html condiciones.html privacidad.html; do
@@ -36,6 +36,7 @@ for name in content-sources.json convocatorias.json favicon.svg identidad-oporad
 done
 cp web/aulas/index.html "$OUT/aulas/index.html"
 cp web/aulas/tema-1/index.html "$OUT/aulas/tema-1/index.html"
+cp web/aulas/subalterno/index.html "$OUT/aulas/subalterno/index.html"
 cp web/robots.txt "$OUT/robots.txt"
 cp web/sitemap.xml "$OUT/sitemap.xml"
 
@@ -56,7 +57,7 @@ cat > "$OUT/404.html" <<'HTML404'
 HTML404
 
 # Fallar cerrando el build ante archivos reservados o ausencias inesperadas.
-for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json robots.txt sitemap.xml _redirects 404.html; do
+for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html robots.txt sitemap.xml _redirects 404.html; do
   test -f "$OUT/$required"
 done
 if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then
