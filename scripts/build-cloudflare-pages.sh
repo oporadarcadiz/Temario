@@ -38,6 +38,16 @@ cp web/aulas/index.html "$OUT/aulas/index.html"
 cp web/aulas/tema-1/index.html "$OUT/aulas/tema-1/index.html"
 cp web/aulas/subalterno/index.html "$OUT/aulas/subalterno/index.html"
 cp web/aulas/subalterno/construccion/index.html "$OUT/aulas/subalterno/construccion/index.html"
+
+# Ficha 6: normativa pública en revisión editorial. Solo recursos estáticos.
+mkdir -p "$OUT/aulas/subalterno/normativa/datos" "$OUT/aulas/subalterno/assets"
+for name in index.html app.js styles.css; do
+  test -f "web/aulas/subalterno/normativa/$name"
+  cp "web/aulas/subalterno/normativa/$name" "$OUT/aulas/subalterno/normativa/$name"
+done
+test -f web/aulas/subalterno/normativa/datos/normativa.json
+cp web/aulas/subalterno/normativa/datos/normativa.json "$OUT/aulas/subalterno/normativa/datos/normativa.json"
+cp web/assets/marca-faro-dorado.jpg "$OUT/aulas/subalterno/assets/marca-faro-dorado.jpg"
 cp web/robots.txt "$OUT/robots.txt"
 cp web/sitemap.xml "$OUT/sitemap.xml"
 
@@ -58,7 +68,7 @@ cat > "$OUT/404.html" <<'HTML404'
 HTML404
 
 # Fallar cerrando el build ante archivos reservados o ausencias inesperadas.
-for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/construccion/index.html robots.txt sitemap.xml _redirects 404.html; do
+for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/construccion/index.html aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/datos/normativa.json aulas/subalterno/assets/marca-faro-dorado.jpg robots.txt sitemap.xml _redirects 404.html; do
   test -f "$OUT/$required"
 done
 if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then
