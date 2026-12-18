@@ -279,7 +279,9 @@ async function handle(ctx) {
     const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
     if (!urlBase || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El acceso OTP no está configurado todavía.');
     const endpoint = p === '/auth/otp' ? 'otp' : 'verify';
-    const payload = p === '/auth/otp' ? { email: String(body.email || '').trim(), create_user: false } : { email: String(body.email || '').trim(), token: String(body.token || '').trim(), type: 'email' };
+    // Supabase rechaza create_user:false con otp_disabled en este proyecto.
+    // Crear el usuario de auth no concede acceso: la autorización ACTIVA se comprueba después por UUID.
+    const payload = p === '/auth/otp' ? { email: String(body.email || '').trim(), create_user: true } : { email: String(body.email || '').trim(), token: String(body.token || '').trim(), type: 'email' };
     const res = await fetch(`${urlBase}/auth/v1/${endpoint}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw err(400, 'OTP_NO_VALIDO', data.msg || data.message || 'No se ha podido confirmar el código OTP.');
