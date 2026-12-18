@@ -1,5 +1,19 @@
 .netlify-dist/
 .cloudflare-dist/
-# El banco privado nunca debe entrar en este repositorio público.
+PUNTO_CONTINUIDAD.md
+
+# El banco privado y las credenciales nunca deben entrar en este repositorio público.
 functions/**/_catalogo.server.*
 operacion-aula2-privado/datos/
+_recuperacion/
+_privado/
+datos-privados/
+**/catalogo-ids-temas-1150.json
+**/*respuestas*
+**/*banco*
+*.zip
+*.rar
+*.env
+.dev.vars
+*.pem
+*.key
