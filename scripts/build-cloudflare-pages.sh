@@ -39,6 +39,24 @@ cp web/aulas/tema-1/index.html "$OUT/aulas/tema-1/index.html"
 cp web/aulas/subalterno/index.html "$OUT/aulas/subalterno/index.html"
 cp web/aulas/subalterno/construccion/index.html "$OUT/aulas/subalterno/construccion/index.html"
 
+# Aula 2: seis fichas reutilizadas sin reescribir su lógica validada.
+for name in aula2-client.js aula2-theme.css catalogo-publico.json; do
+  test -f "web/aulas/subalterno/$name"
+  cp "web/aulas/subalterno/$name" "$OUT/aulas/subalterno/$name"
+done
+mkdir -p "$OUT/aulas/subalterno/assets"
+cp web/aulas/subalterno/assets/marca-faro-dorado.jpg "$OUT/aulas/subalterno/assets/marca-faro-dorado.jpg"
+for dir in mis-errores simulacros te-explicamos tests-aleatorios tests-por-temas; do
+  test -d "web/aulas/subalterno/$dir"
+  mkdir -p "$OUT/aulas/subalterno/$dir"
+  cp -R "web/aulas/subalterno/$dir/." "$OUT/aulas/subalterno/$dir/"
+done
+
+# Backend de Aula 2: Functions de Cloudflare. Sin banco, respuestas ni secretos.
+mkdir -p "$OUT/functions/aulas/subalterno/api"
+cp functions/package.json "$OUT/functions/package.json"
+cp "functions/aulas/subalterno/api/[[path]].js" "$OUT/functions/aulas/subalterno/api/[[path]].js"
+
 # Ficha 6: normativa pública en revisión editorial. Solo recursos estáticos.
 mkdir -p "$OUT/aulas/subalterno/normativa/datos" "$OUT/aulas/subalterno/assets"
 for name in index.html app.js styles.css; do
@@ -68,7 +86,7 @@ cat > "$OUT/404.html" <<'HTML404'
 HTML404
 
 # Fallar cerrando el build ante archivos reservados o ausencias inesperadas.
-for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/construccion/index.html aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/datos/normativa.json aulas/subalterno/assets/marca-faro-dorado.jpg robots.txt sitemap.xml _redirects 404.html; do
+for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/construccion/index.html aulas/subalterno/aula2-client.js aulas/subalterno/aula2-theme.css aulas/subalterno/catalogo-publico.json aulas/subalterno/assets/marca-faro-dorado.jpg aulas/subalterno/mis-errores/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/te-explicamos/datos/explicaciones.json aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/tests-por-temas/index.html aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/datos/normativa.json functions/package.json 'functions/aulas/subalterno/api/[[path]].js' robots.txt sitemap.xml _redirects 404.html; do
   test -f "$OUT/$required"
 done
 if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then
@@ -77,6 +95,10 @@ if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -
 fi
 if find "$OUT" -type f | grep -Ei '/(banco-vivo|acceso-premium|seguridad|tests|migrations|admin|juegos)/'; then
   echo "ERROR: ruta reservada en salida pública" >&2
+  exit 1
+fi
+if find "$OUT" -type f | grep -Ei '/(datos-privados|operacion-aula2-privado|catalogo-ids-temas|banco-definitivo)/'; then
+  echo "ERROR: material privado en salida pública" >&2
   exit 1
 fi
 if grep -R -E 'href="/(banco-vivo|acceso-premium)\.html"' "$OUT"; then

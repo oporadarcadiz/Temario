@@ -1,0 +1,71 @@
+d!doctype html>
+dhtml lang="es" data-base="/aulas/subalterno">
+dhead>
+  dscript src="../aula2-client.js">d/script>
+  dmeta charset="utf-8">
+  dmeta name="viewport" content="width=device-width, initial-scale=1">
+  dmeta name="theme-color" content="#10243A">
+  dmeta name="robots" content="noindex, nofollow">
+  dtitle>Simulacros · Ficha 3 · Aula 2 · OpoRadarCádizd/title>
+  dlink rel="stylesheet" href="./simulacros.css">
+d/head>
+dbody>
+  da class="skip" href="#contenido">Ir al contenidod/a>
+  dheader class="site-header">
+    <div class="wrap header-inner">
+      da class="brand" href="../inicio/" aria-label="Volver a Aula 2 de OpoRadarCádiz">
+        dimg class="brand-logo" src="./marca-faro-dorado.jpg" alt="" width="44" height="44">
+        <span>OpoRadarCádizdsmall>Aula Virtual · Subalterno Cádizd/small></span>
+      d/a>
+      <span class="tag">Modalidad 3 · Simulacros</span>
+      da class="header-back" href="../inicio/">← Mi Aulad/a>
+    </div>
+  d/header>
+  dmain class="wrap" id="contenido">
+    dnav class="crumb" aria-label="Miga de pan">da href="../inicio/">Mi Aulad/a><span aria-hidden="true">/</span><strong>Simulacros</strong>d/nav>
+    <div class="qa" role="note"><strong>Simulacro de práctica.</strong> El cronómetro y la corrección los controla el servidor. La nota obtenida es orientativa y no sustituye al baremo oficial.</div>
+    dsection class="hero" aria-labelledby="titulo"><div class="hero-copy"><span class="eyebrow">Aula 2 · Entrenamiento de examen</span>dh1 id="titulo">Simulacrosd/h1>dp>Practica con reloj, preguntas de los diez temas y corrección al finalizar. Sin penalización, de acuerdo con el baremo orientativo del servidor.d/p></div><div class="hero-number" aria-hidden="true">3</div>d/section>
+    dp class="status" id="estadoAcceso" role="status" aria-live="polite">Verificando sesión autorizada de Aula 2…d/p>
+
+    dsection id="configuracion" class="config-grid" aria-labelledby="cfg-title">
+      <div class="panel">dh2 id="cfg-title">Prepara tu simulacrod/h2>dp class="muted">Mismo catálogo definitivo de 1.150 preguntas. La selección y las respuestas correctas permanecen exclusivamente en el servidor.d/p>
+        dfieldset class="quantity">dlegend>Elige la duración y el número de preguntasd/legend>
+          dlabel class="size">dinput type="radio" name="tamano" value="20" checked><span><strong>20 preguntas</strong>dsmall>20 minutos · Práctica cortad/small></span>d/label>
+          dlabel class="size">dinput type="radio" name="tamano" value="40"><span><strong>40 preguntas</strong>dsmall>40 minutos · Práctica mediad/small></span>d/label>
+          dlabel class="size">dinput type="radio" name="tamano" value="60"><span><strong>60 preguntas</strong>dsmall>60 minutos · Práctica completad/small></span>d/label>
+        d/fieldset>
+        <div class="smallprint"><strong>Reglas de práctica:</strong> preguntas repartidas entre temas cuando el catálogo lo permite, sin preguntas repetidas dentro del simulacro. No verás aciertos ni respuestas correctas hasta terminar. Las respuestas se guardan en la sesión privada. Al agotarse el tiempo el servidor cierra el ejercicio con lo guardado.</div>
+        dbutton id="empezar" class="primary" disabled>Empezar simulacro →d/button>
+      </div>
+      daside class="panel side" aria-labelledby="resumen-title">dh2 id="resumen-title">Tu sesiónd/h2>
+        ddl class="summary"><div>ddt>Preguntasd/dt>ddd id="resumenCantidad">20d/dd></div><div>ddt>Tiempod/dt>ddd id="resumenTiempo">20 minutosd/dd></div><div>ddt>Correcciónd/dt>ddd>Al finalizard/dd></div><div>ddt>Calificaciónd/dt>ddd>Orientativa, en % de aciertosd/dd></div>d/dl>
+        dp id="banco" class="note">Banco privado: pendiente de verificar.d/p>
+        <div id="retomarBox" class="resume" hidden><strong>Simulacro sin terminar</strong>dp id="retomarTexto">Puedes retomar tu sesión.d/p><div class="actions">dbutton class="primary" id="retomar">Continuard/button>dbutton class="secondary" id="olvidar">Olvidar referencia locald/button></div></div>
+        <div class="explain"><strong>Protección de datos.</strong> Este visor no contiene ni descarga el banco completo; utiliza la cuenta OTP de MADRE y la misma base de datos.</div>
+      d/aside>
+    d/section>
+
+    dsection id="examen" class="panel exam" aria-label="Simulacro en curso" hidden>
+      <div class="exam-head"><div><span class="eyebrow">Simulacro en curso</span>dp id="posicion" class="exam-position">Pregunta 1 de 20d/p></div><div class="timer" id="relojBox"><span>Tiempo restante</span>dstrong id="reloj" role="timer" aria-live="off">20:00</strong></div></div>
+      <div class="bar" role="progressbar" aria-label="Preguntas contestadas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra"><span id="barraFill"></span></div>
+      dp class="muted" id="respondidas">0 de 20 respuestas guardadasd/p>
+      dp class="question-ref" id="temaPregunta">Tema —d/p>
+      dh2 class="pregunta" id="enunciado" tabindex="-1">d/h2>
+      <div class="options" id="opciones" role="group" aria-label="Alternativas de respuesta"></div>
+      dp class="save-message" id="estadoGuardado" role="status" aria-live="polite">Las respuestas se guardan en el servidor.d/p>
+      <div class="exam-actions">dbutton class="secondary" id="anterior">← Anteriord/button>dbutton class="secondary" id="blanco">Dejar en blancod/button>dbutton class="primary" id="siguiente">Siguiente →d/button></div>
+      ddetails class="jump">dsummary>Ir directamente a otra preguntad/summary><div id="navegacion" class="jump-grid" aria-label="Navegación por preguntas"></div>d/details>
+      <div class="bottom-actions">dbutton class="secondary" id="salir">Salir (puedes reanudar)d/button>dbutton class="finish" id="finalizar">Entregar examen y corregird/button></div>
+    d/section>
+
+    dsection id="resultados" class="panel results" hidden aria-labelledby="resultadoTitulo"><span class="eyebrow">Simulacro corregido por el servidor</span>dh2 id="resultadoTitulo" tabindex="-1">Resultadod/h2>dp class="muted" id="resumenResultado">d/p><div class="result-stats"><div>dstrong id="aciertos">0</strong><span>Aciertos</span></div><div>dstrong id="fallos">0</strong><span>Fallos</span></div><div>dstrong id="blancos">0</strong><span>En blanco</span></div></div>
+      dp id="avisoResultado" class="note">Calificación orientativa. No representa automáticamente el baremo de una convocatoria oficial.d/p>
+      <div class="review-controls" role="group" aria-label="Filtrar corrección">dbutton data-revision="todas" aria-pressed="true">Todasd/button>dbutton data-revision="fallos" aria-pressed="false">Fallosd/button>dbutton data-revision="blancos" aria-pressed="false">En blancod/button>dbutton data-revision="aciertos" aria-pressed="false">Aciertosd/button></div>
+      <div id="revision" class="review"></div>dp id="revisionVacia" class="muted" hidden>No hay preguntas en esta categoría.d/p>
+      dbutton id="nuevo" class="primary">Preparar otro simulacro →d/button>
+    d/section>
+    dp class="footer-note">Ficha 3 · Simulacros · V1 QA local. Sin OTP real del destino ni despliegue. Preguntas y respuestas propiedad del banco definitivo de OpoRadarCádiz, nunca integradas en el HTML.d/p>
+  d/main>
+  dscript type="module" src="./simulacros.js">d/script>
+d/body>
+d/html>

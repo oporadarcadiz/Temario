@@ -1,0 +1,457 @@
+const state = {
+  progreso: null,
+  errores: [],
+  filtro: { tema: 'todos', modalidad: 'todas', estado: 'pendiente', buscar: '' }
+};
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function normalizar(txt) {
+  return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function formatFecha(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function formatModo(modo) {
+  return {
+    test_tema: 'Test por temas',
+    test_aleatorio: 'Test aleatorio',
+    simulacro: 'Simulacro',
+    repaso_errores: 'Repaso de errores'
+  }[modo] || 'Test';
+}
+
+function getSesionActual() {
+  try {
+    return JSON.parse(localStorage.getItem('aula2_preview_sesion_activa') || 'null');
+  } catch {
+    return null;
+  }
+}
+
+async function api(url) {
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error?.message || data?.mensaje || `Error ${res.status}`);
+  return data;
+}
+
+function buildModel() {
+  const p = state.progreso || {};
+  const porPregunta = p.por_pregunta || {};
+  const temas = p.por_tema || [];
+  const temaNombre = new Map(temas.map((t) => [String(t.temaId ?? t.tema ?? ''), t.nombre || `Tema ${t.temaId}`]));
+
+  // Pendientes: vienen del contrato (última respuesta incorrecta/en blanco)
+  const pendientes = (p.pendientesRepaso || []).map((e) => ({
+    idPregunta: e.idPregunta,
+    temaId: e.temaId != null ? String(e.temaId) : '',
+    temaNombre: temaNombre.get(String(e.temaId)) || (e.temaId ? `Tema ${e.temaId}` : 'Tema'),
+    enunciado: e.enunciado || '',
+    fallos: Number(e.count || e.fallos || 0),
+    ultimoIntentoAt: e.ultimoIntentoAt || null,
+    ultimoResultado: e.ultimoResultado || 'ERROR',
+    ultimoModo: e.ultimoModo || 'test_tema',
+    estado: 'pendiente'
+  }));
+
+  const pendientesIds = new Set(pendientes.map((e) => e.idPregunta));
+
+  // Superados: preguntas con fallos históricos pero cuya última respuesta ya NO es pendiente.
+  const superados = [];
+  for (const [idPregunta, info] of Object.entries(porPregunta)) {
+    const fallos = Number(info.errores || 0);
+    if (!fallos || pendientesIds.has(idPregunta)) continue;
+    superados.push({
+      idPregunta,
+      temaId: info.temaId != null ? String(info.temaId) : '',
+      temaNombre: temaNombre.get(String(info.temaId)) || (info.temaId ? `Tema ${info.temaId}` : 'Tema'),
+      enunciado: info.enunciado || 'Pregunta superada (enunciado no disponible en este resumen local).',
+      fallos,
+      ultimoIntentoAt: info.ultimoIntentoAt || null,
+      ultimoResultado: 'ACIERTO',
+      ultimoModo: info.ultimoModo || 'test_tema',
+      estado: 'superado'
+    });
+  }
+
+  // Orden: pendientes más recientes primero; superados más recientes primero
+  pendientes.sort((a, b) => String(b.ultimoIntentoAt || '').localeCompare(String(a.ultimoIntentoAt || '')) || b.fallos - a.fallos);
+  superados.sort((a, b) => String(b.ultimoIntentoAt || '').localeCompare(String(a.ultimoIntentoAt || '')) || b.fallos - a.fallos);
+
+  return { pendientes, superados, todos: [...pendientes, ...superados], temas, porPregunta };
+}
+
+function renderMeta() {
+  const sesion = getSesionActual();
+  $('meta-usuario').textContent = sesion?.email ? `Sesión: ${sesion.email}` : 'Sesión: no iniciada (datos locales no vinculados)';
+  const p = state.progreso;
+  $('meta-sync').textContent = p ? `Actualizado: ${formatFecha(new Date().toISOString())}` : 'Datos: contrato común Aula 2';
+}
+
+function renderStats(model) {
+  const p = state.progreso || {};
+  const intentos = Number(p.intentos || 0);
+  const aciertos = Number(p.aciertos || 0);
+  const pct = intentos > 0 ? Math.round((aciertos / intentos) * 100) : null;
+  $('stat-pendientes').textContent = String(model.pendientes.length);
+  $('stat-superados').textContent = String(model.superados.length);
+  $('stat-acierto').textContent = pct === null ? '—' : `${pct}%`;
+  $('stat-intentos').textContent = String(intentos);
+}
+
+function fillTemaFilter(model) {
+  const select = $('f-tema');
+  const actual = select.value || 'todos';
+  const options = ['<option value="todos">Todos los temas</option>'];
+  for (const t of model.temas) {
+    const id = String(t.temaId ?? t.tema ?? '');
+    const nombre = t.nombre || `Tema ${id}`;
+    options.push(`<option value="${escapeHtml(id)}">${escapeHtml(nombre)}</option>`);
+  }
+  select.innerHTML = options.join('');
+  if ([...select.options].some((o) => o.value === actual)) select.value = actual;
+}
+
+function filteredItems(model) {
+  const f = state.filtro;
+  const q = normalizar(f.buscar);
+  let items = f.estado === 'pendiente' ? model.pendientes
+    : f.estado === 'superado' ? model.superados
+    : model.todos;
+  if (f.tema !== 'todos') items = items.filter((e) => String(e.temaId) === String(f.tema));
+  if (f.modalidad !== 'todas') items = items.filter((e) => e.ultimoModo === f.modalidad);
+  if (q) {
+    items = items.filter((e) => normalizar(`${e.idPregunta} ${e.temaNombre} ${e.enunciado}`).includes(q));
+  }
+  return items;
+}
+
+function renderList(model) {
+  const items = filteredItems(model);
+  const cont = $('lista-errores');
+  const titulo = $('listado-titulo');
+  const sub = $('listado-sub');
+
+  const estadoLabel = { pendiente: 'Errores pendientes', superado: 'Errores superados', todos: 'Todos los errores' }[state.filtro.estado];
+  titulo.textContent = estadoLabel;
+  sub.textContent = state.filtro.estado === 'pendiente'
+    ? 'Preguntas cuya última respuesta fue incorrecta o en blanco. Si aciertas después, pasarán a superadas.'
+    : state.filtro.estado === 'superado'
+      ? 'Preguntas que fallaste antes y ya has vuelto a acertar. Se conserva su historial.'
+      : 'Historial de errores: pendientes y superados.';
+
+  if (!items.length) {
+    cont.innerHTML = `<div class="empty">${model.todos.length === 0
+      ? 'No hay errores registrados todavía. Cuando falles o dejes en blanco una pregunta en un test real, aparecerá aquí automáticamente.'
+      : 'No hay resultados con estos filtros.'}</div>`;
+    return;
+  }
+
+  cont.innerHTML = items.map((e) => {
+    const badge = e.estado === 'pendiente'
+      ? '<span class="badge badge-pendiente">Pendiente</span>'
+      : '<span class="badge badge-superado">Superada</span>';
+    const detalleId = `detalle-${cssSafe(e.idPregunta)}`;
+    const enunciado = e.enunciado || 'Enunciado no disponible en este resumen. El identificador se conserva para trazabilidad.';
+    return `
+      <article class="error-card ${e.estado}" data-id="${escapeHtml(e.idPregunta)}">
+        <div class="error-top">
+          <div>
+            <span class="error-id">${escapeHtml(e.idPregunta)}</span>
+          </div>
+          ${badge}
+        </div>
+        <p class="error-title">${escapeHtml(enunciado)}</p>
+        <div class="error-meta">
+          <span><strong>Tema:</strong> ${escapeHtml(e.temaNombre)}</span>
+          <span><strong>Fallos:</strong> ${e.fallos}</span>
+          <span><strong>Último intento:</strong> ${escapeHtml(formatFecha(e.ultimoIntentoAt))}</span>
+          <span><strong>Modalidad:</strong> ${escapeHtml(formatModo(e.ultimoModo))}</span>
+          <span><strong>Último resultado:</strong> ${e.estado === 'pendiente' ? escapeHtml(e.ultimoResultado) : 'ACIERTO'}</span>
+        </div>
+        <div class="error-actions">
+          <button class="btn btn-secondary btn-small" type="button" data-toggle="${escapeHtml(detalleId)}">Ver detalle</button>
+        </div>
+        <div class="error-detail" id="${escapeHtml(detalleId)}">
+          <p><strong>Identificador de pregunta:</strong> ${escapeHtml(e.idPregunta)}</p>
+          <p><strong>Estado:</strong> ${e.estado === 'pendiente' ? 'Pendiente de superar (la última respuesta fue incorrecta o en blanco).' : 'Superada (ya se acertó después; se conserva historial).'}</p>
+          <p><strong>Historial:</strong> ${e.fallos} fallo(s) acumulado(s) en esta cuenta.</p>
+          <p class="muted">La explicación detallada se mostrará cuando exista una explicación validada asociada a esta pregunta en el sistema común.</p>
+        </div>
+      </article>`;
+  }).join('');
+
+  cont.querySelectorAll('[data-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const el = document.getElementById(btn.getAttribute('data-toggle'));
+      if (!el) return;
+      const open = el.classList.toggle('open');
+      btn.textContent = open ? 'Ocultar detalle' : 'Ver detalle';
+    });
+  });
+}
+
+function cssSafe(value) {
+  return String(value || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+function renderTemaStats(model) {
+  const cont = $('tema-stats');
+  const temas = model.temas || [];
+  if (!temas.length) {
+    cont.innerHTML = '<div class="empty">Todavía no hay estadísticas por tema.</div>';
+    return;
+  }
+  const maxIntentos = Math.max(1, ...temas.map((t) => Number(t.intentos || 0)));
+  cont.innerHTML = temas.map((t) => {
+    const intentos = Number(t.intentos || 0);
+    const errores = Number(t.errores || 0);
+    const aciertos = Number(t.aciertos || 0);
+    const pendientes = Number(t.pendientesRepaso || 0);
+    const pctError = intentos > 0 ? Math.round((errores / intentos) * 100) : 0;
+    const pctAcierto = intentos > 0 ? Math.round((aciertos / intentos) * 100) : 0;
+    const width = Math.max(2, Math.round((intentos / maxIntentos) * 100));
+    return `
+      <div class="tema-row">
+        <div class="tema-name">${escapeHtml(t.nombre || `Tema ${t.temaId}`)}</div>
+        <div class="tema-bar-wrap" aria-label="Intentos ${intentos}, errores ${errores}">
+          <div class="tema-bar" style="width:${width}%" title="Errores: ${errores} (${pctError}%)"></div>
+        </div>
+        <div class="tema-nums"><strong>${errores}</strong> errores · ${aciertos} aciertos · ${pendientes} pendientes <span class="muted">(${pctAcierto}% acierto)</span></div>
+      </div>`;
+  }).join('');
+}
+
+function renderHistorial(model) {
+  const cont = $('historial');
+  const sesiones = (state.progreso?.sesiones || []).slice().reverse();
+  if (!sesiones.length) {
+    cont.innerHTML = '<div class="empty">No hay sesiones registradas todavía.</div>';
+    return;
+  }
+  cont.innerHTML = sesiones.slice(0, 12).map((s) => {
+    const r = s.resumen || {};
+    const total = Number(r.totalPreguntas || 0);
+    const aciertos = Number(r.aciertos || 0);
+    const errores = Number(r.errores || 0);
+    const blancas = Number(r.blancas ?? r.enBlanco ?? Math.max(0, total - aciertos - errores));
+    const pct = total > 0 ? Math.round((aciertos / total) * 100) : 0;
+    return `
+      <div class="history-item">
+        <div>
+          <p class="history-title">${escapeHtml(formatModo(s.modo))} · ${escapeHtml(s.estado || '')}</p>
+          <div class="history-meta">${escapeHtml(formatFecha(s.fechaInicio || s.fechaFin))} · ${total} preguntas · ${errores} errores · ${blancas} en blanco</div>
+        </div>
+        <div class="history-score">${pct}%</div>
+      </div>`;
+  }).join('');
+}
+
+function render() {
+  const model = buildModel();
+  renderMeta();
+  renderStats(model);
+  fillTemaFilter(model);
+  renderList(model);
+  renderTemaStats(model);
+  renderHistorial(model);
+  const msg = $('estado-msg');
+  if (!state.progreso) {
+    msg.textContent = 'No se pudo cargar el progreso.';
+  } else if ((state.progreso.intentos || 0) === 0) {
+    msg.textContent = 'Todavía no hay intentos registrados en esta cuenta. Haz un test en Ficha 1, 2 o 3 y tus errores aparecerán aquí automáticamente.';
+  } else {
+    msg.textContent = `Mostrando datos reales de tu cuenta. Errores pendientes: ${model.pendientes.length}. Errores superados: ${model.superados.length}.`;
+  }
+}
+
+async function cargar() {
+  $('estado-msg').textContent = 'Cargando tus errores…';
+  try {
+    // Contrato común: /api/aula/progreso (incluye pendientesRepaso, por_tema, sesiones, por_pregunta)
+    const [pRes, eRes] = await Promise.all([
+      api('/api/aula/progreso'),
+      api('/api/aula/errores').catch(() => null)
+    ]);
+    state.progreso = pRes.progreso || pRes;
+    // /api/aula/errores es la fuente canónica cuando existe; si no, usamos pendientesRepaso del progreso.
+    if (eRes?.errores?.pendientes && Array.isArray(eRes.errores.pendientes)) {
+      state.progreso.pendientesRepaso = eRes.errores.pendientes;
+    }
+    render();
+  } catch (err) {
+    console.error(err);
+    $('estado-msg').textContent = `No se pudieron cargar los datos (${err.message}). Si estás en local, abre el servidor de preview de Aula 2.`;
+    render();
+  }
+}
+
+let runner = null;
+
+function renderRunner() {
+  let host = document.getElementById('runner-host');
+  if (!host) {
+    host = document.createElement('section');
+    host.id = 'runner-host';
+    host.className = 'panel';
+    const anchor = document.querySelector('.page');
+    anchor.insertBefore(host, anchor.children[2]); // after filters
+  }
+  if (!runner) { host.remove(); return; }
+  const s = runner.sesion;
+  const i = runner.index;
+  const q = s.preguntas[i];
+  const total = s.preguntas.length;
+  const respondida = runner.feedbackById[q.idPregunta];
+  const opciones = (q.opciones || []).map((o) => {
+    const letra = o.letra || o.id || '';
+    const texto = o.texto || o.enunciado || '';
+    const checked = runner.seleccion === letra ? 'checked' : '';
+    const disabled = respondida ? 'disabled' : '';
+    let cls = 'opt';
+    if (respondida) {
+      if (letra === respondida.letraCorrecta) cls += ' ok';
+      else if (letra === respondida.elegida && !respondida.esCorrecta) cls += ' bad';
+    }
+    return `<label class="${cls}"><input type="radio" name="opt" value="${escapeHtml(letra)}" ${checked} ${disabled}> <span class="opt-letra">${escapeHtml(letra)})</span> <span>${escapeHtml(texto)}</span></label>`;
+  }).join('');
+  const fb = respondida ? `<div class="feedback ${respondida.esCorrecta ? 'is-ok' : 'is-bad'}">
+      <strong>${respondida.esCorrecta ? 'Correcta' : 'Incorrecta'}</strong>
+      ${respondida.letraCorrecta ? `<span> · Respuesta correcta: ${escapeHtml(respondida.letraCorrecta)}</span>` : ''}
+      ${respondida.explicacion ? `<p class="fb-exp">${escapeHtml(respondida.explicacion)}</p>` : ''}
+    </div>` : '';
+  host.innerHTML = `
+    <div class="panel-head">
+      <div>
+        <p class="panel-kicker">Repaso de errores</p>
+        <h2>Pregunta ${i + 1} de ${total}</h2>
+        <p class="muted">${escapeHtml(q.temaNombre || ('Tema ' + (q.temaId || '')))} · ${escapeHtml(q.idPregunta || '')}</p>
+      </div>
+      <div class="panel-actions">
+        <button class="btn btn-secondary" type="button" id="runner-cerrar">Cerrar repaso</button>
+      </div>
+    </div>
+    <div class="runner-q">
+      <p class="q-enunciado">${escapeHtml(q.enunciado || '')}</p>
+      <div class="q-opciones">${opciones}</div>
+      ${fb}
+      <div class="runner-actions">
+        <button class="btn btn-secondary" type="button" id="runner-prev" ${i === 0 ? 'disabled' : ''}>Anterior</button>
+        <button class="btn btn-primary" type="button" id="runner-comprobar" ${respondida ? 'disabled' : ''}>Comprobar</button>
+        <button class="btn btn-secondary" type="button" id="runner-next">${i === total - 1 ? 'Finalizar repaso' : 'Siguiente'}</button>
+      </div>
+      <p class="note" id="runner-msg">Modo repaso (guiado): la corrección se muestra al responder.</p>
+    </div>`;
+  host.querySelectorAll('input[name="opt"]').forEach((inp) => inp.addEventListener('change', () => { runner.seleccion = inp.value; }));
+  host.querySelector('#runner-prev').addEventListener('click', () => { if (runner.index > 0) { runner.index--; runner.seleccion = null; renderRunner(); } });
+  host.querySelector('#runner-cerrar').addEventListener('click', () => { runner = null; renderRunner(); cargar(); });
+  host.querySelector('#runner-comprobar').addEventListener('click', comprobarRunner);
+  host.querySelector('#runner-next').addEventListener('click', siguienteRunner);
+}
+
+async function comprobarRunner() {
+  if (!runner) return;
+  const q = runner.sesion.preguntas[runner.index];
+  const letra = runner.seleccion;
+  if (!letra) { $('runner-msg').textContent = 'Selecciona una opción antes de comprobar.'; return; }
+  $('runner-msg').textContent = 'Comprobando…';
+  try {
+    const data = await apiFetch(`/api/aula/test/${encodeURIComponent(runner.sesion.id)}/responder`, {
+      method: 'POST', body: { idPregunta: q.idPregunta, opcion: letra }
+    });
+    const raw = data.resultado || data;
+    const r = (raw && raw.resultado && raw.esCorrecta === undefined && raw.letraCorrecta === undefined) ? raw.resultado : raw;
+    const detalle = (r.detalles || []).find((d) => d.idPregunta === q.idPregunta) || r;
+    runner.feedbackById[q.idPregunta] = {
+      elegida: letra,
+      esCorrecta: Boolean(r.esCorrecta ?? detalle.esCorrecta ?? (r.resultado === 'ACIERTO')),
+      letraCorrecta: r.letraCorrecta || detalle.letraCorrecta || r.correcta || '',
+      explicacion: r.explicacion || detalle.explicacion || ''
+    };
+    renderRunner();
+  } catch (err) {
+    $('runner-msg').textContent = `No se pudo comprobar: ${err.message}`;
+  }
+}
+
+async function siguienteRunner() {
+  if (!runner) return;
+  const s = runner.sesion;
+  if (runner.index < s.preguntas.length - 1) {
+    runner.index++; runner.seleccion = null; renderRunner(); return;
+  }
+  // finalizar
+  try {
+    const data = await apiFetch(`/api/aula/test/${encodeURIComponent(s.id)}/finalizar`, { method: 'POST', body: {} });
+    const r = data.resultado || data.resumen || {};
+    $('runner-msg').textContent = `Repaso finalizado. Aciertos: ${r.aciertos ?? '—'} · Errores: ${r.errores ?? '—'} · Nota: ${r.notaSobre10 ?? '—'}`;
+    runner = null;
+    setTimeout(() => { cargar(); }, 400);
+  } catch (err) {
+    $('runner-msg').textContent = `No se pudo finalizar: ${err.message}`;
+  }
+}
+
+async function apiFetch(url, { method = 'GET', body } = {}) {
+  const res = await fetch(url, {
+    method,
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error?.message || data?.mensaje || `Error ${res.status}`);
+  return data;
+}
+
+async function iniciarRepaso() {
+  const model = buildModel();
+  const items = filteredItems(model).filter((e) => e.estado === 'pendiente');
+  if (!items.length) {
+    $('estado-msg').textContent = 'No hay errores pendientes con esos filtros para repasar.';
+    return;
+  }
+  const ids = items.map((e) => e.idPregunta);
+  $('estado-msg').textContent = `Preparando repaso de ${ids.length} pregunta(s)…`;
+  try {
+    const data = await apiFetch('/api/aula/test', { method: 'POST', body: { modo: 'repaso_errores', ids } });
+    const sesion = data.sesion;
+    if (!sesion || !Array.isArray(sesion.preguntas) || !sesion.preguntas.length) {
+      $('estado-msg').textContent = 'No se pudo crear la sesión de repaso (sin preguntas).';
+      return;
+    }
+    runner = { sesion, index: 0, seleccion: null, feedbackById: {} };
+    renderRunner();
+    document.getElementById('runner-host')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('estado-msg').textContent = `Repaso iniciado: ${sesion.preguntas.length} pregunta(s) pendiente(s).`;
+  } catch (err) {
+    $('estado-msg').textContent = `No se pudo iniciar el repaso: ${err.message}`;
+  }
+}
+
+function wire() {
+  $('btn-refrescar').addEventListener('click', cargar);
+  $('f-tema').addEventListener('change', (e) => { state.filtro.tema = e.target.value; render(); });
+  $('f-modalidad').addEventListener('change', (e) => { state.filtro.modalidad = e.target.value; render(); });
+  $('f-estado').addEventListener('change', (e) => { state.filtro.estado = e.target.value; render(); });
+  $('f-buscar').addEventListener('input', (e) => { state.filtro.buscar = e.target.value; render(); });
+  $('btn-repasar').addEventListener('click', iniciarRepaso);
+}
+
+wire();
+cargar();

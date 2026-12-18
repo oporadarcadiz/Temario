@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <script src="../aula2-client.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Te explicamos: comprende conceptos, normas y errores frecuentes del temario de Subalterno del Ayuntamiento de Cádiz.">
+  <title>Te explicamos · Aula 2 Subalterno · OpoRadarCádiz</title>
+  <link rel="icon" href="../assets/marca-faro-dorado.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="../aula2-theme.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="te5">
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../" aria-label="OpoRadarCádiz · Aula 2 Subalterno">
+        <img class="brand-logo" src="../assets/marca-faro-dorado.jpg" alt="" width="46" height="46">
+        <span class="brand-text">
+          <span class="brand-name">OpoRadarCádiz</span>
+          <small>Aula Virtual · Subalterno Cádiz</small>
+        </span>
+      </a>
+      <div class="header-side">
+        <span class="header-note"><span class="header-dot" aria-hidden="true"></span>Ficha 05 · Te explicamos</span>
+        <a class="header-back" href="../">Mi Aula</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="wrap" tabindex="-1">
+    <nav class="crumb" aria-label="Miga de pan">
+      <a href="../">Mi Aula</a><span aria-hidden="true">/</span><span>Te explicamos</span>
+    </nav>
+
+    <section class="hero" aria-labelledby="titulo">
+      <div class="hero-body">
+        <p class="hero-tag"><span class="hero-num" aria-hidden="true">05</span>Comprender para recordar</p>
+        <h1 id="titulo">Te explicamos</h1>
+        <p class="hero-note">Entiende los conceptos difíciles, las diferencias que más confunden y la lógica de la norma. Estudia a tu ritmo, en sesiones cortas.</p>
+        <div class="hero-stats" aria-label="Contenido disponible">
+          <div class="stat"><strong id="stat-total">0</strong><span>explicaciones</span></div>
+          <div class="stat"><strong id="stat-temas">0</strong><span>temas con contenido</span></div>
+          <div class="stat"><strong id="stat-repaso">0</strong><span>para repasar</span></div>
+        </div>
+        <div class="hero-actions">
+          <button id="btn-continuar" class="btn-primary" type="button" hidden>Continuar donde lo dejé</button>
+          <a class="btn-secondary" href="#listado">Ver explicaciones</a>
+        </div>
+      </div>
+      <div class="hero-mark" aria-hidden="true">
+        <svg viewBox="0 0 120 120" role="presentation" focusable="false">
+          <circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="1.5"/>
+          <path d="M56 78h8M58 84h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M48 60a14 14 0 1 1 24 0c-2 2-4 4-4.5 8h-15c-.5-4-2.5-6-4.5-8Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M60 28v6M38 36l4 4M82 36l-4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M24 92h72" stroke="currentColor" stroke-opacity=".25" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="aviso-datos" aria-label="Aviso sobre el contenido">
+      <p><strong>Contenido verificado.</strong> Las explicaciones están elaboradas a partir de fuentes oficiales recogidas en la Ficha 6 (Normativa). No incluyen preguntas de exámenes oficiales ni datos privados. Las comprobaciones son autoevaluaciones de comprensión, no preguntas del Libro Test.</p>
+    </section>
+
+    <section class="buscador" aria-labelledby="buscar-titulo">
+      <h2 id="buscar-titulo" class="sr-only">Buscar y filtrar explicaciones</h2>
+      <div class="search-row">
+        <label class="sr-only" for="q">Buscar concepto, norma o palabra</label>
+        <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+        <input id="q" type="search" placeholder="Busca un concepto, artículo o palabra (ej. plazos, notificación, igualdad…)" autocomplete="off" spellcheck="false">
+        <button id="limpiar" class="search-clear" type="button" hidden>Limpiar</button>
+      </div>
+      <p class="search-help" id="q-ayuda">Puedes buscar por concepto, norma, palabra clave o número de artículo.</p>
+
+      <div class="filtros">
+        <div class="filtro-block">
+          <p class="filtro-label" id="label-tema">Tema</p>
+          <div id="chips-tema" class="chips" role="group" aria-labelledby="label-tema"></div>
+        </div>
+        <div class="filtro-row">
+          <div class="filtro-select">
+            <label for="filtro-tipo">Tipo</label>
+            <select id="filtro-tipo">
+              <option value="todos">Todos</option>
+              <option value="explicacion">Explicaciones</option>
+              <option value="no_confundas">No confundas</option>
+            </select>
+          </div>
+          <div class="filtro-select">
+            <label for="filtro-vista">Vista</label>
+            <select id="filtro-vista">
+              <option value="todas">Todas</option>
+              <option value="repasar">Para repasar</option>
+              <option value="dificiles">Difíciles</option>
+              <option value="pendientes">Pendientes de comprobar</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p id="resumen" class="resultado" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="listado" class="layout" aria-label="Listado y detalle">
+      <div class="col-lista">
+        <div class="seccion-head">
+          <h2>Explicaciones</h2>
+          <p class="seccion-note">Elige un contenido para estudiarlo con calma.</p>
+        </div>
+        <div id="lista" class="lista" aria-label="Resultados"></div>
+        <p id="sin-resultados" class="empty" hidden>
+          <strong>No hay contenidos con ese filtro.</strong>
+          <span>Prueba a cambiar el tema, la búsqueda o la vista.</span>
+        </p>
+      </div>
+
+      <div class="col-detalle">
+        <div class="seccion-head detalle-head">
+          <div>
+            <h2 id="detalle-titulo">Detalle</h2>
+            <p class="seccion-note" id="detalle-posicion">Selecciona una explicación de la lista.</p>
+          </div>
+          <div class="nav-detalle">
+            <button id="btn-anterior" class="btn-nav" type="button" disabled>Anterior</button>
+            <button id="btn-siguiente" class="btn-nav" type="button" disabled>Siguiente</button>
+          </div>
+        </div>
+        <article id="detalle-card" class="detalle-card" aria-live="polite">
+          <p class="detalle-placeholder">Selecciona una explicación para verla aquí.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="temas-seccion" aria-labelledby="temas-titulo">
+      <div class="seccion-head">
+        <h2 id="temas-titulo">Temario de Aula 2</h2>
+        <p class="seccion-note">Puedes entrar por cualquier tema. Los que aún no tienen contenido aparecen marcados como “en preparación”.</p>
+      </div>
+      <div id="temas-grid" class="temas-grid"></div>
+    </section>
+
+    <div class="volver-wrap"><a class="volver-aula" href="../">Volver al Aula 2</a></div>
+
+    <aside class="nota-legal" aria-label="Nota sobre el contenido">
+      <p id="nota-pie">Contenido pedagógico de apoyo al estudio. T1–T3 y T5: base verificada desde Ficha 6 (normativa BOE). T4, T6, T7, T8, T9 y T10: lotes editoriales cotejados y adaptados al esquema de la ficha a partir de fuentes oficiales (BOE, RAE/ASALE, soporte oficial de Microsoft y fuentes institucionales de Cádiz/Junta/INE) cuando aplica. No incluye preguntas de exámenes oficiales, Libro Test, banco privado ni datos personales. Las comprobaciones son autoevaluaciones de comprensión. Comprueba siempre la convocatoria y la normativa vigente.</p>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>OpoRadarCádiz · Aula 2 Subalterno · Ficha 5</p>
+      <p>Sin datos privados. Sin conexión con Libro Test ni servicios externos.</p>
+    </div>
+  </footer>
+  <noscript><p class="noscript">Esta ficha necesita JavaScript para funcionar. <a href="../">Volver a Mi Aula</a>.</p></noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

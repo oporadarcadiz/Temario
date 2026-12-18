@@ -1,2 +1,16 @@
 .netlify-dist/
 .cloudflare-dist/
+PUNTO_CONTINUIDAD.md
+# Never commit private bank, answers, credentials or recovery packages to this public repository.
+_recuperacion/
+_privado/
+datos-privados/
+**/catalogo-ids-temas-1150.json
+**/*respuestas*
+**/*banco*
+*.zip
+*.rar
+*.env
+.dev.vars
+*.pem
+*.key

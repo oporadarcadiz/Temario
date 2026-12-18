@@ -1,0 +1,462 @@
+/* OpoRadarCádiz · Aula 2 · backend Cloudflare Pages.
+   Única fuente de datos: Supabase (auth.users + aula2_*).
+   El banco privado NO está en este repositorio público: vive en la tabla
+   protegida aula2_banco_preguntas y solo es legible con service_role.
+   Las claves de corrección NUNCA salen del servidor antes de finalizar. */
+
+const JSONH = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+const ok = (data, status = 200) => new Response(JSON.stringify({ ok: true, ...data }), { status, headers: JSONH });
+const bad = (status, code, message) => new Response(JSON.stringify({ ok: false, error: { code, message } }), { status, headers: JSONH });
+const err = (status, code, message) => Object.assign(new Error(message), { status, code, publicMessage: message });
+const env = (ctx, n) => (ctx.env && ctx.env[n]) || '';
+const BEARER = (req) => (String(req.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/i) || [])[1]?.trim() || '';
+
+async function sb(ctx, method, table, { query = '', body, prefer } = {}) {
+  const url = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+  const key = env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El servicio no está configurado todavía. Contacta con OpoRadarCádiz.');
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+  if (prefer) headers.Prefer = prefer;
+  const res = await fetch(`${url}/rest/v1/${table}${query}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await res.text();
+  let data = null;
+  if (text) { try { data = JSON.parse(text); } catch { data = text; } }
+  if (!res.ok) {
+    console.error('[aula2] Supabase', method, table, res.status);
+    throw err(502, 'BACKEND_NO_DISPONIBLE', 'No se ha podido completar la operación. Inténtalo de nuevo.');
+  }
+  return data;
+}
+
+async function authUser(ctx, req) {
+  const token = BEARER(req);
+  if (!token) throw err(401, 'SESION_NO_VALIDA', 'Inicia sesión con tu código OTP para continuar.');
+  const url = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+  const anon = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+  const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+  if (!res.ok) throw err(401, 'SESION_NO_VALIDA', 'Tu sesión ha caducado. Vuelve a entrar.');
+  const data = await res.json();
+  if (!data?.id) throw err(401, 'SESION_NO_VALIDA', 'Tu sesión no es válida.');
+  return { userId: data.id, email: data.email || '' };
+}
+
+async function requireActiva(ctx, req) {
+  const user = await authUser(ctx, req);
+  const rows = await sb(ctx, 'GET', 'aula2_autorizacion', { query: `?select=user_id,estado&user_id=eq.${encodeURIComponent(user.userId)}&limit=1` });
+  if (!Array.isArray(rows) || rows.length !== 1 || rows[0].estado !== 'ACTIVA') {
+    throw err(403, 'NO_AUTORIZADO', 'Tu cuenta no tiene acceso activo a Aula 2.');
+  }
+  return user;
+}
+const safeUser = (u) => encodeURIComponent(u.userId);
+
+/* ---- Banco privado: se lee SOLO desde Supabase con service_role ---- */
+let CATALOGO = [];
+let POR_ID = new Map();
+let BANCO_CACHE = null;
+
+async function cargarBanco(ctx) {
+  const url = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+  if (BANCO_CACHE && BANCO_CACHE.url === url && Date.now() - BANCO_CACHE.at < 5 * 60 * 1000) {
+    CATALOGO = BANCO_CACHE.rows;
+    POR_ID = BANCO_CACHE.map;
+    return;
+  }
+  const filas = [];
+  for (let offset = 0; ; offset += 1000) {
+    const pagina = await sb(ctx, 'GET', 'aula2_banco_preguntas', {
+      query: `?select=*&order=id.asc&limit=1000&offset=${offset}`
+    });
+    if (!Array.isArray(pagina) || pagina.length === 0) break;
+    filas.push(...pagina);
+    if (pagina.length < 1000) break;
+  }
+  if (filas.length !== 1150) {
+    throw err(503, 'BANCO_NO_DISPONIBLE', 'El banco definitivo de 1.150 preguntas no está disponible en el servidor.');
+  }
+  CATALOGO = filas.map((q) => ({
+    ...q,
+    tema_id: Number(q.tema_id) || 0,
+    correcta: String(q.correcta || '').toUpperCase().trim(),
+    origen_norm: /OFICIAL/i.test(String(q.origen)) ? 'EXAMEN_OFICIAL' : (/CREACI/i.test(String(q.origen)) ? 'CREACION_PROPIA' : 'ADAPTACION_EDITORIAL')
+  }));
+  POR_ID = new Map(CATALOGO.map((q) => [q.id, q]));
+  BANCO_CACHE = { url, at: Date.now(), rows: CATALOGO, map: POR_ID };
+}
+const indexLetra = (letra) => ({ A: 0, B: 1, C: 2, D: 3 })[String(letra || '').toUpperCase()];
+const opcionesDe = (q) => [q.a, q.b, q.c, q.d].filter((v) => String(v || '').trim() !== '');
+function vista(q, conClave = false) {
+  const base = {
+    id: q.id, idPregunta: q.id, pregunta_uid: q.id,
+    numero: q.ref, ref: q.ref,
+    temaId: q.tema_id, tema_id: q.tema_id, temaNombre: q.tema, tema: q.tema,
+    enunciado: q.pregunta, pregunta: q.pregunta,
+    opciones: opcionesDe(q), organismo: q.organismo,
+    origen: q.origen_norm, fuente: q.fuente || '', plantilla: q.plantilla || ''
+  };
+  return conClave ? { ...base, respuesta: indexLetra(q.correcta), letraCorrecta: q.correcta } : base;
+}
+function barajar(a) { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
+function seleccionar({ temas = [], cantidad = 10, procedencia = 'AMBAS', evitar = false, vistos = new Set(), equilibrada = true }) {
+  let pool = CATALOGO.slice();
+  if (temas.length) { const s = new Set(temas.map(Number)); pool = pool.filter((q) => s.has(q.tema_id)); }
+  if (procedencia === 'EXAMEN_OFICIAL') pool = pool.filter((q) => q.origen_norm === 'EXAMEN_OFICIAL');
+  if (procedencia === 'CREACION_PROPIA') pool = pool.filter((q) => q.origen_norm !== 'EXAMEN_OFICIAL');
+  let frescas = evitar ? pool.filter((q) => !vistos.has(q.id)) : pool.slice();
+  if (frescas.length < cantidad) frescas = pool.slice();
+  if (equilibrada && temas.length > 1) {
+    const grupos = new Map();
+    for (const q of barajar(frescas)) { if (!grupos.has(q.tema_id)) grupos.set(q.tema_id, []); grupos.get(q.tema_id).push(q); }
+    const out = [];
+    while (out.length < cantidad && grupos.size) {
+      let avance = false;
+      for (const [k, v] of grupos) { if (!v.length) continue; out.push(v.pop()); avance = true; if (out.length >= cantidad) break; }
+      if (!avance) break;
+    }
+    if (out.length < cantidad) for (const q of barajar(frescas)) { if (!out.includes(q)) out.push(q); if (out.length >= cantidad) break; }
+    return barajar(out).slice(0, cantidad);
+  }
+  return barajar(frescas).slice(0, cantidad);
+}
+
+/* ---- Sesiones y corrección ---- */
+const getSesion = (ctx, u, id) => sb(ctx, 'GET', 'aula2_test_sesion', { query: `?select=*&id=eq.${encodeURIComponent(id)}&user_id=eq.${safeUser(u)}&limit=1` }).then((r) => r?.[0] || null);
+const getIntentos = (ctx, u, id) => sb(ctx, 'GET', 'aula2_test_intento', { query: `?select=*&sesion_id=eq.${encodeURIComponent(id)}&user_id=eq.${safeUser(u)}&order=respondida_en.asc` });
+const guardarIntento = (ctx, u, s, preguntaUid, letra) => {
+  const q = POR_ID.get(preguntaUid);
+  if (!q) return null;
+  const resultado = !letra ? 'BLANCO' : (letra === q.correcta ? 'ACIERTO' : 'ERROR');
+  return sb(ctx, 'POST', 'aula2_test_intento', {
+    query: '?on_conflict=sesion_id,pregunta_uid',
+    body: { sesion_id: s.id, user_id: u.userId, pregunta_uid: preguntaUid, tema_id: q.tema_id, procedencia: q.origen_norm, modo: s.modo, respuesta: letra || null, resultado, finalizacion_id: null },
+    prefer: 'resolution=ignore-duplicates,return=minimal'
+  }).then(() => ({ resultado, correcta: q.correcta }));
+};
+
+async function sincronizarProgreso(ctx, u, intentos) {
+  for (const it of intentos) {
+    const prev = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=aciertos_seguidos&user_id=eq.${safeUser(u)}&pregunta_uid=eq.${encodeURIComponent(it.pregunta_uid)}&limit=1` });
+    const seg = it.resultado === 'ACIERTO' ? Number(prev?.[0]?.aciertos_seguidos || 0) + 1 : 0;
+    await sb(ctx, 'POST', 'aula2_progreso_pregunta', {
+      query: '?on_conflict=user_id,pregunta_uid',
+      body: { user_id: u.userId, pregunta_uid: it.pregunta_uid, ultimo_resultado: it.resultado, aciertos_seguidos: seg, proximo_repaso_at: null, updated_at: new Date().toISOString() },
+      prefer: 'resolution=merge-duplicates,return=minimal'
+    });
+  }
+}
+
+function resumenDe(intentos) {
+  let aciertos = 0, errores = 0, blancos = 0;
+  for (const i of intentos) { if (i.resultado === 'ACIERTO') aciertos++; else if (i.resultado === 'ERROR') errores++; else blancos++; }
+  const total = intentos.length;
+  return { total, aciertos, errores, fallos: errores, blancos, puntuacion: total ? Number((100 * aciertos / total).toFixed(2)) : 0, nota: total ? Number((10 * aciertos / total).toFixed(2)) : 0, notaSobre10: total ? Number((10 * aciertos / total).toFixed(2)) : 0 };
+}
+
+async function finalizar(ctx, u, s, { respuestas = null } = {}) {
+  if (s.estado === 'FINALIZADA') return getIntentos(ctx, u, s.id);
+  const borrador = { ...(s.borrador || {}) };
+  if (respuestas && typeof respuestas === 'object') for (const [k, v] of Object.entries(respuestas)) if (v !== null && v !== undefined && v !== '') borrador[k] = v;
+  const uids = s.preguntas_uid || [];
+  for (const uid of uids) {
+    const v = borrador[uid];
+    const letra = Number.isInteger(v) ? ['A', 'B', 'C', 'D'][v] : (typeof v === 'string' ? v.toUpperCase() : null);
+    if (!POR_ID.has(uid)) continue;
+    await guardarIntento(ctx, u, s, uid, letra || null);
+  }
+  const intentos = await getIntentos(ctx, u, s.id);
+  await sincronizarProgreso(ctx, u, intentos);
+  await sb(ctx, 'PATCH', 'aula2_test_sesion', {
+    query: `?id=eq.${encodeURIComponent(s.id)}&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO`,
+    body: { estado: 'FINALIZADA', finalizada_en: new Date().toISOString(), resumen: resumenDe(intentos), borrador: {} },
+    prefer: 'return=minimal'
+  });
+  return intentos;
+}
+
+function detalleDe(intentos) {
+  return intentos.map((it) => {
+    const q = POR_ID.get(it.pregunta_uid);
+    if (!q) return null;
+    const elegida = indexLetra(it.respuesta);
+    return { ...vista(q, true), opcion: elegida, respuesta: indexLetra(q.correcta), resultado: it.resultado, elegida: it.respuesta, letraCorrecta: q.correcta, esCorrecta: it.resultado === 'ACIERTO' };
+  }).filter(Boolean);
+}
+
+/* ---- Formatos de respuesta compatibles con las seis fichas ---- */
+function sesionAula(s, { final = false } = {}) {
+  const uids = s.preguntas_uid || [];
+  const preguntas = uids.map((id) => POR_ID.get(id)).filter(Boolean).map((q) => vista(q, final));
+  const base = {
+    id: s.id, estado: final ? 'FINALIZADA' : 'ABIERTA',
+    modo: s.modo === 'test_aleatorio' ? 'test' : s.modo,
+    modoCorreccion: s.modo_correccion,
+    cantidad: uids.length, total: uids.length,
+    creadaEn: s.creada_en, creada_en: s.creada_en,
+    finalizadoAt: s.finalizada_en, finalizada_en: s.finalizada_en,
+    preguntas, borrador: s.borrador || {}
+  };
+  if (s.expira_en) base.expiraAt = s.expira_en;
+  if (final) Object.assign(base, resumenDe(s.resumen ? [] : []), { resumen: s.resumen || {} });
+  return base;
+}
+function sesionF1(s, intentos = []) {
+  const uids = s.preguntas_uid || [];
+  const respondidas = new Map(intentos.map((i) => [i.pregunta_uid, i]));
+  const preguntas = uids.map((id) => {
+    const q = POR_ID.get(id);
+    if (!q) return null;
+    const it = respondidas.get(id);
+    return { ...vista(q, s.modo_correccion === 'GUIADO'), idPregunta: id, opcion: it ? indexLetra(it.respuesta) : null, resultado: it?.resultado || null, marcada: false };
+  }).filter(Boolean);
+  return {
+    id: s.id, estado: s.estado, modo: s.modo_correccion,
+    cantidad: uids.length, totalRespondidas: intentos.length,
+    creadaEn: s.creada_en, temas: s.temas || [], procedencia: s.procedencia,
+    preguntas
+  };
+}
+
+async function crearSesion(ctx, u, body) {
+  const modoRaw = String(body.modo || 'test_tema');
+  const modo = ({ test: 'test_aleatorio', test_tema: 'test_tema', test_aleatorio: 'test_aleatorio', simulacro: 'simulacro', repaso_errores: 'repaso_errores' })[modoRaw] || 'test_tema';
+  const temas = Array.isArray(body.temas) ? body.temas.map(Number) : (body.temaId ? [Number(body.temaId)] : []);
+  const cantidad = Math.max(1, Math.min(60, Number(body.cantidad || 10) | 0));
+  const procedencia = ['EXAMEN_OFICIAL', 'CREACION_PROPIA'].includes(String(body.procedencia || '').toUpperCase()) ? String(body.procedencia).toUpperCase() : 'AMBAS';
+  const evitar = body.evitarRepetidas !== false;
+  const modoCorreccion = body.modoCorreccion === 'GUIADO' ? 'GUIADO' : (modo === 'simulacro' || body.examen === true ? 'EXAMEN' : (['EXAMEN'].includes(String(body.modo || '').toUpperCase()) ? 'EXAMEN' : 'GUIADO'));
+
+  let preguntas;
+  if (modo === 'repaso_errores') {
+    const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
+    preguntas = (ids.length ? ids : []).map((id) => POR_ID.get(id)).filter(Boolean).slice(0, cantidad);
+    if (!preguntas.length) {
+      const errs = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=pregunta_uid&user_id=eq.${safeUser(u)}&ultimo_resultado=in.(ERROR,BLANCO)&order=updated_at.desc&limit=${cantidad}` });
+      preguntas = (errs || []).map((r) => POR_ID.get(r.pregunta_uid)).filter(Boolean);
+    }
+    if (!preguntas.length) throw err(400, 'SIN_ERRORES', 'No tienes errores pendientes para repasar.');
+  } else {
+    const vistos = new Set();
+    if (evitar) {
+      const prev = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=pregunta_uid&user_id=eq.${safeUser(u)}&limit=2000` });
+      for (const r of prev || []) vistos.add(r.pregunta_uid);
+    }
+    preguntas = seleccionar({ temas, cantidad, procedencia, evitar, vistos, equilibrada: body.seleccion !== 'azar' });
+  }
+  if (!preguntas.length) throw err(400, 'SIN_PREGUNTAS', 'No hay preguntas disponibles con esos filtros.');
+
+  const ahora = Date.now();
+  const duracion = Math.max(1, Math.min(60, Number(body.duracionMinutos || cantidad) | 0));
+  const payload = {
+    user_id: u.userId, modo, modo_correccion: modoCorreccion, estado: 'EN_CURSO',
+    temas, procedencia, cantidad_solicitada: preguntas.length,
+    preguntas_uid: preguntas.map((q) => q.id), cursor: 0, version: 1,
+    creada_en: new Date(ahora).toISOString(), actualizada_en: new Date(ahora).toISOString(),
+    resumen: null, borrador: {},
+    expira_en: modo === 'simulacro' ? new Date(ahora + duracion * 60000).toISOString() : null
+  };
+  await sb(ctx, 'PATCH', 'aula2_test_sesion', {
+    query: `?user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO`,
+    body: { estado: 'ABANDONADA', abandonada_en: new Date().toISOString(), actualizada_en: new Date().toISOString(), motivo_abandono: 'Nueva sesión iniciada' },
+    prefer: 'return=minimal'
+  });
+  const rows = await sb(ctx, 'POST', 'aula2_test_sesion', { body: payload, prefer: 'return=representation' });
+  return rows?.[0];
+}
+
+/* ---- Enrutado ---- */
+async function handle(ctx) {
+  const req = ctx.request;
+  const url = new URL(req.url);
+  let p = url.pathname.replace(/^\/aulas\/subalterno\/api/, '').replace(/\/+$/, '') || '/';
+  const method = String(req.method || 'GET').toUpperCase();
+
+  if (method === 'GET' && p === '/health') return ok({ estado: 'ok' });
+  if (method === 'GET' && p === '/csrf') return ok({ csrf: 'bearer-' + Date.now().toString(36) });
+
+  if (method === 'POST' && (p === '/auth/otp' || p === '/auth/verify')) {
+    const body = await req.json().catch(() => ({}));
+    const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+    const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+    if (!urlBase || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El acceso OTP no está configurado todavía.');
+    const endpoint = p === '/auth/otp' ? 'otp' : 'verify';
+    const payload = p === '/auth/otp' ? { email: String(body.email || '').trim(), create_user: false } : { email: String(body.email || '').trim(), token: String(body.token || '').trim(), type: 'email' };
+    const res = await fetch(`${urlBase}/auth/v1/${endpoint}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw err(400, 'OTP_NO_VALIDO', data.msg || data.message || 'No se ha podido confirmar el código OTP.');
+    return ok(endpoint === 'otp' ? { enviado: true } : { access_token: data.access_token, usuario: { id: data.user?.id || '', email: data.user?.email || '' } });
+  }
+
+  // Todas las rutas de contenido necesitan el banco definitivo, siempre en servidor.
+  await cargarBanco(ctx);
+
+  if (p === '/sesion' && method === 'GET') {
+    try {
+      const u = await requireActiva(ctx, req);
+      return ok({ autenticado: true, autorizado: true, usuario: { id: u.userId, email: u.email } });
+    } catch (e) {
+      if (e.status === 401) return ok({ autenticado: false, autorizado: false });
+      if (e.status === 403) return ok({ autenticado: true, autorizado: false, error: { code: e.code, message: e.publicMessage } });
+      throw e;
+    }
+  }
+
+  if (p === '/aula' && method === 'GET') {
+    await requireActiva(ctx, req);
+    return ok({ banco: { total: CATALOGO.length, totalComercial: CATALOGO.length, checksum: 'definitivo-1150', privado: true } });
+  }
+
+  if (p === '/catalogo' && method === 'GET') {
+    await requireActiva(ctx, req);
+    const temas = [...new Set(CATALOGO.map((q) => q.tema_id))].sort((a, b) => a - b).map((n) => {
+      const qs = CATALOGO.filter((q) => q.tema_id === n);
+      return { id: n, tema_id: n, nombre: qs[0].tema, tema: qs[0].tema, total: qs.length, oficiales: qs.filter((q) => q.origen_norm === 'EXAMEN_OFICIAL').length, propias: qs.filter((q) => q.origen_norm !== 'EXAMEN_OFICIAL').length };
+    });
+    return ok({ total: CATALOGO.length, temas, catalogo: { totalPreguntas: CATALOGO.length, temas, esMuestraLocal: false } });
+  }
+
+  if (p === '/aula/progreso' && method === 'GET') {
+    const u = await requireActiva(ctx, req);
+    const filas = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=pregunta_uid,ultimo_resultado,aciertos_seguidos,updated_at&user_id=eq.${safeUser(u)}&order=updated_at.desc&limit=3000` });
+    const sesiones = await sb(ctx, 'GET', 'aula2_test_sesion', { query: `?select=id,modo,modo_correccion,estado,temas,cantidad_solicitada,creada_en,finalizada_en,resumen&user_id=eq.${safeUser(u)}&order=creada_en.desc&limit=200` });
+    const historial = (sesiones || []).filter((s) => s.estado === 'FINALIZADA').map((s) => ({
+      id: s.id, modo: s.modo === 'test_aleatorio' ? 'test' : s.modo,
+      cantidad: s.cantidad_solicitada, finalizadoAt: s.finalizada_en,
+      aciertos: s.resumen?.aciertos || 0, fallos: s.resumen?.fallos || 0, errores: s.resumen?.errores || 0,
+      blancos: s.resumen?.blancos || 0, puntuacion: s.resumen?.puntuacion || 0
+    }));
+    const porPregunta = {};
+    const pendientes = [];
+    for (const f of filas || []) {
+      porPregunta[f.pregunta_uid] = f;
+      if (f.ultimo_resultado === 'ERROR' || f.ultimo_resultado === 'BLANCO') {
+        const q = POR_ID.get(f.pregunta_uid);
+        pendientes.push({ id: f.pregunta_uid, idPregunta: f.pregunta_uid, pregunta_uid: f.pregunta_uid, enunciado: q?.pregunta || '', tema_id: q?.tema_id || null, ultimo_resultado: f.ultimo_resultado, updated_at: f.updated_at });
+      }
+    }
+    const resumen = resumenDe(filas || []);
+    const porModalidad = {};
+    for (const h of historial) { const k = h.modo; if (!porModalidad[k]) porModalidad[k] = { sesiones: 0 }; porModalidad[k].sesiones++; }
+    return ok({ progreso: {
+      por_pregunta: porPregunta, porPregunta, por_modalidad: porModalidad, sesiones: historial,
+      pendientesRepaso: pendientes, errores_pendientes: pendientes,
+      totales: { preguntas_distintas: (filas || []).length, aciertos: resumen.aciertos, errores: resumen.errores, blancos: resumen.blancos },
+      resumen
+    }, sincronizado: true });
+  }
+  if (p === '/aula/progreso' && method === 'POST') return ok({ sincronizado: true });
+
+  if (p === '/aula/errores' && method === 'GET') {
+    const u = await requireActiva(ctx, req);
+    const filas = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=pregunta_uid,ultimo_resultado,aciertos_seguidos,updated_at&user_id=eq.${safeUser(u)}&ultimo_resultado=in.(ERROR,BLANCO)&order=updated_at.desc&limit=1000` });
+    const errores = (filas || []).map((f) => {
+      const q = POR_ID.get(f.pregunta_uid);
+      return { id: f.pregunta_uid, idPregunta: f.pregunta_uid, pregunta_uid: f.pregunta_uid, tema_id: q?.tema_id || null, tema: q?.tema || '', enunciado: q?.pregunta || '', opciones: q ? opcionesDe(q) : [], ultimo_resultado: f.ultimo_resultado, estado: 'pendiente', updated_at: f.updated_at };
+    });
+    return ok({ errores, total: errores.length });
+  }
+
+  if (p === '/aula/test' && method === 'POST') {
+    const u = await requireActiva(ctx, req);
+    const s = await crearSesion(ctx, u, await req.json().catch(() => ({})));
+    return ok({ sesion: sesionAula(s), servidorAt: new Date().toISOString() });
+  }
+
+  if (p === '/sesion' && method === 'POST') {
+    const u = await requireActiva(ctx, req);
+    const s = await crearSesion(ctx, u, await req.json().catch(() => ({})));
+    const intentos = await getIntentos(ctx, u, s.id);
+    return ok({ sesion: sesionF1(s, intentos), abandonadas: [], aviso: '' });
+  }
+  if (p === '/sesion/activa' && method === 'GET') {
+    const u = await requireActiva(ctx, req);
+    const filas = await sb(ctx, 'GET', 'aula2_test_sesion', { query: `?select=*&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO&order=creada_en.desc&limit=1` });
+    if (!filas?.[0]) return ok({ sesion: null });
+    return ok({ sesion: sesionF1(filas[0], await getIntentos(ctx, u, filas[0].id)) });
+  }
+
+  let m = p.match(/^\/aula\/test\/([^/]+)(?:\/(responder|guardar|finalizar|abandonar))?$/);
+  if (m) {
+    const u = await requireActiva(ctx, req);
+    const s = await getSesion(ctx, u, decodeURIComponent(m[1]));
+    if (!s) throw err(404, 'SESION_NO_ENCONTRADA', 'Sesión no encontrada.');
+    const accion = m[2] || '';
+
+    if (!accion && method === 'GET') {
+      const intentos = await getIntentos(ctx, u, s.id);
+      if (s.estado === 'FINALIZADA') {
+        return ok({ sesion: { ...sesionAula(s, { final: true }), aciertos: s.resumen?.aciertos || 0, fallos: s.resumen?.fallos || 0, blancos: s.resumen?.blancos || 0, resumen: s.resumen || {}, preguntas: detalleDe(intentos) } });
+      }
+      return ok({ sesion: sesionAula(s), servidorAt: new Date().toISOString() });
+    }
+
+    if (accion === 'guardar' && method === 'POST') {
+      if (s.estado !== 'EN_CURSO') throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
+      if (s.expira_en && Date.parse(s.expira_en) <= Date.now()) {
+        await finalizar(ctx, u, s);
+        throw err(409, 'TIEMPO_AGOTADO', 'El tiempo del simulacro ha terminado.');
+      }
+      const body = await req.json().catch(() => ({}));
+      const uid = String(body.preguntaId || body.idPregunta || body.pregunta_uid || '').trim();
+      if (!uid || !(s.preguntas_uid || []).includes(uid)) throw err(400, 'PREGUNTA_NO_VALIDA', 'Pregunta no válida para esta sesión.');
+      const v = body.opcion;
+      const borrador = { ...(s.borrador || {}) };
+      if (v === null || v === undefined || v === '') delete borrador[uid]; else borrador[uid] = v;
+      await sb(ctx, 'PATCH', 'aula2_test_sesion', { query: `?id=eq.${encodeURIComponent(s.id)}&user_id=eq.${safeUser(u)}`, body: { borrador, cursor: Number(body.cursor || 0), actualizada_en: new Date().toISOString() }, prefer: 'return=minimal' });
+      return ok({ guardado: true, servidorAt: new Date().toISOString() });
+    }
+
+    if (accion === 'responder' && method === 'POST') {
+      if (s.estado !== 'EN_CURSO') throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
+      const body = await req.json().catch(() => ({}));
+      const uid = String(body.idPregunta || body.pregunta_uid || body.preguntaId || '').trim();
+      if (!uid || !(s.preguntas_uid || []).includes(uid)) throw err(400, 'PREGUNTA_NO_VALIDA', 'Pregunta no válida para esta sesión.');
+      const raw = body.opcion;
+      const letra = Number.isInteger(raw) ? ['A', 'B', 'C', 'D'][raw] : String(raw || '').toUpperCase();
+      const r = await guardarIntento(ctx, u, s, uid, letra || null);
+      const q = POR_ID.get(uid);
+      if (s.modo_correccion === 'EXAMEN') return ok({ registrada: true, resultado: { idPregunta: uid, esCorrecta: null, letraCorrecta: null } });
+      return ok({ registrada: true, resultado: { idPregunta: uid, resultado: r.resultado, esCorrecta: r.resultado === 'ACIERTO', letraCorrecta: r.correcta, correcta: r.correcta } });
+    }
+
+    if ((accion === 'finalizar' || accion === 'abandonar') && method === 'POST') {
+      const body = accion === 'finalizar' ? await req.json().catch(() => ({})) : {};
+      const intentos = await finalizar(ctx, u, s, { respuestas: body.respuestas || null });
+      const detalle = detalleDe(intentos);
+      const resumen = resumenDe(intentos);
+      return ok({
+        sesion: { ...sesionAula(s, { final: true }), estado: 'FINALIZADA', resumen, aciertos: resumen.aciertos, fallos: resumen.fallos, blancos: resumen.blancos },
+        resultado: { id: s.id, estado: 'FINALIZADA', modo: s.modo === 'test_aleatorio' ? 'test' : s.modo, preguntas: detalle, ...resumen, reglas: { nota: `Nota de práctica ${resumen.nota} sobre 10. No sustituye al baremo oficial.` } },
+        resumen, sincronizado: true, detalle
+      });
+    }
+  }
+
+  m = p.match(/^\/sesion\/([^/]+)\/(responder|finalizar|abandonar)$/);
+  if (m) {
+    const u = await requireActiva(ctx, req);
+    const s = await getSesion(ctx, u, decodeURIComponent(m[1]));
+    if (!s) throw err(404, 'SESION_NO_ENCONTRADA', 'Sesión no encontrada.');
+    if (m[2] === 'responder' && method === 'POST') {
+      const body = await req.json().catch(() => ({}));
+      const uid = String(body.idPregunta || body.pregunta_uid || '').trim();
+      const raw = body.opcion;
+      const letra = Number.isInteger(raw) ? ['A', 'B', 'C', 'D'][raw] : String(raw || '').toUpperCase();
+      const r = await guardarIntento(ctx, u, s, uid, letra || null);
+      return ok({ resultado: s.modo_correccion === 'EXAMEN' ? 'REGISTRADO' : r.resultado, esCorrecta: s.modo_correccion === 'EXAMEN' ? null : r.resultado === 'ACIERTO' });
+    }
+    const intentos = await finalizar(ctx, u, s);
+    const resumen = resumenDe(intentos);
+    return ok({ resumen, sesion: sesionF1({ ...s, estado: 'FINALIZADA' }, intentos), sincronizado: true });
+  }
+
+  throw err(404, 'NO_ENCONTRADO', 'Ruta no encontrada.');
+}
+
+export async function onRequest(context) {
+  try {
+    return await handle(context);
+  } catch (e) {
+    if (!e.status) console.error('[aula2] error no controlado', e);
+    return bad(e.status || 500, e.code || 'ERROR_INTERNO', e.publicMessage || 'No se ha podido completar la operación.');
+  }
+}
