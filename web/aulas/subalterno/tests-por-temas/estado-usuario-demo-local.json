@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "usuarios": {
+    "demo-local": {
+      "progreso": {
+        "intentos": 1,
+        "preguntasPracticadas": {
+          "A2-0179": true
+        },
+        "aciertos": 1,
+        "errores": 0,
+        "blancos": 0,
+        "porTema": {
+          "1": {
+            "temaId": 1,
+            "nombre": "Tema 1 · Constitución Española",
+            "total": 143,
+            "intentos": 1,
+            "aciertos": 1,
+            "errores": 0,
+            "blancos": 0,
+            "practicadas": 1
+          }
+        }
+      },
+      "sesiones": {
+        "ses-ec700aba5c52": {
+          "id": "ses-ec700aba5c52",
+          "usuarioId": "demo-local",
+          "modo": "GUIADO",
+          "temas": [
+            1
+          ],
+          "procedencia": "AMBAS",
+          "cantidad": 10,
+          "preguntas": [
+            "A2-0179",
+            "BGU-FILA-5825 / nº 7",
+            "A2-0621",
+            "JER2020SUB1-03",
+            "A2-1924",
+            "ALG2024CON-Q01",
+            "A2-1375",
+            "A2-0620",
+            "A2-0994",
+            "JER2018POR1-03"
+          ],
+          "respuestas": {
+            "A2-0179": "A"
+          },
+          "marcadas": {},
+          "intentosContabilizados": [
+            "A2-0179"
+          ],
+          "estado": "FINALIZADA",
+          "creadaEn": "2026-12-17T18:10:49.588Z",
+          "abandonadaEn": null,
+          "finalizadaEn": "2026-12-17T18:10:49.620Z",
+          "resumen": {
+            "total": 10,
+            "aciertos": 1,
+            "errores": 0,
+            "blancos": 9,
+            "puntuacion": 10,
+            "detalle": [
+              {
+                "idPregunta": "A2-0179",
+                "opcion": "A",
+                "resultado": "ACIERTO",
+                "correcta": true,
+                "respuestaCorrecta": "A",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "BGU-FILA-5825 / nº 7",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "C",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "A2-0621",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "A",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "JER2020SUB1-03",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "B",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "A2-1924",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "D",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "ALG2024CON-Q01",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "A",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "A2-1375",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "A",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "A2-0620",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "C",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "A2-0994",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "C",
+                "explicacion": null,
+                "referenciaNormativa": null
+              },
+              {
+                "idPregunta": "JER2018POR1-03",
+                "opcion": null,
+                "resultado": "BLANCO",
+                "correcta": false,
+                "respuestaCorrecta": "B",
+                "explicacion": null,
+                "referenciaNormativa": null
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

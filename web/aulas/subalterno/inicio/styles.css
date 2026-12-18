@@ -1,0 +1,481 @@
+/* Aula 2 · Inicio
+   Entrada compacta de aula: seis modalidades densas y progreso resumido.
+   Solo local. No afecta a producción ni a datos. */
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--aula2-bg);
+  color: var(--aula2-ink);
+  font: 16px/1.5 var(--aula2-font);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+svg { display: block; }
+:focus-visible { outline: 3px solid var(--aula2-navy); outline-offset: 3px; }
+
+.wrap {
+  width: min(1160px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 20;
+  background: var(--aula2-amarillo);
+  color: var(--aula2-navy);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.skip:focus { top: 12px; }
+
+/* ------------------------------------------------------------------ */
+/* Cabecera                                                            */
+/* ------------------------------------------------------------------ */
+
+.site-header {
+  background: var(--aula2-navy);
+  color: #fff;
+  border-bottom: 2px solid var(--aula2-oro-brand);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 76px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: #fff;
+  text-decoration: none;
+  min-width: 0;
+}
+.brand-logo {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 184, 75, .72);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .26);
+}
+.brand-name {
+  display: block;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: .01em;
+  line-height: 1.12;
+}
+.brand small {
+  display: block;
+  margin-top: 2px;
+  color: var(--aula2-oro-brand);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.header-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #eef4fb;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .08);
+}
+.header-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--aula2-oro-brand);
+}
+
+/* ------------------------------------------------------------------ */
+/* Entrada al aula                                                     */
+/* ------------------------------------------------------------------ */
+
+.intro { padding: 28px 0 16px; }
+.intro-tag {
+  color: var(--aula2-navy);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.intro h1 {
+  margin-top: 6px;
+  max-width: 28ch;
+  color: var(--aula2-navy);
+  font-size: clamp(26px, 3.2vw, 34px);
+  font-weight: 900;
+  letter-spacing: -.022em;
+  line-height: 1.1;
+}
+.intro-note {
+  margin-top: 6px;
+  color: var(--aula2-muted-strong);
+  font-size: 13.5px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Seis modalidades                                                    */
+/* ------------------------------------------------------------------ */
+
+.mod-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.mod-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 184px;
+  padding: 17px 18px 16px;
+  text-align: left;
+  text-decoration: none;
+  color: var(--aula2-ink);
+  background: var(--mod-wash);
+  border: 1px solid var(--mod-edge);
+  border-radius: 16px;
+  box-shadow: 0 1px 0 rgba(16, 36, 58, .02), var(--aula2-shadow-soft);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.mod-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--mod-line);
+  box-shadow: var(--aula2-shadow);
+}
+.mod-top {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+.mod-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--mod) 52%, #fff);
+  color: var(--aula2-navy);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mod-line) 32%, transparent);
+}
+.mod-icon svg { width: 22px; height: 22px; stroke-width: 2.05; }
+/* Cuarto de círculo anclado a la esquina superior derecha.
+   La ficha lo recorta con su propio radio. Sin borde ni sombra. */
+.mod-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 64px;
+  height: 64px;
+  padding: 9px 10px 0 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  background: var(--mod);
+  border: 0;
+  border-radius: 0 0 0 100%;
+  box-shadow: none;
+  color: var(--aula2-navy);
+  font-size: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  line-height: 1;
+}
+.mod-title {
+  display: block;
+  margin-top: 12px;
+  color: var(--aula2-navy);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -.01em;
+  line-height: 1.2;
+}
+.mod-desc {
+  display: block;
+  margin-top: 5px;
+  max-width: 36ch;
+  color: var(--aula2-muted-strong);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.mod-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: auto;
+  padding: 8px 0 0;
+  color: var(--aula2-muted-strong);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mod-meta::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mod-line);
+}
+
+/* ------------------------------------------------------------------ */
+/* Progreso compacto                                                   */
+/* ------------------------------------------------------------------ */
+
+.progress-section {
+  padding: 34px 0 0;
+  scroll-margin-top: 20px;
+}
+.progress-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: 22px 38px;
+  padding: 20px 24px;
+  background: #fff;
+  border: 1px solid var(--aula2-line);
+  border-left: 4px solid var(--aula2-amarillo);
+  border-radius: 16px;
+  box-shadow: var(--aula2-shadow-soft);
+}
+.progress-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.progress-heading h2 {
+  color: var(--aula2-navy);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -.015em;
+  line-height: 1.15;
+}
+.progress-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--aula2-amarillo);
+  border: 1px solid var(--aula2-amarillo-line);
+  color: var(--aula2-navy);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.progress-copy p {
+  margin-top: 6px;
+  max-width: 48ch;
+  color: var(--aula2-muted-strong);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stat {
+  padding: 0 14px;
+  border-left: 1px solid var(--aula2-line);
+}
+.stat:first-child { padding-left: 0; border-left: 0; }
+.stat small {
+  display: block;
+  color: var(--aula2-muted);
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.stat strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--aula2-navy);
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: -.03em;
+  line-height: 1;
+}
+.progress-track {
+  margin-top: 14px;
+  height: 7px;
+  border-radius: 999px;
+  background: #edf1f5;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(16, 36, 58, .06);
+}
+.progress-track span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--aula2-verde) 0%, var(--aula2-menta) 100%);
+}
+.progress-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--aula2-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pie                                                                 */
+/* ------------------------------------------------------------------ */
+
+.site-footer {
+  margin-top: 40px;
+  padding: 20px 0;
+  background: #fff;
+  border-top: 1px solid var(--aula2-line);
+}
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.footer-motto {
+  color: var(--aula2-navy);
+  font-size: 13px;
+  font-weight: 800;
+}
+.footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+.footer-links a {
+  color: var(--aula2-muted-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.footer-links a:hover { color: var(--aula2-navy); text-decoration: underline; }
+
+/* ------------------------------------------------------------------ */
+/* Adaptación                                                          */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 880px) {
+  .mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progress-card { grid-template-columns: 1fr; gap: 16px; }
+}
+
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 32px); }
+  .header-inner { min-height: 64px; gap: 12px; }
+  .header-note { display: none; }
+  .brand { gap: 11px; }
+  .brand-logo { width: 38px; height: 38px; border-radius: 10px; }
+  .brand-name { font-size: 16px; }
+  .brand small { font-size: 8.5px; letter-spacing: .14em; }
+
+  .intro { padding: 16px 0 10px; }
+  .intro-tag { font-size: 10px; letter-spacing: .16em; }
+  .intro h1 {
+    margin-top: 4px;
+    max-width: none;
+    font-size: clamp(23px, 7.4vw, 28px);
+    line-height: 1.08;
+  }
+  .intro-note { margin-top: 4px; font-size: 12.5px; }
+
+  .mod-grid { gap: 10px; }
+  .mod-card {
+    min-height: 124px;
+    padding: 10px 11px 11px;
+    border-radius: 14px;
+  }
+  .mod-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .mod-icon svg { width: 18px; height: 18px; }
+  .mod-badge {
+    width: 44px;
+    height: 44px;
+    padding: 6px 7px 0 0;
+    font-size: 11px;
+  }
+  .mod-title {
+    margin-top: 7px;
+    font-size: 13.5px;
+    letter-spacing: 0;
+    line-height: 1.18;
+  }
+  .mod-desc,
+  .mod-meta { display: none; }
+
+  .progress-section { padding-top: 26px; }
+  .progress-card {
+    gap: 13px;
+    padding: 15px 16px;
+    border-radius: 14px;
+  }
+  .progress-heading h2 { font-size: 18px; }
+  .progress-copy p { display: none; }
+  .stat { padding: 0 11px; }
+  .stat strong { font-size: 21px; }
+  .progress-track { margin-top: 12px; }
+
+  .site-footer { margin-top: 28px; padding: 16px 0; }
+  .footer-inner { gap: 10px; }
+  .footer-links { gap: 14px; }
+}
+
+@media (max-width: 380px) {
+  .intro h1 { font-size: 22px; }
+  .mod-card { min-height: 122px; }
+  .mod-icon { width: 28px; height: 28px; border-radius: 8px; }
+  .mod-icon svg { width: 17px; height: 17px; }
+  .mod-badge { width: 42px; height: 42px; padding: 5px 6px 0 0; font-size: 10.5px; }
+  .mod-title { font-size: 13px; }
+  .stat { padding: 0 8px; }
+  .stat strong { font-size: 19px; }
+  .stat small { font-size: 8.5px; letter-spacing: .05em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

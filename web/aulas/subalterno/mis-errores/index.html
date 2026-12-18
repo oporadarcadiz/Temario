@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <script src="../aula2-client.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis errores | Aula 2 OpoRadar Cadiz</title>
+  <meta name="description" content="Repasa y supera los errores reales generados en tus tests de Aula 2.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <a class="brand" href="../" aria-label="Volver a la portada de Aula 2">
+        <img class="brand-logo" src="../../assets/marca-faro-dorado.jpg" alt="Logotipo OpoRadar Cadiz" width="64" height="64">
+        <span class="brand-name"><span class="brand-opo">OpoRadar</span><span class="brand-cadiz">Cadiz</span></span>
+      </a>
+      <p class="eyebrow">Ficha 04 · Aula 2 Subalterno</p>
+      <h1>Mis errores</h1>
+      <p class="lead">Aquí ves solo los errores reales que has generado en tus tests. Cuando vuelves a acertar una pregunta, pasa a superada pero conserva su historial.</p>
+      <div class="hero-meta">
+        <span class="pill" id="meta-usuario">Sesión: comprobando…</span>
+        <span class="pill pill-soft" id="meta-sync">Datos: contrato común Aula 2</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Resumen real</p>
+          <h2>Tu situación ahora mismo</h2>
+        </div>
+        <button class="btn btn-secondary" id="btn-refrescar" type="button">Actualizar</button>
+      </div>
+      <div class="stats" id="stats">
+        <div class="stat"><span class="stat-label">Pendientes</span><strong class="stat-value" id="stat-pendientes">—</strong></div>
+        <div class="stat"><span class="stat-label">Superados</span><strong class="stat-value" id="stat-superados">—</strong></div>
+        <div class="stat"><span class="stat-label">Acierto global</span><strong class="stat-value" id="stat-acierto">—</strong></div>
+        <div class="stat"><span class="stat-label">Intentos</span><strong class="stat-value" id="stat-intentos">—</strong></div>
+      </div>
+      <p class="note" id="estado-msg">Cargando tus errores…</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Filtros</p>
+          <h2>Encuentra lo que quieres repasar</h2>
+        </div>
+      </div>
+      <div class="filters">
+        <label class="field">
+          <span>Tema</span>
+          <select id="f-tema">
+            <option value="todos">Todos los temas</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Modalidad</span>
+          <select id="f-modalidad">
+            <option value="todas">Todas</option>
+            <option value="test_tema">Tests por temas</option>
+            <option value="test_aleatorio">Tests aleatorios</option>
+            <option value="simulacro">Simulacros</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Estado</span>
+          <select id="f-estado">
+            <option value="pendiente">Pendientes</option>
+            <option value="superado">Superados</option>
+            <option value="todos">Todos</option>
+          </select>
+        </label>
+        <label class="field field-search">
+          <span>Buscar</span>
+          <input id="f-buscar" type="search" placeholder="ID, tema o enunciado…" autocomplete="off">
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Listado</p>
+          <h2 id="listado-titulo">Errores pendientes</h2>
+          <p class="muted" id="listado-sub">Preguntas cuya última respuesta fue incorrecta o en blanco.</p>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btn-repasar" type="button">Repasar pendientes filtrados</button>
+        </div>
+      </div>
+      <div id="lista-errores" class="error-list" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Evolución</p>
+          <h2>Estadísticas por tema</h2>
+          <p class="muted">Datos reales acumulados por tema (aciertos, errores y pendientes de repaso).</p>
+        </div>
+      </div>
+      <div id="tema-stats" class="tema-stats"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Historial</p>
+          <h2>Sesiones recientes</h2>
+          <p class="muted">Historial conservado. Los errores superados no se borran.</p>
+        </div>
+      </div>
+      <div id="historial" class="history"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>OpoRadar Cadiz · Aula 2. Esta ficha usa errores reales del contrato común de Aula 2. No muestra preguntas del banco ni claves correctas.</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

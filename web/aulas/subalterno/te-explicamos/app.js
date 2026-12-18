@@ -1,0 +1,388 @@
+/* Ficha 5 Te explicamos - Aula 2 Subalterno
+ * Contenido verificado desde Ficha 6 (normativa.json). Sin fixtures, sin datos privados.
+ * Persistencia local (solo este navegador): te5_repaso, te5_dificiles, te5_ultimo, te5_comprobadas.
+ */
+const RUTA_DATOS = './explicaciones.json';
+const K_REPASO = 'te5_repaso';
+const K_DIFICILES = 'te5_dificiles';
+const K_ULTIMO = 'te5_ultimo';
+const K_COMPROBADAS = 'te5_comprobadas';
+
+const estado = { q:'', tema:'todos', tipo:'todos', vista:'todas', datos:null, explicaciones:[], filtradas:[], indice:-1, repaso:new Set(), dificiles:new Set(), comprobadas:new Set() };
+const refs = {};
+
+function byId(id){ return document.getElementById(id); }
+function crear(tag, cls, text){ const el=document.createElement(tag); if(cls) el.className=cls; if(text!==undefined) el.textContent=text; return el; }
+function normalizar(t){ return String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+function tokensDe(q){ return normalizar(q).split(/\s+/).map(t=>t.trim()).filter(Boolean); }
+function contieneTodos(aguja, tokens){ return tokens.every(t=>aguja.includes(t)); }
+function loadSet(k){ try{ const v=JSON.parse(localStorage.getItem(k)||'[]'); return new Set(Array.isArray(v)?v:[]);}catch{ return new Set(); } }
+function saveSet(k,set){ try{ localStorage.setItem(k, JSON.stringify([...set])); }catch{} }
+function loadUltimo(){ try{ return localStorage.getItem(K_ULTIMO)||''; }catch{ return ''; } }
+function saveUltimo(id){ try{ if(id) localStorage.setItem(K_ULTIMO,id); }catch{} }
+
+function aguja(e){
+  return normalizar([e.id,e.titulo,e.conceptoPrincipal,e.referenciaCorta,e.explicacionSencilla,(e.terminologiaExacta||[]).join(' '),e.ejemploPractico,e.porQue,e.diferencias,e.errorFrecuente,e.recursoMemorizar,e.referenciaNorma,(e.etiquetas||[]).join(' '),e.temaNombre,'tema '+e.tema].join(' '));
+}
+
+function guardarRefs(){
+  ['q','limpiar','chips-tema','filtro-tipo','filtro-vista','resumen','lista','sin-resultados','detalle-card','detalle-posicion','btn-anterior','btn-siguiente','stat-total','stat-temas','stat-repaso','btn-continuar','temas-grid','nota-pie'].forEach(k=>refs[k]=byId(k));
+}
+
+function poblarChipsTemas(temas){
+  refs['chips-tema'].replaceChildren();
+  const all = crear('button','chip','Todos los temas');
+  all.type='button'; all.dataset.tema='todos'; all.setAttribute('aria-pressed','true');
+  all.addEventListener('click',()=>{ estado.tema='todos'; syncChips(); filtrar(); });
+  refs['chips-tema'].append(all);
+  for(const t of temas){
+    const btn = crear('button','chip'+(t.estado==='preparado'?' chip-prep':''));
+    btn.type='button'; btn.dataset.tema=String(t.id); btn.setAttribute('aria-pressed','false');
+    btn.append(document.createTextNode(`T${t.id}`));
+    const count = crear('span','count', String(t.numExplicaciones||0));
+    btn.append(count);
+    btn.title = t.nombre + (t.estado==='preparado' ? ' (en preparación)' : '');
+    btn.addEventListener('click',()=>{ estado.tema=String(t.id); syncChips(); filtrar(); });
+    refs['chips-tema'].append(btn);
+  }
+}
+function syncChips(){
+  refs['chips-tema'].querySelectorAll('.chip').forEach(ch=> ch.setAttribute('aria-pressed', ch.dataset.tema===estado.tema ? 'true':'false'));
+}
+
+function renderTemasGrid(temas){
+  refs['temas-grid'].replaceChildren();
+  for(const t of temas){
+    const card = crear('div','tema-card'+(t.estado==='preparado'?' is-prep':''));
+    card.append(crear('p','t-num','Tema '+t.id));
+    card.append(crear('h3',null,t.nombre));
+    card.append(crear('p',null,t.resumen || ''));
+    card.append(crear('p','t-meta', t.numExplicaciones>0 ? `${t.numExplicaciones} explicaciones disponibles` : 'Contenido en preparación'));
+    const acc = crear('div','t-accion');
+    const btn = crear('button','btn-tema', t.numExplicaciones>0 ? 'Ver explicaciones' : 'Ver tema');
+    btn.type='button';
+    btn.addEventListener('click',()=>{
+      estado.tema = String(t.id);
+      syncChips();
+      filtrar();
+      document.getElementById('listado').scrollIntoView({behavior:'smooth',block:'start'});
+    });
+    acc.append(btn); card.append(acc);
+    refs['temas-grid'].append(card);
+  }
+}
+
+function aplicaVista(e){
+  if(estado.vista==='repasar') return estado.repaso.has(e.id);
+  if(estado.vista==='dificiles') return estado.dificiles.has(e.id);
+  if(estado.vista==='pendientes') return !estado.comprobadas.has(e.id);
+  return true;
+}
+
+function filtrar(){
+  const tokens = tokensDe(estado.q);
+  estado.filtradas = estado.explicaciones.filter(e=>{
+    if(estado.tema!=='todos' && String(e.tema)!==estado.tema) return false;
+    if(estado.tipo!=='todos' && e.tipo!==estado.tipo) return false;
+    if(!aplicaVista(e)) return false;
+    if(tokens.length && !contieneTodos(e._aguja,tokens)) return false;
+    return true;
+  });
+  // keep selection
+  const actual = estado.indice>=0 ? estado.explicaciones[estado.indice] : null;
+  let nuevo = -1;
+  if(actual) nuevo = estado.filtradas.findIndex(x=>x.id===actual.id);
+  if(nuevo===-1 && estado.filtradas.length>0) nuevo = 0;
+  estado.indice = nuevo>=0 ? estado.explicaciones.findIndex(x=>x.id===estado.filtradas[nuevo].id) : -1;
+  render();
+  sincronizarUrl();
+}
+
+function renderResumen(){
+  const total = estado.explicaciones.length;
+  const n = estado.filtradas.length;
+  const activo = estado.q.trim() || estado.tema!=='todos' || estado.tipo!=='todos' || estado.vista!=='todas';
+  refs.resumen.textContent = activo ? `${n} ${n===1?'resultado':'resultados'} de ${total} explicaciones.` : `${n} explicaciones disponibles para estudiar.`;
+  refs.limpiar.hidden = !estado.q.trim();
+  refs['stat-repaso'].textContent = String(estado.repaso.size);
+}
+
+function renderLista(){
+  refs.lista.replaceChildren();
+  refs['sin-resultados'].hidden = estado.filtradas.length!==0;
+  const seleccionado = estado.indice>=0 ? estado.explicaciones[estado.indice] : null;
+  for(const e of estado.filtradas){
+    const btn = crear('button','lista-item');
+    btn.type='button'; btn.dataset.id=e.id;
+    btn.setAttribute('aria-current', seleccionado && seleccionado.id===e.id ? 'true':'false');
+    const top = crear('div','lista-top');
+    top.append(crear('span','pill tema',`T${e.tema}`));
+    top.append(crear('span','pill '+(e.tipo==='no_confundas'?'tipo-nc':'tipo-exp'), e.etiquetaTipo || 'Explicación'));
+    if(estado.repaso.has(e.id)) top.append(crear('span','pill mark','Repasar'));
+    if(estado.dificiles.has(e.id)) top.append(crear('span','pill mark-dif','Difícil'));
+    btn.append(top);
+    btn.append(crear('p','lista-titulo', e.titulo));
+    btn.append(crear('p','lista-meta', e.referenciaCorta || e.temaNombre || ''));
+    btn.addEventListener('click',()=>{ seleccionarPorId(e.id, true); });
+    refs.lista.append(btn);
+  }
+}
+
+function seleccionarPorId(id, scroll){
+  const idx = estado.explicaciones.findIndex(x=>x.id===id);
+  if(idx<0) return;
+  estado.indice = idx;
+  // ensure visible in filter; if not, reset view filters but keep tema if matches
+  if(!estado.filtradas.some(x=>x.id===id)){
+    estado.vista='todas'; refs['filtro-vista'].value='todas';
+    estado.tipo='todos'; refs['filtro-tipo'].value='todos';
+    estado.q=''; refs.q.value='';
+    filtrar();
+    estado.indice = estado.explicaciones.findIndex(x=>x.id===id);
+  }
+  saveUltimo(id);
+  render();
+  sincronizarUrl();
+  if(scroll) refs['detalle-card'].scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function renderDetalle(){
+  const actual = estado.indice>=0 ? estado.explicaciones[estado.indice] : null;
+  const pos = actual ? estado.filtradas.findIndex(x=>x.id===actual.id) : -1;
+  refs['btn-anterior'].disabled = pos<=0;
+  refs['btn-siguiente'].disabled = pos===-1 || pos>=estado.filtradas.length-1;
+  refs['detalle-posicion'].textContent = pos>=0 ? `Explicación ${pos+1} de ${estado.filtradas.length} (según el filtro actual).` : 'Selecciona una explicación de la lista.';
+  refs['detalle-card'].replaceChildren();
+  if(!actual){ refs['detalle-card'].append(crear('p','detalle-placeholder','Selecciona una explicación para verla aquí.')); return; }
+
+  const top = crear('div','detalle-top');
+  top.append(crear('span','pill tema', actual.temaNombre || `Tema ${actual.tema}`));
+  top.append(crear('span','pill '+(actual.tipo==='no_confundas'?'tipo-nc':'tipo-exp'), actual.etiquetaTipo || 'Explicación'));
+  if(estado.repaso.has(actual.id)) top.append(crear('span','pill mark','Marcada para repasar'));
+  if(estado.dificiles.has(actual.id)) top.append(crear('span','pill mark-dif','Marcada como difícil'));
+  refs['detalle-card'].append(top);
+
+  refs['detalle-card'].append(crear('h3','detalle-titulo', actual.titulo));
+  refs['detalle-card'].append(crear('p','detalle-ref', actual.referenciaCorta || ''));
+
+  // Concepto principal / explicación sencilla
+  const b1 = crear('div','bloque principal');
+  b1.append(crear('h3',null,'Idea clave (en sencillo)'));
+  b1.append(crear('p',null, actual.explicacionSencilla || ''));
+  refs['detalle-card'].append(b1);
+
+  // Terminologia + por qué
+  const grid = crear('div','bloque-grid');
+  const bTerm = crear('div','bloque terminos');
+  bTerm.append(crear('h3',null,'Lo que dice la norma (terminología exacta)'));
+  const ul = crear('ul');
+  (actual.terminologiaExacta||[]).forEach(t=>{ const li=crear('li',null,t); ul.append(li); });
+  bTerm.append(ul);
+  const bPor = crear('div','bloque');
+  bPor.append(crear('h3',null,'Por qué es así'));
+  bPor.append(crear('p',null, actual.porQue || ''));
+  grid.append(bTerm,bPor);
+  refs['detalle-card'].append(grid);
+
+  // Ejemplo práctico
+  const bEj = crear('div','bloque ejemplo');
+  bEj.append(crear('h3',null,'Ejemplo práctico'));
+  bEj.append(crear('p',null, actual.ejemploPractico || ''));
+  refs['detalle-card'].append(bEj);
+
+  // Diferencias / no confundas
+  if(actual.diferencias || actual.tipo==='no_confundas'){
+    const bDif = crear('div','bloque error');
+    bDif.append(crear('h3',null,'No confundas'));
+    bDif.append(crear('p',null, actual.diferencias || actual.explicacionSencilla || ''));
+    refs['detalle-card'].append(bDif);
+  }
+
+  // Error frecuente + recurso
+  const grid2 = crear('div','bloque-grid');
+  const bErr = crear('div','bloque error');
+  bErr.append(crear('h3',null,'Error frecuente'));
+  bErr.append(crear('p',null, actual.errorFrecuente || ''));
+  const bMem = crear('div','bloque memoria');
+  bMem.append(crear('h3',null,'Para recordarlo'));
+  bMem.append(crear('p',null, actual.recursoMemorizar || ''));
+  grid2.append(bErr,bMem);
+  refs['detalle-card'].append(grid2);
+
+  // Fuente
+  const bF = crear('div','bloque fuente');
+  bF.append(crear('h3',null,'Fuente / referencia'));
+  bF.append(crear('p',null, actual.referenciaNorma || ''));
+  if(actual.fuenteUrl){
+    const p = crear('p'); p.style.marginTop='6px';
+    const a = crear('a','fuente-link','Ver fuente oficial');
+    a.href = actual.fuenteUrl; a.target='_blank'; a.rel='noopener noreferrer';
+    p.append(a); bF.append(p);
+  }
+  if(actual.textoLegal){
+    const det = document.createElement('details'); det.className='texto-legal';
+    const sum = document.createElement('summary'); sum.textContent='Ver texto legal (extracto)';
+    const p = crear('p',null, actual.textoLegal);
+    det.append(sum,p); bF.append(det);
+  }
+  refs['detalle-card'].append(bF);
+
+  // Comprueba tu comprensión
+  if(actual.comprobacion){
+    const bC = crear('div','bloque comprueba');
+    bC.append(crear('h3',null,'Comprueba tu comprensión'));
+    bC.append(crear('p',null, actual.comprobacion.enunciado || ''));
+    const btn = crear('button','btn-accion','Mostrar pista / respuesta orientativa');
+    btn.type='button';
+    const resp = crear('div','comprueba-respuesta');
+    resp.hidden = true;
+    resp.append(crear('p',null, actual.comprobacion.pista || ''));
+    const p2 = crear('p',null, 'Respuesta orientativa: ' + (actual.comprobacion.respuestaOrientativa || ''));
+    p2.style.marginTop='8px';
+    resp.append(p2);
+    btn.addEventListener('click',()=>{
+      resp.hidden = !resp.hidden;
+      btn.textContent = resp.hidden ? 'Mostrar pista / respuesta orientativa' : 'Ocultar respuesta orientativa';
+      if(!resp.hidden){ estado.comprobadas.add(actual.id); saveSet(K_COMPROBADAS, estado.comprobadas); renderResumen(); renderLista(); syncAcciones(actual.id); }
+    });
+    bC.append(btn, resp);
+    refs['detalle-card'].append(bC);
+  }
+
+  // Acciones
+  const acciones = crear('div','acciones-detalle');
+  const bRep = crear('button','btn-accion','Marcar para repasar');
+  bRep.type='button'; bRep.dataset.action='repasar';
+  const bDif = crear('button','btn-accion dif','Marcar como difícil');
+  bDif.type='button'; bDif.dataset.action='dificil';
+  bRep.addEventListener('click',()=>toggleSet('repaso',K_REPASO,actual.id));
+  bDif.addEventListener('click',()=>toggleSet('dificiles',K_DIFICILES,actual.id));
+  acciones.append(bRep,bDif);
+  refs['detalle-card'].append(acciones);
+  syncAcciones(actual.id);
+
+  // Relacionados
+  const rel = (actual.relacionadoCon||[]).map(id=>estado.explicaciones.find(x=>x.id===id)).filter(Boolean).slice(0,3);
+  if(rel.length){
+    const box = crear('div','relacionados');
+    box.append(crear('h3',null,'Contenidos relacionados'));
+    const list = crear('div','rel-list');
+    for(const r of rel){
+      const b = crear('button','rel-btn', r.titulo);
+      b.type='button';
+      b.addEventListener('click',()=> seleccionarPorId(r.id,true));
+      list.append(b);
+    }
+    box.append(list);
+    refs['detalle-card'].append(box);
+  }
+}
+
+function syncAcciones(id){
+  const bRep = refs['detalle-card'].querySelector('[data-action="repasar"]');
+  const bDif = refs['detalle-card'].querySelector('[data-action="dificil"]');
+  if(bRep){ const on=estado.repaso.has(id); bRep.setAttribute('aria-pressed', on?'true':'false'); bRep.textContent = on?'Guardada para repasar':'Marcar para repasar'; }
+  if(bDif){ const on=estado.dificiles.has(id); bDif.setAttribute('aria-pressed', on?'true':'false'); bDif.textContent = on?'Marcada como difícil':'Marcar como difícil'; }
+}
+
+function toggleSet(name, key, id){
+  const set = estado[name];
+  if(set.has(id)) set.delete(id); else set.add(id);
+  saveSet(key,set);
+  // if viewing a filtered view that depends on this, refilter
+  if(estado.vista==='repasar' || estado.vista==='dificiles') filtrar(); else { render(); sincronizarUrl(); }
+}
+
+function render(){ renderResumen(); renderLista(); renderDetalle(); }
+
+function sincronizarUrl(){
+  const params = new URLSearchParams();
+  if(estado.q.trim()) params.set('q', estado.q.trim());
+  if(estado.tema!=='todos') params.set('tema', estado.tema);
+  if(estado.tipo!=='todos') params.set('tipo', estado.tipo);
+  if(estado.vista!=='todas') params.set('vista', estado.vista);
+  const actual = estado.indice>=0 ? estado.explicaciones[estado.indice] : null;
+  if(actual && estado.filtradas.some(x=>x.id===actual.id)) params.set('id', actual.id);
+  const qs = params.toString();
+  const url = `${window.location.pathname}${qs?`?${qs}`:''}${window.location.hash}`;
+  try{ window.history.replaceState(null,'',url); }catch{}
+}
+
+function leerUrl(){
+  const p = new URLSearchParams(window.location.search);
+  estado.q = p.get('q') || '';
+  estado.tema = p.get('tema') || 'todos';
+  estado.tipo = p.get('tipo') || 'todos';
+  estado.vista = p.get('vista') || 'todas';
+  return p.get('id') || '';
+}
+
+function aplicarUrlInicial(idDeseado){
+  refs.q.value = estado.q;
+  if(estado.tipo!=='todos') refs['filtro-tipo'].value = estado.tipo; else estado.tipo='todos';
+  if(estado.vista!=='todas') refs['filtro-vista'].value = estado.vista; else estado.vista='todas';
+  syncChips();
+  filtrar();
+  if(idDeseado){
+    const idx = estado.explicaciones.findIndex(x=>x.id===idDeseado);
+    if(idx>=0){ estado.indice = idx; if(!estado.filtradas.some(x=>x.id===idDeseado)){ estado.tema='todos'; estado.tipo='todos'; estado.vista='todas'; refs['filtro-tipo'].value='todos'; refs['filtro-vista'].value='todas'; estado.q=''; refs.q.value=''; syncChips(); filtrar(); estado.indice = estado.explicaciones.findIndex(x=>x.id===idDeseado);} render(); sincronizarUrl(); }
+  }
+}
+
+function mover(delta){
+  const actual = estado.indice>=0 ? estado.explicaciones[estado.indice] : null;
+  const pos = actual ? estado.filtradas.findIndex(x=>x.id===actual.id) : -1;
+  const sig = pos + delta;
+  if(sig<0 || sig>=estado.filtradas.length) return;
+  seleccionarPorId(estado.filtradas[sig].id, true);
+}
+
+function conectarEventos(){
+  refs.q.addEventListener('input', ()=>{ estado.q = refs.q.value; filtrar(); });
+  refs.limpiar.addEventListener('click', ()=>{ estado.q=''; refs.q.value=''; filtrar(); refs.q.focus(); });
+  refs['filtro-tipo'].addEventListener('change', ()=>{ estado.tipo = refs['filtro-tipo'].value; filtrar(); });
+  refs['filtro-vista'].addEventListener('change', ()=>{ estado.vista = refs['filtro-vista'].value; filtrar(); });
+  refs['btn-anterior'].addEventListener('click', ()=> mover(-1));
+  refs['btn-siguiente'].addEventListener('click', ()=> mover(1));
+  refs['btn-continuar'].addEventListener('click', ()=>{
+    const id = loadUltimo();
+    if(id && estado.explicaciones.some(x=>x.id===id)) seleccionarPorId(id,true);
+  });
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='/' && !e.ctrlKey && !e.metaKey && !e.altKey){ const tag=(document.activeElement?.tagName||'').toLowerCase(); if(tag!=='input'&&tag!=='select'&&tag!=='textarea'){ e.preventDefault(); refs.q.focus(); } }
+    if(e.key==='Escape' && document.activeElement===refs.q){ estado.q=''; refs.q.value=''; filtrar(); }
+  });
+}
+
+async function iniciar(){
+  guardarRefs();
+  estado.repaso = loadSet(K_REPASO);
+  estado.dificiles = loadSet(K_DIFICILES);
+  estado.comprobadas = loadSet(K_COMPROBADAS);
+  conectarEventos();
+  try{
+    const r = await fetch(RUTA_DATOS, {headers:{Accept:'application/json'}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const datos = await r.json();
+    estado.datos = datos;
+    estado.explicaciones = (datos.explicaciones||[]).map(e=>({ ...e, _aguja: aguja(e) }));
+    const temas = datos.temas || [];
+    poblarChipsTemas(temas);
+    renderTemasGrid(temas);
+    refs['stat-total'].textContent = String(estado.explicaciones.length);
+    refs['stat-temas'].textContent = String(temas.filter(t=>t.numExplicaciones>0).length);
+    refs['stat-repaso'].textContent = String(estado.repaso.size);
+    const ultimo = loadUltimo();
+    if(ultimo && estado.explicaciones.some(x=>x.id===ultimo)) refs['btn-continuar'].hidden = false;
+    if(datos.aviso) refs['nota-pie'].textContent = datos.aviso;
+    const idDeseado = leerUrl();
+    aplicarUrlInicial(idDeseado);
+  }catch(err){
+    console.warn('[Te explicamos] No se pudo cargar el contenido', err);
+    refs.resumen.textContent = 'No se ha podido cargar el contenido.';
+    refs['sin-resultados'].hidden = false;
+    refs['sin-resultados'].innerHTML = '<strong>Error al cargar el contenido.</strong><span>Comprueba que el servidor local esté en marcha.</span>';
+  }
+}
+
+iniciar();

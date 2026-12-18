@@ -1,2 +1,5 @@
 .netlify-dist/
 .cloudflare-dist/
+# El banco privado nunca debe entrar en este repositorio público.
+functions/**/_catalogo.server.*
+operacion-aula2-privado/datos/

@@ -4,7 +4,7 @@
 set -euo pipefail
 OUT=".cloudflare-dist"
 rm -rf "$OUT"
-mkdir -p "$OUT/assets" "$OUT/aulas/tema-1" "$OUT/aulas/subalterno" "$OUT/aulas/subalterno/construccion"
+mkdir -p "$OUT/assets" "$OUT/aulas/tema-1" "$OUT/aulas/subalterno" "$OUT/functions"
 
 # Las páginas públicas del radar y de las muestras gratuitas.
 for name in index.html convocatorias.html convocatoria.html estudiar.html ruta.html cuenta.html planes.html tema1-venta.html condiciones.html privacidad.html; do
@@ -37,7 +37,24 @@ done
 cp web/aulas/index.html "$OUT/aulas/index.html"
 cp web/aulas/tema-1/index.html "$OUT/aulas/tema-1/index.html"
 cp web/aulas/subalterno/index.html "$OUT/aulas/subalterno/index.html"
-cp web/aulas/subalterno/construccion/index.html "$OUT/aulas/subalterno/construccion/index.html"
+
+# Aula 2: seis fichas operativas. El banco privado y las claves solo existen
+# en el backend Functions; la salida estática no contiene respuestas.
+for name in aula2-client.js aula2-theme.css catalogo-publico.json; do
+  cp "web/aulas/subalterno/$name" "$OUT/aulas/subalterno/$name"
+done
+for modalidad in tests-por-temas tests-aleatorios simulacros mis-errores te-explicamos; do
+  mkdir -p "$OUT/aulas/subalterno/$modalidad"
+  cp -R "web/aulas/subalterno/$modalidad/." "$OUT/aulas/subalterno/$modalidad/"
+done
+# Servidores QA y estados de demo NO son contenido público.
+rm -f "$OUT/aulas/subalterno/tests-por-temas/server-preview.mjs" \
+      "$OUT/aulas/subalterno/tests-por-temas/estado-usuario-demo-local.json" \
+      "$OUT/aulas/subalterno/te-explicamos/servidor.mjs" \
+      "$OUT/aulas/subalterno/te-explicamos/fixtures.json"
+
+# Backend server-only de Supabase (Cloudflare Pages Functions).
+cp -R functions/. "$OUT/functions/"
 
 # Ficha 6: normativa pública en revisión editorial. Solo recursos estáticos.
 mkdir -p "$OUT/aulas/subalterno/normativa/datos" "$OUT/aulas/subalterno/assets"
@@ -68,7 +85,7 @@ cat > "$OUT/404.html" <<'HTML404'
 HTML404
 
 # Fallar cerrando el build ante archivos reservados o ausencias inesperadas.
-for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/construccion/index.html aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/datos/normativa.json aulas/subalterno/assets/marca-faro-dorado.jpg robots.txt sitemap.xml _redirects 404.html; do
+for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/aula2-client.js aulas/subalterno/tests-por-temas/index.html aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/mis-errores/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/datos/normativa.json aulas/subalterno/assets/marca-faro-dorado.jpg functions/aulas/subalterno/api/[[path]].js robots.txt sitemap.xml _redirects 404.html; do
   test -f "$OUT/$required"
 done
 if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then
@@ -89,6 +106,12 @@ if grep -qi 'T.?Acompañamos' "$OUT/convocatorias.html"; then
 fi
 if ! grep -q 'convocatorias-compact.js' "$OUT/convocatorias.html"; then
   echo "ERROR: no se ha preparado el radar compacto" >&2
+  exit 1
+fi
+# El banco privado NUNCA debe salir del repositorio: se lee desde Supabase
+# con service_role. Ni siquiera en Functions puede quedar un archivo local.
+if find "$OUT" -name '_catalogo.server.*' | grep -q .; then
+  echo "ERROR: el banco privado no debe incluirse en la compilación" >&2
   exit 1
 fi
 echo "OpoRadarCádiz: compilación pública segura preparada para Cloudflare Pages."

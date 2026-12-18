@@ -1,0 +1,169 @@
+{
+  "aviso": "PRUEBA_LOCAL_NO_EDITORIAL. Fixtures sintéticos para maqueta local. No son preguntas oficiales, no son contenido editorial validado y no proceden de LIBRO_TEST_COMPLETO.",
+  "etiquetaDatos": "PRUEBA_LOCAL_NO_EDITORIAL",
+  "origenDatos": "fixtures-locales-sinteticos",
+  "conexionCatalogoReal": false,
+  "preguntas": [
+    {
+      "idPregunta": "TL-DEMO-0001",
+      "tema": 1,
+      "temaNombre": "Tema 1 · Constitución Española",
+      "enunciado": "[PRUEBA LOCAL] ¿Qué valor aparece citado entre los valores superiores del ordenamiento jurídico en el texto constitucional?",
+      "opciones": [
+        { "letra": "A", "texto": "La jerarquía normativa" },
+        { "letra": "B", "texto": "La libertad" },
+        { "letra": "C", "texto": "La seguridad jurídica" },
+        { "letra": "D", "texto": "La tutela judicial efectiva" }
+      ],
+      "respuestaUsuario": "B",
+      "respuestaCorrecta": "B",
+      "explicacion": "Explicación de prueba local: la opción correcta es la que coincide con el valor superior mencionado en el enunciado de ejemplo. Sirve para comprobar que la pantalla muestra una explicación breve y comprensible tras la corrección.",
+      "fuenteNorma": "Fuente de prueba local (no editorial). Referencia orientativa: Constitución Española, art. 1.1.",
+      "procedencia": "examen_oficial",
+      "procedenciaEtiqueta": "Examen oficial (fixture de prueba)",
+      "estadoEditorial": "APROBADA",
+      "valida": true,
+      "publicable": true,
+      "anulada": false,
+      "fechaRealizacion": "2026-12-10"
+    },
+    {
+      "idPregunta": "TL-DEMO-0002",
+      "tema": 2,
+      "temaNombre": "Tema 2 · Igualdad y violencia de género",
+      "enunciado": "[PRUEBA LOCAL] En un supuesto de igualdad, ¿qué principio general busca evitar un trato desfavorable por razón de sexo?",
+      "opciones": [
+        { "letra": "A", "texto": "El principio de igualdad y no discriminación" },
+        { "letra": "B", "texto": "El principio de jerarquía administrativa" },
+        { "letra": "C", "texto": "El principio de reserva de ley orgánica" },
+        { "letra": "D", "texto": "El principio de unidad de mercado" }
+      ],
+      "respuestaUsuario": "C",
+      "respuestaCorrecta": "A",
+      "explicacion": "Explicación de prueba local: se muestra un caso fallado para comprobar que la pantalla distingue la respuesta del alumno y la respuesta correcta. El contenido es sintético y no editorial.",
+      "fuenteNorma": "Fuente de prueba local (no editorial). Referencia orientativa: LO 3/2007.",
+      "procedencia": "creacion_propia",
+      "procedenciaEtiqueta": "Creación propia (fixture de prueba)",
+      "estadoEditorial": "APROBADA",
+      "valida": true,
+      "publicable": true,
+      "anulada": false,
+      "fechaRealizacion": "2026-12-11"
+    },
+    {
+      "idPregunta": "TL-DEMO-0003",
+      "tema": 3,
+      "temaNombre": "Tema 3 · Prevención de riesgos laborales",
+      "enunciado": "[PRUEBA LOCAL] ¿Qué debe hacer la empresa ante un riesgo grave e inminente para la seguridad del trabajador?",
+      "opciones": [
+        { "letra": "A", "texto": "Esperar a la próxima evaluación anual" },
+        { "letra": "B", "texto": "Informar y adoptar medidas para evitar o reducir el riesgo" },
+        { "letra": "C", "texto": "Trasladar el riesgo a otro puesto sin informar" },
+        { "letra": "D", "texto": "Registrar la incidencia solo si hay lesión" }
+      ],
+      "respuestaUsuario": "B",
+      "respuestaCorrecta": "B",
+      "explicacion": "Explicación de prueba local: ejemplo de respuesta acertada. La finalidad es validar el diseño de la tarjeta de explicación y los campos visibles.",
+      "fuenteNorma": "Fuente de prueba local (no editorial). Referencia orientativa: Ley 31/1995, prevención de riesgos laborales.",
+      "procedencia": "examen_oficial",
+      "procedenciaEtiqueta": "Examen oficial (fixture de prueba)",
+      "estadoEditorial": "APROBADA",
+      "valida": true,
+      "publicable": true,
+      "anulada": false,
+      "fechaRealizacion": "2026-12-11"
+    },
+    {
+      "idPregunta": "TL-DEMO-0004",
+      "tema": 5,
+      "temaNombre": "Tema 5 · Notificaciones administrativas",
+      "enunciado": "[PRUEBA LOCAL] ¿Qué dato debe poder comprobar una persona al consultar una notificación administrativa electrónica?",
+      "opciones": [
+        { "letra": "A", "texto": "La fecha y hora de puesta a disposición" },
+        { "letra": "B", "texto": "El color del sello del organismo" },
+        { "letra": "C", "texto": "El nombre del operario de impresión" },
+        { "letra": "D", "texto": "La marca del servidor físico" }
+      ],
+      "respuestaUsuario": "D",
+      "respuestaCorrecta": "A",
+      "explicacion": "Explicación de prueba local: la respuesta correcta identifica el dato de trazabilidad que una notificación debe dejar constancia. Texto sintético para pruebas de interfaz.",
+      "fuenteNorma": "Fuente de prueba local (no editorial). Referencia orientativa: Ley 39/2015, notificaciones electrónicas.",
+      "procedencia": "creacion_propia",
+      "procedenciaEtiqueta": "Creación propia (fixture de prueba)",
+      "estadoEditorial": "APROBADA",
+      "valida": true,
+      "publicable": true,
+      "anulada": false,
+      "fechaRealizacion": "2026-12-12"
+    },
+    {
+      "idPregunta": "TL-DEMO-0005",
+      "tema": 6,
+      "temaNombre": "Tema 6 · Organización municipal",
+      "enunciado": "[PRUEBA LOCAL] ¿Qué órgano municipal está formado por el Alcalde y los Concejales?",
+      "opciones": [
+        { "letra": "A", "texto": "La Junta de Gobierno Local" },
+        { "letra": "B", "texto": "El Pleno" },
+        { "letra": "C", "texto": "La Junta de Personal" },
+        { "letra": "D", "texto": "La Mesa de Contratación" }
+      ],
+      "respuestaUsuario": "A",
+      "respuestaCorrecta": "B",
+      "explicacion": "Explicación de prueba local: sirve para probar navegación entre resultados y filtros por tema/procedencia. No es contenido oficial.",
+      "fuenteNorma": "Fuente de prueba local (no editorial). Referencia orientativa: Ley 7/1985, organización municipal.",
+      "procedencia": "examen_oficial",
+      "procedenciaEtiqueta": "Examen oficial (fixture de prueba)",
+      "estadoEditorial": "APROBADA",
+      "valida": true,
+      "publicable": true,
+      "anulada": false,
+      "fechaRealizacion": "2026-12-12"
+    },
+    {
+      "idPregunta": "TL-DEMO-0006",
+      "tema": 10,
+      "temaNombre": "Tema 10 · Notas generales de la ciudad de Cádiz",
+      "enunciado": "[PRUEBA LOCAL] ¿Qué tipo de dato municipal debe revisarse siempre con una fuente oficial actualizada antes de darse por válido?",
+      "opciones": [
+        { "letra": "A", "texto": "Un dato variable como población, cargos o calendario" },
+        { "letra": "B", "texto": "Un ejemplo sintético de prueba local" },
+        { "letra": "C", "texto": "Un color de maqueta" },
+        { "letra": "D", "texto": "Un icono decorativo" }
+      ],
+      "respuestaUsuario": "A",
+      "respuestaCorrecta": "A",
+      "explicacion": "Explicación de prueba local: recordatorio de que los datos variables necesitan fuente oficial y fecha de comprobación. Este registro es sintético.",
+      "fuenteNorma": "Fuente de prueba local (no editorial). Referencia orientativa: fuente municipal oficial vigente.",
+      "procedencia": "creacion_propia",
+      "procedenciaEtiqueta": "Creación propia (fixture de prueba)",
+      "estadoEditorial": "APROBADA",
+      "valida": true,
+      "publicable": true,
+      "anulada": false,
+      "fechaRealizacion": "2026-12-13"
+    },
+    {
+      "idPregunta": "TL-DEMO-0099",
+      "tema": 1,
+      "temaNombre": "Tema 1 · Constitución Española",
+      "enunciado": "[PRUEBA LOCAL NO VISIBLE] Este registro no debe aparecer porque no está aprobado.",
+      "opciones": [
+        { "letra": "A", "texto": "A" },
+        { "letra": "B", "texto": "B" },
+        { "letra": "C", "texto": "C" },
+        { "letra": "D", "texto": "D" }
+      ],
+      "respuestaUsuario": "A",
+      "respuestaCorrecta": "A",
+      "explicacion": "No debería mostrarse.",
+      "fuenteNorma": "No debería mostrarse.",
+      "procedencia": "creacion_propia",
+      "procedenciaEtiqueta": "Creación propia (fixture de prueba)",
+      "estadoEditorial": "PENDIENTE",
+      "valida": false,
+      "publicable": false,
+      "anulada": false,
+      "fechaRealizacion": "2026-12-13"
+    }
+  ]
+}
