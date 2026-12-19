@@ -409,7 +409,7 @@ function cargarSesion(sesion) {
   estado.feedback = {};
   for (const p of sesion.preguntas) {
     if (p.opcion) estado.respuestas[p.idPregunta] = p.opcion;
-    if (p.resultado) estado.feedback[p.idPregunta] = p.resultado;
+    if (p.feedback && typeof p.feedback === 'object') estado.feedback[p.idPregunta] = p.feedback;
     if (p.marcada && !estado.store.marcadas[p.idPregunta]) {
       estado.store.marcadas[p.idPregunta] = { marcadaAt: new Date().toISOString() };
       guardarStore();
@@ -550,6 +550,12 @@ function renderTest() {
       exp.className = 'exp';
       exp.textContent = feedback.explicacion;
       cajaFeedback.appendChild(exp);
+    }
+    if (!feedback.explicacion) {
+      const aviso = document.createElement('div');
+      aviso.className = 'ref';
+      aviso.textContent = 'Explicación pendiente de validación.';
+      cajaFeedback.appendChild(aviso);
     }
     if (feedback.referenciaNormativa) {
       const ref = document.createElement('span');
