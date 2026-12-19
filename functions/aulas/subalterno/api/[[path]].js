@@ -128,7 +128,8 @@ const guardarIntento = (ctx, u, s, preguntaUid, letra) => {
   const resultado = !letra ? 'BLANCO' : (letra === q.correcta ? 'ACIERTO' : 'ERROR');
   return sb(ctx, 'POST', 'aula2_test_intento', {
     query: '?on_conflict=sesion_id,pregunta_uid',
-    body: { sesion_id: s.id, user_id: u.userId, pregunta_uid: preguntaUid, tema_id: q.tema_id, procedencia: q.origen_norm, modo: s.modo, respuesta: letra || null, resultado, finalizacion_id: null },
+    // La BD solo admite EXAMEN_OFICIAL/CREACION_PROPIA; las adaptaciones editoriales se registran como creación propia.
+    body: { sesion_id: s.id, user_id: u.userId, pregunta_uid: preguntaUid, tema_id: q.tema_id, procedencia: q.origen_norm === 'EXAMEN_OFICIAL' ? 'EXAMEN_OFICIAL' : 'CREACION_PROPIA', modo: s.modo, respuesta: letra || null, resultado, finalizacion_id: null },
     prefer: 'resolution=ignore-duplicates,return=minimal'
   }).then(() => ({ resultado, correcta: q.correcta }));
 };
