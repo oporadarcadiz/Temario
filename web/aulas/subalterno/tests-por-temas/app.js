@@ -631,14 +631,14 @@ function renderResultado() {
   $('#titulo-resultado').textContent = 'Test finalizado';
   $('#res-subtitulo').textContent =
     modo === 'EXAMEN'
-      ? 'Corrección realizada en el servidor. En modo examen no se han enviado claves ni explicaciones al navegador.'
+      ? 'Corrección realizada al finalizar el examen. Ya puedes revisar tus respuestas.'
       : 'Has visto la corrección y la explicación después de cada pregunta.';
 
   const aviso = $('#res-aviso');
   aviso.hidden = false;
   aviso.dataset.tipo = 'ok';
   aviso.textContent = modo === 'EXAMEN'
-    ? 'Las claves permanecen en el servidor. Esta revision solo muestra el resultado de cada pregunta.'
+    ? 'Las respuestas correctas y las explicaciones disponibles se muestran únicamente al finalizar.'
     : 'La revision incluye la clave y la explicacion porque el test era en modo guiado.';
 
   renderResultadoPorTema();
@@ -681,7 +681,7 @@ function renderRevision() {
   $('#revision').hidden = false;
   $('#revision-nota').textContent = esGuiado
     ? 'Incluye clave y explicación (modo guiado)'
-    : 'Sin claves: solo resultado (modo examen)';
+    : 'Corrección completa tras finalizar el examen';
 
   for (const detalle of estado.resultado.detalle) {
     const q = porId.get(detalle.idPregunta);
@@ -707,15 +707,27 @@ function renderRevision() {
     const det = document.createElement('div');
     det.className = 'rev-det';
     const elegida = detalle.opcion || 'en blanco';
-    if (esGuiado && detalle.respuestaCorrecta) {
+    if (detalle.respuestaCorrecta) {
       det.textContent = `Tu respuesta: ${elegida} · Correcta: ${detalle.respuestaCorrecta}${detalle.explicacion ? ` · ${detalle.explicacion}` : ''}`;
     } else {
-      det.textContent = `Tu respuesta: ${elegida} · Clave no expuesta en modo examen`;
+      det.textContent = `Tu respuesta: ${elegida} · Corrección no disponible`;
     }
 
     item.appendChild(cabecera);
     item.appendChild(enunciado);
     item.appendChild(det);
+    if (detalle.referenciaNormativa) {
+      const ref = document.createElement('p');
+      ref.className = 'muted';
+      ref.textContent = `Fuente: ${detalle.referenciaNormativa}`;
+      item.appendChild(ref);
+    }
+    if (!detalle.explicacion) {
+      const aviso = document.createElement('p');
+      aviso.className = 'muted';
+      aviso.textContent = 'Explicación pendiente de validación.';
+      item.appendChild(aviso);
+    }
     contenedor.appendChild(item);
   }
 }
