@@ -358,7 +358,7 @@ async function handle(ctx) {
       const qs = CATALOGO.filter((q) => q.tema_id === n);
       return { id: n, tema_id: n, nombre: qs[0].tema, tema: qs[0].tema, total: qs.length, oficiales: qs.filter((q) => q.origen_norm === 'EXAMEN_OFICIAL').length, propias: qs.filter((q) => q.origen_norm !== 'EXAMEN_OFICIAL').length };
     });
-    return ok({ total: CATALOGO.length, temas, catalogo: { totalPreguntas: CATALOGO.length, temas, esMuestraLocal: false } });
+    return ok({ total: CATALOGO.length, temas, catalogo: { totalPreguntas: CATALOGO.length, temas: temas.map(t => ({ ...t, porProcedencia: { EXAMEN_OFICIAL: t.oficiales, CREACION_PROPIA: t.propias } })), cantidades: [10, 20, 30, 40, 50, 60], esMuestraLocal: false } });
   }
 
   if (p === '/aula/progreso' && method === 'GET') {
