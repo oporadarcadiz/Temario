@@ -996,10 +996,51 @@ function conectarEventos() {
     }
   });
   $('#btn-finalizar').addEventListener('click', finalizarTest);
-  $('#btn-salir').addEventListener('click', () => {
-    if (!window.confirm('¿Salir sin finalizar? La sesión quedará en curso y podrás reanudarla.')) return;
-    volverConfig();
-  });
+  function pedirSalida(destino) {
+    if (estado.sesion?.estado !== 'EN_CURSO') { destino(); return; }
+    if (document.getElementById('dialog-salida-test')) return;
+    const dialog = document.createElement('dialog');
+    dialog.id = 'dialog-salida-test';
+    dialog.setAttribute('aria-labelledby', 'titulo-salida-test');
+    dialog.style.cssText = 'max-width:min(420px,90vw);border:1px solid #BCD8EC;border-radius:16px;padding:24px;color:#10243A;background:#F5FAFC';
+    const titulo = document.createElement('h2');
+    titulo.id = 'titulo-salida-test';
+    titulo.textContent = '¿Qué quieres hacer con tu test?';
+    const texto = document.createElement('p');
+    texto.textContent = 'Puedes conservar tus respuestas para continuar más tarde o abandonar sin puntuación.';
+    dialog.append(titulo, texto);
+    const acciones = document.createElement('div');
+    acciones.style.cssText = 'display:grid;gap:12px';
+    dialog.append(acciones);
+    const cerrar = () => { dialog.close(); dialog.remove(); };
+    const boton = (label, clase, accion) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = clase; b.textContent = label;
+      b.addEventListener('click', accion); acciones.append(b); return b;
+    };
+    boton('Guardar y salir', 'btn btn-primary', () => { cerrar(); destino(); });
+    boton('Abandonar test', 'btn btn-danger', async () => {
+      for (const b of acciones.querySelectorAll('button')) b.disabled = true;
+      try {
+        await api('/api/sesion/' + estado.sesion.id + '/abandonar', { method: 'POST', body: '{}' });
+        cerrar(); destino();
+      } catch (error) {
+        for (const b of acciones.querySelectorAll('button')) b.disabled = false;
+        texto.textContent = error.message;
+      }
+    });
+    const continuar = boton('Continuar test', 'btn btn-outline', cerrar);
+    dialog.addEventListener('cancel', e => { e.preventDefault(); cerrar(); });
+    document.body.append(dialog); dialog.showModal(); continuar.focus();
+  }
+  $('#btn-salir').addEventListener('click', () => pedirSalida(volverConfig));
+  for (const enlace of document.querySelectorAll('.site-header a.brand, #volver-aula')) {
+    enlace.addEventListener('click', e => {
+      if (estado.sesion?.estado !== 'EN_CURSO') return;
+      e.preventDefault();
+      pedirSalida(() => { window.location.assign(enlace.href); });
+    });
+  }
   $('#btn-nueva').addEventListener('click', volverConfig);
   $('#btn-repetir').addEventListener('click', () => {
     if (!estado.configAnterior) {
