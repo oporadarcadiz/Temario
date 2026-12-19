@@ -299,8 +299,11 @@ async function handle(ctx) {
     if (!urlBase || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El acceso con enlace no está configurado todavía.');
     // Supabase rechaza create_user:false con otp_disabled en este proyecto.
     // Crear el usuario de auth no concede acceso: la autorización ACTIVA se comprueba después por UUID.
-    const payload = { email, create_user: true, redirect_to };
-    const res = await fetch(`${urlBase}/auth/v1/otp`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    // GoTrue lee redirect_to de la QUERY STRING (no del cuerpo JSON): si va en el body,
+    // el correo usa el Site URL del proyecto y el enlace no vuelve al aula.
+    const payload = { email, create_user: true };
+    const endpoint = `${urlBase}/auth/v1/otp?redirect_to=${encodeURIComponent(redirect_to)}`;
+    const res = await fetch(endpoint, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw err(400, 'ENLACE_NO_ENVIADO', data.msg || data.message || 'No se ha podido enviar el enlace de acceso.');
     return ok({ enviado: true });
