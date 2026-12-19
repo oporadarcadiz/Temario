@@ -30,7 +30,7 @@ async function sb(ctx, method, table, { query = '', body, prefer } = {}) {
 
 async function authUser(ctx, req) {
   const token = BEARER(req);
-  if (!token) throw err(401, 'SESION_NO_VALIDA', 'Inicia sesión con tu código OTP para continuar.');
+  if (!token) throw err(401, 'SESION_NO_VALIDA', 'Inicia sesión con el enlace de acceso para continuar.');
   const url = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
   const anon = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
   const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: `Bearer ${token}`, Accept: 'application/json' } });
@@ -273,19 +273,60 @@ async function handle(ctx) {
   if (method === 'GET' && p === '/health') return ok({ estado: 'ok' });
   if (method === 'GET' && p === '/csrf') return ok({ csrf: 'bearer-' + Date.now().toString(36) });
 
-  if (method === 'POST' && (p === '/auth/otp' || p === '/auth/verify')) {
+  function redirectAutorizado(req, body) {
+    let destino = String(body.redirect_to || '').trim();
+    if (!destino) {
+      try { destino = new URL(String(req.headers.get('Referer') || '')).origin + '/aulas/subalterno/'; } catch (_) {}
+    }
+    if (!destino) destino = new URL(req.url).origin + '/aulas/subalterno/';
+    try {
+      const u = new URL(destino);
+      const host = u.hostname.toLowerCase();
+      const permitido = u.protocol === 'https:' && (host === 'pages.dev' || host.endsWith('.pages.dev') || host === 'github.io' || host.endsWith('.github.io'));
+      return permitido ? u.toString() : '';
+    } catch (_) { return ''; }
+  }
+
+  if (method === 'POST' && p === '/auth/otp') {
     const body = await req.json().catch(() => ({}));
+    const email = String(body.email || '').trim();
+    if (!email) throw err(400, 'CORREO_REQUERIDO', 'Introduce tu correo electrónico.');
+    const redirect_to = redirectAutorizado(req, body);
+    if (!redirect_to) throw err(400, 'REDIRECCION_NO_VALIDA', 'No se ha podido preparar el enlace de acceso.');
     const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
-    const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
-    if (!urlBase || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El acceso OTP no está configurado todavía.');
-    const endpoint = p === '/auth/otp' ? 'otp' : 'verify';
+    const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+    if (!urlBase || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El acceso con enlace no está configurado todavía.');
     // Supabase rechaza create_user:false con otp_disabled en este proyecto.
     // Crear el usuario de auth no concede acceso: la autorización ACTIVA se comprueba después por UUID.
-    const payload = p === '/auth/otp' ? { email: String(body.email || '').trim(), create_user: true } : { email: String(body.email || '').trim(), token: String(body.token || '').trim(), type: 'email' };
-    const res = await fetch(`${urlBase}/auth/v1/${endpoint}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const payload = { email, create_user: true, redirect_to };
+    const res = await fetch(`${urlBase}/auth/v1/otp`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw err(400, 'OTP_NO_VALIDO', data.msg || data.message || 'No se ha podido confirmar el código OTP.');
-    return ok(endpoint === 'otp' ? { enviado: true } : { access_token: data.access_token, usuario: { id: data.user?.id || '', email: data.user?.email || '' } });
+    if (!res.ok) throw err(400, 'ENLACE_NO_ENVIADO', data.msg || data.message || 'No se ha podido enviar el enlace de acceso.');
+    return ok({ enviado: true });
+  }
+
+  if (method === 'POST' && p === '/auth/verify-link') {
+    const body = await req.json().catch(() => ({}));
+    const token_hash = String(body.token_hash || '').trim();
+    const type = String(body.type || 'magiclink').trim();
+    if (!token_hash) throw err(400, 'ENLACE_NO_VALIDO', 'El enlace de acceso no es válido.');
+    const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+    const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+    if (!urlBase || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El acceso con enlace no está configurado todavía.');
+    const res = await fetch(`${urlBase}/auth/v1/verify`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ token_hash, type }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token) throw err(400, 'ENLACE_CADUCADO', 'El enlace ha caducado o ya se ha utilizado. Solicita uno nuevo.');
+    return ok({ access_token: data.access_token, expires_in: data.expires_in || 3600, usuario: { id: data.user?.id || '', email: data.user?.email || '' } });
+  }
+
+  if (method === 'POST' && p === '/auth/logout') {
+    const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+    const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+    const token = BEARER(req);
+    if (urlBase && key && token) {
+      try { await fetch(`${urlBase}/auth/v1/logout`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}` } }); } catch (_) {}
+    }
+    return ok({ cerrado: true });
   }
 
   // Todas las rutas de contenido necesitan el banco definitivo, siempre en servidor.

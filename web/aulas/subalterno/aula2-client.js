@@ -1,15 +1,22 @@
-/* OpoRadarCádiz · Aula 2 · cliente común de acceso.
-   Añade OTP de Supabase, token Bearer y rutas relativas a las seis fichas
+/* OpoRadarCádiz · Aula 2 · cliente común de acceso mediante Magic Link.
+   Añade el enlace de Supabase, token Bearer y rutas relativas a las seis fichas
    SIN modificar su lógica validada. No contiene claves ni banco privado. */
 (function () {
   'use strict';
   var BASE = (document.documentElement.dataset.base || '/aulas/subalterno').replace(/\/$/, '');
   document.documentElement.dataset.base = BASE;
   var TOKEN_KEY = 'aula2_access_token';
+  var ERROR_KEY = 'aula2_error_acceso';
   var API = BASE + '/api';
+  var MENSAJE_ENVIADO = 'Revisa tu correo electrónico. Te hemos enviado un enlace para acceder al aula';
 
   function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; } }
-  function guardarToken(t) { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (_) {} }
+  function guardarToken(t) {
+    try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+    if (!t) { try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) {} }
+  }
+  function ponerError(t) { try { if (t) sessionStorage.setItem(ERROR_KEY, t); else sessionStorage.removeItem(ERROR_KEY); } catch (_) {} }
+  function tomarError() { try { var t = sessionStorage.getItem(ERROR_KEY) || ''; sessionStorage.removeItem(ERROR_KEY); return t; } catch (_) { return ''; } }
 
   // 1) Reescritura de rutas y autorización en TODAS las llamadas API.
   var fetchOriginal = window.fetch.bind(window);
@@ -23,8 +30,7 @@
       var headers = new Headers(init.headers || (input && input.headers) || {});
       if (token()) headers.set('Authorization', 'Bearer ' + token());
       init.headers = headers;
-      if (input && typeof input === 'object' && !(input instanceof Request)) input = url;
-      else input = url;
+      input = url;
     }
     return fetchOriginal(input, init);
   };
@@ -42,7 +48,63 @@
     });
   }
 
-  // 3) Interfaz OTP (usa ÚNICAMENTE los endpoints del backend de Aula 2).
+  // 3) Recuperación de sesión tras pulsar el Magic Link.
+  var PARAMETROS = ['token_hash', 'type', 'access_token', 'refresh_token', 'code'];
+  function datosCallback() {
+    var out = {};
+    var q = new URLSearchParams(location.search);
+    var h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    PARAMETROS.forEach(function (k) {
+      var v = h.get(k) || q.get(k);
+      if (v) out[k] = v;
+    });
+    return out;
+  }
+  function limpiarCallback() {
+    var u = new URL(location.href);
+    PARAMETROS.forEach(function (k) { u.searchParams.delete(k); });
+    u.hash = '';
+    history.replaceState(null, document.title, u.pathname + u.search + u.hash);
+  }
+  async function recuperarSesion() {
+    var p = datosCallback();
+    if (!p.token_hash && !p.access_token && !p.code) return false;
+    if (p.access_token) {
+      guardarToken(p.access_token);
+      ponerError('');
+      limpiarCallback();
+      location.reload();
+      return true;
+    }
+    if (p.token_hash) {
+      try {
+        var r = await fetchOriginal(API + '/auth/verify-link', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token_hash: p.token_hash, type: p.type || 'magiclink' })
+        });
+        var d = await r.json().catch(function () { return {}; });
+        if (r.ok && d.ok !== false && d.access_token) {
+          guardarToken(d.access_token);
+          ponerError('');
+          limpiarCallback();
+          location.reload();
+          return true;
+        }
+        ponerError((d.error && d.error.message) || 'El enlace no es válido o ha caducado. Solicita uno nuevo.');
+      } catch (_) {
+        ponerError('No se ha podido comprobar el enlace. Inténtalo de nuevo.');
+      }
+      limpiarCallback();
+      location.reload();
+      return true;
+    }
+    ponerError('Este enlace no es compatible con el acceso del aula. Solicita uno nuevo.');
+    limpiarCallback();
+    location.reload();
+    return true;
+  }
+
+  // 4) Panel de acceso (usa ÚNICAMENTE los endpoints del backend de Aula 2).
   function crearPanel() {
     if (document.getElementById('aula2-acceso')) return;
     var estilo = document.createElement('style');
@@ -55,7 +117,6 @@
       '#aula2-acceso .a2-ok{color:#176b3a;font-weight:600}#aula2-acceso .a2-warn{color:#a3233b;font-weight:600}',
       '#aula2-acceso .a2-head{display:flex;justify-content:space-between;align-items:center;gap:8px}',
       '#aula2-acceso .a2-close{background:none;color:#10243A;width:auto;margin:0;font-size:20px;line-height:1;padding:4px 8px}',
-      '#aula2-acceso .a2-mini{background:#fff;color:#10243A;border:2px solid #10243A;width:auto;margin:0;padding:8px 12px}',
       '#aula2-acceso .a2-reopen{background:#10243A;color:#fff;border:0;border-radius:999px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(16,36,58,.25)}',
       '#aula2-acceso .a2-secondary{background:#fff;color:#10243A;border:2px solid #10243A}'
     ].join('');
@@ -65,22 +126,26 @@
     root.id = 'aula2-acceso';
     root.innerHTML = '<button type="button" class="a2-reopen" id="a2-reopen" hidden>Acceso</button>' +
       '<div class="a2-card" id="a2-card"><div class="a2-head"><strong>OpoRadarCádiz · Aula 2</strong><button type="button" class="a2-close" aria-label="Cerrar">×</button></div>' +
-      '<div id="a2-body"><p style="margin:8px 0 0">Comprueba tu acceso con el código OTP de tu correo.</p>' +
+      '<div id="a2-body"><p style="margin:8px 0 0">Solicita un enlace con tu correo. Solo los compradores autorizados pueden entrar.</p>' +
       '<label for="a2-email">Correo electrónico</label><input id="a2-email" type="email" autocomplete="email" placeholder="tu@correo.com">' +
-      '<button type="button" id="a2-enviar">Enviar código OTP</button>' +
-      '<div id="a2-code-box" hidden><label for="a2-code">Código recibido</label><input id="a2-code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000">' +
-      '<button type="button" id="a2-verify">Confirmar acceso</button></div>' +
+      '<button type="button" id="a2-enviar">Enviar enlace de acceso</button>' +
       '<button type="button" id="a2-logout-form" class="a2-secondary" hidden>Cerrar sesión / usar otro correo</button>' +
       '<p id="a2-msg" role="status" aria-live="polite" style="margin:10px 0 0"></p></div></div>';
     document.body.appendChild(root);
 
-    function msg(t, tipo) { var e = document.getElementById('a2-msg'); e.textContent = t || ''; e.className = tipo === 'ok' ? 'a2-ok' : (tipo === 'error' ? 'a2-warn' : ''); }
-    function mostrarCard() { var c = document.getElementById('a2-card'); var r = document.getElementById('a2-reopen'); c.hidden = false; r.hidden = true; }
-    function ocultarCard() { var c = document.getElementById('a2-card'); var r = document.getElementById('a2-reopen'); c.hidden = true; r.hidden = false; }
-    function cerrarSesion() {
+    function msg(t, tipo) {
+      var e = document.getElementById('a2-msg');
+      if (!e) return;
+      e.textContent = t || '';
+      e.className = tipo === 'ok' ? 'a2-ok' : (tipo === 'error' ? 'a2-warn' : '');
+    }
+    function mostrarCard() { document.getElementById('a2-card').hidden = false; document.getElementById('a2-reopen').hidden = true; }
+    function ocultarCard() { document.getElementById('a2-card').hidden = true; document.getElementById('a2-reopen').hidden = false; }
+    async function cerrarSesion() {
+      var t = token();
+      try { if (t) await fetchOriginal(API + '/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }); } catch (_) {}
       guardarToken('');
-      try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) {}
-      // Volver al formulario OTP limpio.
+      ponerError('');
       location.reload();
     }
 
@@ -88,37 +153,22 @@
     document.getElementById('a2-reopen').addEventListener('click', function () { mostrarCard(); });
     document.getElementById('a2-logout-form').addEventListener('click', cerrarSesion);
 
+    var pendiente = tomarError();
+    if (pendiente) msg(pendiente, 'error');
+
     document.getElementById('a2-enviar').addEventListener('click', async function () {
       var email = document.getElementById('a2-email').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg('Introduce un correo válido.', 'error'); return; }
-      msg('Enviando código...');
+      msg('Enviando enlace...');
       try {
-        var r = await fetchOriginal(API + '/auth/otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) });
+        var redirectTo = location.origin + BASE + '/';
+        var r = await fetchOriginal(API + '/auth/otp', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, redirect_to: redirectTo })
+        });
         var d = await r.json().catch(function () { return {}; });
-        if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || 'No se ha podido enviar el código.');
-        document.getElementById('a2-code-box').hidden = false;
-        msg('Código enviado. Introdúcelo para comprobar tu autorización.', 'ok');
-      } catch (e) { msg(e.message, 'error'); }
-    });
-    document.getElementById('a2-verify').addEventListener('click', async function () {
-      var email = document.getElementById('a2-email').value.trim();
-      var code = document.getElementById('a2-code').value.trim();
-      if (!code) { msg('Introduce el código recibido.', 'error'); return; }
-      msg('Comprobando...');
-      try {
-        var r = await fetchOriginal(API + '/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, token: code }) });
-        var d = await r.json().catch(function () { return {}; });
-        if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || 'Código no válido.');
-        guardarToken(d.access_token);
-        var s = await fetchOriginal(API + '/sesion', { headers: { Authorization: 'Bearer ' + d.access_token, Accept: 'application/json' } }).then(function (x) { return x.json(); });
-        if (s && s.autorizado === true) {
-          msg('Acceso autorizado. Recargando la página...', 'ok');
-          setTimeout(function () { location.reload(); }, 700);
-        } else {
-          guardarToken('');
-          msg('Tu identidad se ha confirmado, pero esta cuenta no tiene autorización activa de compra. Usa otro correo o contacta con OpoRadarCádiz.', 'error');
-          document.getElementById('a2-logout-form').hidden = false;
-        }
+        if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || 'No se ha podido enviar el enlace de acceso.');
+        msg(MENSAJE_ENVIADO, 'ok');
       } catch (e) { msg(e.message, 'error'); }
     });
 
@@ -132,17 +182,20 @@
           root.querySelector('.a2-close').addEventListener('click', function () { ocultarCard(); });
           document.getElementById('a2-salir').addEventListener('click', cerrarSesion);
         } else if (d.autenticado === true && d.autorizado === false) {
-          msg('Esta cuenta no tiene autorización activa de compra.', 'error');
+          msg('Tu identidad se ha confirmado, pero esta cuenta no tiene autorización activa de compra.', 'error');
           document.getElementById('a2-logout-form').hidden = false;
         } else {
-          // Token presente pero sesión no válida/caducada: limpiar para permitir nuevo acceso.
           guardarToken('');
-          msg('Tu sesión ha caducado. Introduce tu correo para recibir un nuevo código.', 'error');
+          msg('Tu sesión ha caducado. Solicita un nuevo enlace de acceso.', 'error');
         }
       } catch (_) { /* sin conexión: se mostrará el formulario */ }
     })();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { arreglarEnlaces(); crearPanel(); });
-  else { arreglarEnlaces(); crearPanel(); }
+  function iniciar() {
+    arreglarEnlaces();
+    recuperarSesion().then(function (recuperado) { if (!recuperado) crearPanel(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
 })();
