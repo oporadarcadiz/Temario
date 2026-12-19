@@ -489,7 +489,7 @@ async function handle(ctx) {
       const raw = body.opcion;
       const letra = Number.isInteger(raw) ? ['A', 'B', 'C', 'D'][raw] : String(raw || '').toUpperCase();
       const r = await guardarIntento(ctx, u, s, uid, letra || null);
-      return ok({ resultado: s.modo_correccion === 'EXAMEN' ? 'REGISTRADO' : r.resultado, esCorrecta: s.modo_correccion === 'EXAMEN' ? null : r.resultado === 'ACIERTO' });
+      return ok({ registrada: true, resultado: s.modo_correccion === 'EXAMEN' ? null : { resultado: r.resultado, respuestaCorrecta: r.correcta, esCorrecta: r.resultado === 'ACIERTO' } });
     }
     const intentos = await finalizar(ctx, u, s);
     const resumen = resumenDe(intentos);
