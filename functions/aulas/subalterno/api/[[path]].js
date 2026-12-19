@@ -217,6 +217,20 @@ function sesionF1(s, intentos = []) {
   };
 }
 
+async function recuperarF1(ctx, s, intentos) {
+  const sesion = sesionF1(s, intentos);
+  if (s.modo_correccion !== 'GUIADO' && s.estado !== 'FINALIZADA') return sesion;
+  await Promise.all(sesion.preguntas.filter(q => q.resultado).map(async q => {
+    let exp = null;
+    try {
+      const filas = await sb(ctx, 'GET', 'aula2_explicaciones_f1', { query: `?select=explicacion,referencia_normativa&pregunta_uid=eq.${encodeURIComponent(q.idPregunta)}&estado=in.(VALIDADA,APROBADA)&limit=1` });
+      exp = filas?.[0] || null;
+    } catch (_) { console.error('[aula2] explicación no disponible'); }
+    q.feedback = { resultado: q.resultado, respuestaCorrecta: q.letraCorrecta, explicacion: exp?.explicacion || '', referenciaNormativa: exp?.referencia_normativa || '' };
+  }));
+  return sesion;
+}
+
 async function crearSesion(ctx, u, body) {
   const modoRaw = String(body.modo || 'test_tema');
   const modo = ({ test: 'test_aleatorio', test_tema: 'test_tema', test_aleatorio: 'test_aleatorio', simulacro: 'simulacro', repaso_errores: 'repaso_errores' })[modoRaw] || 'test_tema';
@@ -418,7 +432,7 @@ async function handle(ctx) {
     const u = await requireActiva(ctx, req);
     const filas = await sb(ctx, 'GET', 'aula2_test_sesion', { query: `?select=*&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO&order=creada_en.desc&limit=1` });
     if (!filas?.[0]) return ok({ sesion: null });
-    return ok({ sesion: sesionF1(filas[0], await getIntentos(ctx, u, filas[0].id)) });
+    return ok({ sesion: await recuperarF1(ctx, filas[0], await getIntentos(ctx, u, filas[0].id)) });
   }
 
   let m = p.match(/^\/aula\/test\/([^/]+)(?:\/(responder|guardar|finalizar|abandonar))?$/);
