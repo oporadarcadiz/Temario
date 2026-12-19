@@ -488,8 +488,20 @@ async function handle(ctx) {
       const uid = String(body.idPregunta || body.pregunta_uid || '').trim();
       const raw = body.opcion;
       const letra = Number.isInteger(raw) ? ['A', 'B', 'C', 'D'][raw] : String(raw || '').toUpperCase();
-      const r = await guardarIntento(ctx, u, s, uid, letra || null);
-      return ok({ registrada: true, resultado: s.modo_correccion === 'EXAMEN' ? null : { resultado: r.resultado, respuestaCorrecta: r.correcta, esCorrecta: r.resultado === 'ACIERTO' } });
+      if (s.estado !== 'EN_CURSO') throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
+      if (!(s.preguntas_uid || []).includes(uid)) throw err(400, 'PREGUNTA_NO_VALIDA', 'Pregunta no válida para esta sesión.');
+      if (!['A','B','C','D'].includes(letra)) throw err(400, 'OPCION_NO_VALIDA', 'Selecciona una opción válida.');
+      const r = await guardarIntento(ctx, u, s, uid, letra);
+      if (s.modo_correccion === 'EXAMEN') return ok({ registrada: true, resultado: null });
+      const intentos = await getIntentos(ctx, u, s.id);
+      const registrado = intentos.find(i => i.pregunta_uid === uid);
+      if (!registrado) throw err(502, 'INTENTO_NO_DISPONIBLE', 'No se ha podido recuperar la respuesta registrada.');
+      let explicacion = null;
+      try {
+        const filas = await sb(ctx, 'GET', 'aula2_explicaciones_f1', { query: `?select=explicacion,referencia_normativa&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=in.(VALIDADA,APROBADA)&limit=1` });
+        explicacion = filas?.[0] || null;
+      } catch (_) { console.error('[aula2] explicación no disponible'); }
+      return ok({ registrada: true, resultado: { resultado: registrado.resultado, respuestaCorrecta: r.correcta, esCorrecta: registrado.resultado === 'ACIERTO', explicacion: explicacion?.explicacion || '', referenciaNormativa: explicacion?.referencia_normativa || '' } });
     }
     const intentos = await finalizar(ctx, u, s);
     const resumen = resumenDe(intentos);
