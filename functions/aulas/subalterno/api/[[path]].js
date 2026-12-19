@@ -220,11 +220,11 @@ function sesionF1(s, intentos = []) {
     const q = POR_ID.get(id);
     if (!q) return null;
     const it = respondidas.get(id);
-    return { ...vista(q, Boolean(it) && (s.modo_correccion === 'GUIADO' || s.estado === 'FINALIZADA')), idPregunta: id, opciones: ['A', 'B', 'C', 'D'].map((letra, i) => ({ letra, texto: [q.a, q.b, q.c, q.d][i] })).filter(o => String(o.texto || '').trim() !== ''), procedenciaLabel: q.origen_norm === 'EXAMEN_OFICIAL' ? 'Examen oficial' : q.origen_norm === 'CREACION_PROPIA' ? 'Creación propia' : 'Adaptación editorial', esOficial: q.origen_norm === 'EXAMEN_OFICIAL', opcion: it ? it.respuesta : null, resultado: (s.estado === 'FINALIZADA' || s.modo_correccion === 'GUIADO') ? (it?.resultado || null) : null, marcada: false };
+    return { ...vista(q, Boolean(it) && (s.modo_correccion === 'GUIADO' || s.estado === 'FINALIZADA')), idPregunta: id, opciones: ['A', 'B', 'C', 'D'].map((letra, i) => ({ letra, texto: [q.a, q.b, q.c, q.d][i] })).filter(o => String(o.texto || '').trim() !== ''), procedenciaLabel: q.origen_norm === 'EXAMEN_OFICIAL' ? 'Examen oficial' : q.origen_norm === 'CREACION_PROPIA' ? 'Creación propia' : 'Adaptación editorial', esOficial: q.origen_norm === 'EXAMEN_OFICIAL', opcion: it ? it.respuesta : (s.estado === 'EN_CURSO' && s.modo_correccion === 'EXAMEN' ? (s.borrador?.[id] ?? null) : null), resultado: (s.estado === 'FINALIZADA' || s.modo_correccion === 'GUIADO') ? (it?.resultado || null) : null, marcada: false };
   }).filter(Boolean);
   return {
     id: s.id, estado: s.estado, modo: s.modo_correccion,
-    cantidad: uids.length, totalRespondidas: intentos.length,
+    cantidad: uids.length, totalRespondidas: preguntas.filter(q => q.opcion != null).length,
     creadaEn: s.creada_en, temas: s.temas || [], procedencia: s.procedencia,
     preguntas
   };
@@ -519,8 +519,17 @@ async function handle(ctx) {
       if (s.estado !== 'EN_CURSO') throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
       if (!(s.preguntas_uid || []).includes(uid)) throw err(400, 'PREGUNTA_NO_VALIDA', 'Pregunta no válida para esta sesión.');
       if (!['A','B','C','D'].includes(letra)) throw err(400, 'OPCION_NO_VALIDA', 'Selecciona una opción válida.');
+      if (s.modo_correccion === 'EXAMEN') {
+        const borrador = { ...(s.borrador || {}), [uid]: letra };
+        const filas = await sb(ctx, 'PATCH', 'aula2_test_sesion', {
+          query: `?id=eq.${encodeURIComponent(s.id)}&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO`,
+          body: { borrador, actualizada_en: new Date().toISOString() },
+          prefer: 'return=representation'
+        });
+        if (!filas?.length) throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
+        return ok({ registrada: true, resultado: null });
+      }
       const r = await guardarIntento(ctx, u, s, uid, letra);
-      if (s.modo_correccion === 'EXAMEN') return ok({ registrada: true, resultado: null });
       const intentos = await getIntentos(ctx, u, s.id);
       const registrado = intentos.find(i => i.pregunta_uid === uid);
       if (!registrado) throw err(502, 'INTENTO_NO_DISPONIBLE', 'No se ha podido recuperar la respuesta registrada.');
