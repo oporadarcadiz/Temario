@@ -153,7 +153,20 @@ function resumenDe(intentos) {
   return { total, aciertos, errores, fallos: errores, blancos, puntuacion: total ? Number((100 * aciertos / total).toFixed(2)) : 0, nota: total ? Number((10 * aciertos / total).toFixed(2)) : 0, notaSobre10: total ? Number((10 * aciertos / total).toFixed(2)) : 0 };
 }
 
+async function abandonarSesion(ctx, u, s) {
+  if (s.estado === 'ABANDONADA') return ok({ estado: 'ABANDONADA', abandonada: true });
+  if (s.estado !== 'EN_CURSO') throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
+  const filas = await sb(ctx, 'PATCH', 'aula2_test_sesion', {
+    query: `?id=eq.${encodeURIComponent(s.id)}&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO`,
+    body: { estado: 'ABANDONADA', borrador: {} },
+    prefer: 'return=representation'
+  });
+  if (!filas?.length) throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
+  return ok({ estado: 'ABANDONADA', abandonada: true });
+}
+
 async function finalizar(ctx, u, s, { respuestas = null } = {}) {
+  if (!['EN_CURSO','FINALIZADA'].includes(s.estado)) throw err(409, 'SESION_NO_ACTIVA', 'Sesión no disponible.');
   if (s.estado === 'FINALIZADA') return getIntentos(ctx, u, s.id);
   const borrador = { ...(s.borrador || {}) };
   if (respuestas && typeof respuestas === 'object') for (const [k, v] of Object.entries(respuestas)) if (v !== null && v !== undefined && v !== '') borrador[k] = v;
@@ -479,7 +492,8 @@ async function handle(ctx) {
       return ok({ registrada: true, resultado: { idPregunta: uid, resultado: r.resultado, esCorrecta: r.resultado === 'ACIERTO', letraCorrecta: r.correcta, correcta: r.correcta } });
     }
 
-    if ((accion === 'finalizar' || accion === 'abandonar') && method === 'POST') {
+    if (accion === 'abandonar' && method === 'POST') return abandonarSesion(ctx, u, s);
+    if (accion === 'finalizar' && method === 'POST') {
       const body = accion === 'finalizar' ? await req.json().catch(() => ({})) : {};
       const intentos = await finalizar(ctx, u, s, { respuestas: body.respuestas || null });
       const detalle = detalleDe(intentos);
@@ -517,6 +531,7 @@ async function handle(ctx) {
       } catch (_) { console.error('[aula2] explicación no disponible'); }
       return ok({ registrada: true, resultado: { resultado: registrado.resultado, respuestaCorrecta: r.correcta, esCorrecta: registrado.resultado === 'ACIERTO', explicacion: explicacion?.explicacion || '', referenciaNormativa: explicacion?.referencia_normativa || '' } });
     }
+    if (method === 'POST' && m[2] === 'abandonar') return abandonarSesion(ctx, u, s);
     if (method !== 'POST' || m[2] !== 'finalizar') throw err(405, 'OPERACION_NO_VALIDA', 'Operación no disponible.');
     if (!['EN_CURSO','FINALIZADA'].includes(s.estado)) throw err(409, 'SESION_NO_ACTIVA', 'Sesión no disponible.');
     const intentos = await finalizar(ctx, u, s);
