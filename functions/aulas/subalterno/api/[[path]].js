@@ -207,7 +207,7 @@ function sesionF1(s, intentos = []) {
     const q = POR_ID.get(id);
     if (!q) return null;
     const it = respondidas.get(id);
-    return { ...vista(q, Boolean(it) && (s.modo_correccion === 'GUIADO' || s.estado === 'FINALIZADA')), idPregunta: id, opciones: ['A', 'B', 'C', 'D'].map((letra, i) => ({ letra, texto: [q.a, q.b, q.c, q.d][i] })).filter(o => String(o.texto || '').trim() !== ''), procedenciaLabel: q.origen_norm === 'EXAMEN_OFICIAL' ? 'Examen oficial' : q.origen_norm === 'CREACION_PROPIA' ? 'Creación propia' : 'Adaptación editorial', esOficial: q.origen_norm === 'EXAMEN_OFICIAL', opcion: it ? it.respuesta : null, resultado: it?.resultado || null, marcada: false };
+    return { ...vista(q, Boolean(it) && (s.modo_correccion === 'GUIADO' || s.estado === 'FINALIZADA')), idPregunta: id, opciones: ['A', 'B', 'C', 'D'].map((letra, i) => ({ letra, texto: [q.a, q.b, q.c, q.d][i] })).filter(o => String(o.texto || '').trim() !== ''), procedenciaLabel: q.origen_norm === 'EXAMEN_OFICIAL' ? 'Examen oficial' : q.origen_norm === 'CREACION_PROPIA' ? 'Creación propia' : 'Adaptación editorial', esOficial: q.origen_norm === 'EXAMEN_OFICIAL', opcion: it ? it.respuesta : null, resultado: (s.estado === 'FINALIZADA' || s.modo_correccion === 'GUIADO') ? (it?.resultado || null) : null, marcada: false };
   }).filter(Boolean);
   return {
     id: s.id, estado: s.estado, modo: s.modo_correccion,
@@ -224,7 +224,7 @@ async function crearSesion(ctx, u, body) {
   const cantidad = Math.max(1, Math.min(60, Number(body.cantidad || 10) | 0));
   const procedencia = ['EXAMEN_OFICIAL', 'CREACION_PROPIA'].includes(String(body.procedencia || '').toUpperCase()) ? String(body.procedencia).toUpperCase() : 'AMBAS';
   const evitar = body.evitarRepetidas !== false;
-  const modoCorreccion = body.modoCorreccion === 'GUIADO' ? 'GUIADO' : (modo === 'simulacro' || body.examen === true ? 'EXAMEN' : (['EXAMEN'].includes(String(body.modo || '').toUpperCase()) ? 'EXAMEN' : 'GUIADO'));
+  const modoCorreccion = body.modoCorreccion === 'GUIADO' ? 'GUIADO' : (modo === 'simulacro' || body.examen === true || body.modoCorreccion === 'EXAMEN' ? 'EXAMEN' : (['EXAMEN'].includes(String(body.modo || '').toUpperCase()) ? 'EXAMEN' : 'GUIADO'));
 
   let preguntas;
   if (modo === 'repaso_errores') {
@@ -503,9 +503,19 @@ async function handle(ctx) {
       } catch (_) { console.error('[aula2] explicación no disponible'); }
       return ok({ registrada: true, resultado: { resultado: registrado.resultado, respuestaCorrecta: r.correcta, esCorrecta: registrado.resultado === 'ACIERTO', explicacion: explicacion?.explicacion || '', referenciaNormativa: explicacion?.referencia_normativa || '' } });
     }
+    if (method !== 'POST' || m[2] !== 'finalizar') throw err(405, 'OPERACION_NO_VALIDA', 'Operación no disponible.');
+    if (!['EN_CURSO','FINALIZADA'].includes(s.estado)) throw err(409, 'SESION_NO_ACTIVA', 'Sesión no disponible.');
     const intentos = await finalizar(ctx, u, s);
-    const resumen = resumenDe(intentos);
-    return ok({ resumen, sesion: sesionF1({ ...s, estado: 'FINALIZADA' }, intentos), sincronizado: true });
+    const sesion = sesionF1({ ...s, estado: 'FINALIZADA' }, intentos);
+    const detalle = await Promise.all(sesion.preguntas.map(async q => {
+      let exp = null;
+      try {
+        const filas = await sb(ctx, 'GET', 'aula2_explicaciones_f1', { query: `?select=explicacion,referencia_normativa&pregunta_uid=eq.${encodeURIComponent(q.idPregunta)}&estado=in.(VALIDADA,APROBADA)&limit=1` });
+        exp = filas?.[0] || null;
+      } catch (_) { console.error('[aula2] explicación no disponible'); }
+      return { idPregunta: q.idPregunta, opcion: q.opcion, resultado: q.resultado, respuestaCorrecta: q.letraCorrecta, explicacion: exp?.explicacion || '', referenciaNormativa: exp?.referencia_normativa || '' };
+    }));
+    return ok({ resumen: { ...resumenDe(intentos), detalle }, sesion, sincronizado: true });
   }
 
   throw err(404, 'NO_ENCONTRADO', 'Ruta no encontrada.');
