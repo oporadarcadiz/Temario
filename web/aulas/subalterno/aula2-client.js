@@ -3,7 +3,7 @@
    SIN modificar su lógica validada. No contiene claves ni banco privado. */
 (function () {
   'use strict';
-  var BASE = (document.documentElement.dataset.base || '/aulas/subalterno').replace(//$/, '');
+  var BASE = (document.documentElement.dataset.base || '/aulas/subalterno').replace(/\/$/, '');
   document.documentElement.dataset.base = BASE;
   var TOKEN_KEY = 'aula2_access_token';
   var API = BASE + '/api';
