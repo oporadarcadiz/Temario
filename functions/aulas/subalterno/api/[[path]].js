@@ -207,7 +207,7 @@ function sesionF1(s, intentos = []) {
     const q = POR_ID.get(id);
     if (!q) return null;
     const it = respondidas.get(id);
-    return { ...vista(q, s.modo_correccion === 'GUIADO'), idPregunta: id, opcion: it ? indexLetra(it.respuesta) : null, resultado: it?.resultado || null, marcada: false };
+    return { ...vista(q, Boolean(it) && (s.modo_correccion === 'GUIADO' || s.estado === 'FINALIZADA')), idPregunta: id, opciones: ['A', 'B', 'C', 'D'].map((letra, i) => ({ letra, texto: [q.a, q.b, q.c, q.d][i] })).filter(o => String(o.texto || '').trim() !== ''), procedenciaLabel: q.origen_norm === 'EXAMEN_OFICIAL' ? 'Examen oficial' : q.origen_norm === 'CREACION_PROPIA' ? 'Creación propia' : 'Adaptación editorial', esOficial: q.origen_norm === 'EXAMEN_OFICIAL', opcion: it ? it.respuesta : null, resultado: it?.resultado || null, marcada: false };
   }).filter(Boolean);
   return {
     id: s.id, estado: s.estado, modo: s.modo_correccion,
