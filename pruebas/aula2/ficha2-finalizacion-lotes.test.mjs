@@ -22,7 +22,14 @@ test('Fichas 2, 3 y 4: finalizan 10/20/40/60 con menos de 50 subpeticiones, sin 
       if(value.startsWith('in.'))return value.slice(4,-1).split(',').map(x=>x.replaceAll('"','')).includes(String(row[key]));
       return true;
     };
-    const filtered=rows.filter(row=>['id','user_id','sesion_id','estado','pregunta_uid','ultimo_resultado'].every(k=>matches(row,k)));
+    let filtered=rows.filter(row=>['id','user_id','sesion_id','estado','pregunta_uid','ultimo_resultado','resultado'].every(k=>matches(row,k)));
+    if(name==='aula2_test_intento'&&p.has('sesion.estado')){
+      assert.match(p.get('select'),/aula2_intento_owner_fk!inner/);
+      filtered=filtered.flatMap(row=>{
+        const sesion=tables.aula2_test_sesion.find(s=>s.id===row.sesion_id&&s.user_id===row.user_id&&s.estado===p.get('sesion.estado').slice(3));
+        return sesion?[{...row,sesion:{estado:sesion.estado}}]:[];
+      });
+    }
     if(init.method==='GET'){
       const offset=Number(p.get('offset')||0);return json(filtered.slice(offset,offset+Number(p.get('limit')||1000)));
     }
@@ -106,5 +113,30 @@ test('Fichas 2, 3 y 4: finalizan 10/20/40/60 con menos de 50 subpeticiones, sin 
     assert.ok(fin.requests<15);
     assert.ok(!(await call('/aula/errores')).body.errores.some(q=>q.id===s.preguntas[0].id));
     console.log('Repaso '+ids.length+' preguntas: '+fin.requests+' subpeticiones');
+    // Detalle educativo: solo un fallo de una sesión terminada de esa cuenta.
+    const fallo=tables.aula2_test_intento.find(i=>i.resultado==='ERROR');
+    tables.aula2_explicaciones_f1.push({pregunta_uid:fallo.pregunta_uid,explicacion:'Explicación sintética validada',referencia_normativa:'Artículo de prueba',url_oficial:'https://example.invalid/norma',estado:'VALIDADA'});
+    const detalleRuta='/aula/errores/'+encodeURIComponent(fallo.pregunta_uid);
+    const detalle=await call(detalleRuta);
+    assert.equal(detalle.status,200);
+    assert.equal(detalle.body.detalle.respuestaAnterior.letra,'B');
+    assert.equal(detalle.body.detalle.respuestaCorrecta.letra,'A');
+    assert.equal(detalle.body.detalle.explicacion,'Explicación sintética validada');
+    assert.equal(detalle.body.detalle.referenciaNormativa,'Artículo de prueba');
+    assert.equal(detalle.body.detalle.urlOficial,'https://example.invalid/norma');
+    assert.equal((await call(detalleRuta,undefined,'otro-usuario')).status,404);
+    const blanco=tables.aula2_test_intento.find(i=>i.resultado==='BLANCO'&&i.pregunta_uid!==fallo.pregunta_uid);
+    tables.aula2_explicaciones_f1.push({pregunta_uid:blanco.pregunta_uid,explicacion:'Borrador no publicado',estado:'PENDIENTE'});
+    const detBlanco=await call('/aula/errores/'+blanco.pregunta_uid);
+    assert.equal(detBlanco.status,200);
+    assert.equal(detBlanco.body.detalle.respuestaAnterior,null);
+    assert.equal(detBlanco.body.detalle.explicacion,'');
+    const nueva=banco.find(q=>!tables.aula2_test_intento.some(i=>i.pregunta_uid===q.id));
+    tables.aula2_test_sesion.push({id:'solo-activa',user_id:'admin-demo',estado:'EN_CURSO'});
+    tables.aula2_test_intento.push({sesion_id:'solo-activa',pregunta_uid:nueva.id,user_id:'admin-demo',respuesta:'B',resultado:'ERROR'});
+    assert.equal((await call('/aula/errores/'+nueva.id)).status,404);
+    console.log('Detalle F4: corrección validada, blancos, aislamiento y bloqueo de sesión activa OK');
+
   }finally{globalThis.fetch=original;}
 });
+

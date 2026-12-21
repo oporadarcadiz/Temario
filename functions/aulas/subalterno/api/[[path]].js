@@ -505,6 +505,42 @@ async function handle(ctx) {
     return ok({ errores, total: errores.length });
   }
 
+  // Ficha 4: corrección pedagógica bajo demanda de un error REAL de la cuenta.
+  // El vínculo compuesto verifica propietario y sesión; nunca entrega una clave
+  // por un mero identificador del banco ni a partir de un intento en curso.
+  const correccionError = p.match(/^\/aula\/errores\/([^/]+)$/);
+  if (correccionError && method === 'GET') {
+    const u = await requireActiva(ctx, req);
+    let uid;
+    try { uid = decodeURIComponent(correccionError[1]); }
+    catch { throw err(400, 'PREGUNTA_NO_VALIDA', 'Referencia de pregunta no válida.'); }
+    if (!/^[A-Za-z0-9._-]{1,160}$/.test(uid))
+      throw err(400, 'PREGUNTA_NO_VALIDA', 'Referencia de pregunta no válida.');
+    const filas = await sb(ctx, 'GET', 'aula2_test_intento', {
+      query: `?select=respuesta,resultado,respondida_en,modo,sesion:aula2_test_sesion!aula2_intento_owner_fk!inner(estado)&user_id=eq.${safeUser(u)}&pregunta_uid=eq.${encodeURIComponent(uid)}&resultado=in.(ERROR,BLANCO)&sesion.estado=eq.FINALIZADA&order=respondida_en.desc&limit=1`
+    });
+    const it = filas?.[0];
+    const q = POR_ID.get(uid);
+    if (!it || it.sesion?.estado !== 'FINALIZADA' || !q)
+      throw err(404, 'ERROR_NO_ENCONTRADO', 'La corrección estará disponible al finalizar el test en el que fallaste esta pregunta.');
+    const expRows = await sb(ctx, 'GET', 'aula2_explicaciones_f1', {
+      query: `?select=explicacion,referencia_normativa,url_oficial,estado&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=in.(VALIDADA,APROBADA)&limit=1`
+    });
+    const exp = expRows?.[0];
+    const textoRespuesta = letra => ({A:q.a,B:q.b,C:q.c,D:q.d})[letra] || '';
+    return ok({ detalle: {
+      preguntaId: uid,
+      resultado: it.resultado,
+      respuestaAnterior: it.respuesta ? { letra:it.respuesta, texto:textoRespuesta(it.respuesta) } : null,
+      respuestaCorrecta: { letra:q.correcta, texto:textoRespuesta(q.correcta) },
+      explicacion: exp?.explicacion || '',
+      explicacionEstado: exp?.estado || 'PENDIENTE',
+      referenciaNormativa: exp?.referencia_normativa || '',
+      urlOficial: exp?.url_oficial || '',
+      fechaIntento: it.respondida_en
+    }});
+  }
+
   if (p === '/aula/test' && method === 'POST') {
     const u = await requireActiva(ctx, req);
     const s = await crearSesion(ctx, u, await req.json().catch(() => ({})));
@@ -647,4 +683,5 @@ export async function onRequest(context) {
     return bad(e.status || 500, e.code || 'ERROR_INTERNO', e.publicMessage || 'No se ha podido completar la operación.');
   }
 }
+
 

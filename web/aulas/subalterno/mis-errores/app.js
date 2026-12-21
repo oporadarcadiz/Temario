@@ -147,73 +147,82 @@ function filteredItems(model) {
   return items;
 }
 
+function safeOfficialUrl(value) {
+  try { const u=new URL(String(value||''));return u.protocol==='https:'&&!u.username&&!u.password?u.href:null; }
+  catch{return null;}
+}
+
+function renderCorreccion(d) {
+  const previa=d.respuestaAnterior;
+  const correcta=d.respuestaCorrecta;
+  const validada=['VALIDADA','APROBADA'].includes(d.explicacionEstado)&&String(d.explicacion||'').trim();
+  const url=validada ? safeOfficialUrl(d.urlOficial) : null;
+  const respuesta=r=>r?.texto ? `${escapeHtml(r.letra)}) ${escapeHtml(r.texto)}` : 'Respuesta no disponible';
+  return `
+    <div class="correccion-grid">
+      <div class="correccion-respuesta correccion-fallo"><span class="correccion-label">Tu último fallo</span><p>${previa ? respuesta(previa) : 'La dejaste en blanco'}</p></div>
+      <div class="correccion-respuesta correccion-acierto"><span class="correccion-label">Respuesta correcta</span><p>${respuesta(correcta)}</p></div>
+    </div>
+    <div class="correccion-explicacion">
+      <h3>¿Por qué es correcta?</h3>
+      <p>${validada ? escapeHtml(d.explicacion) : 'Todavía no hay una explicación validada disponible para esta pregunta.'}</p>
+      ${validada&&d.referenciaNormativa ? `<p class="correccion-norma"><strong>Qué debes repasar:</strong> ${escapeHtml(d.referenciaNormativa)}</p>` : ''}
+      ${url ? `<a class="correccion-fuente" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar normativa oficial ↗</a>` : ''}
+    </div>`;
+}
+
 function renderList(model) {
   const items = filteredItems(model);
   const cont = $('lista-errores');
-  const titulo = $('listado-titulo');
-  const sub = $('listado-sub');
-
-  const estadoLabel = { pendiente: 'Errores pendientes', superado: 'Errores superados', todos: 'Todos los errores' }[state.filtro.estado];
-  titulo.textContent = estadoLabel;
-  sub.textContent = state.filtro.estado === 'pendiente'
-    ? 'Preguntas cuya última respuesta fue incorrecta o en blanco. Si aciertas después, pasarán a superadas.'
-    : state.filtro.estado === 'superado'
-      ? 'Preguntas que fallaste antes y ya has vuelto a acertar. Se conserva su historial.'
-      : 'Historial de errores: pendientes y superados.';
-
+  $('listado-titulo').textContent = { pendiente: 'Errores pendientes', superado: 'Errores superados', todos: 'Todos los errores' }[state.filtro.estado];
+  $('listado-sub').textContent = state.filtro.estado === 'superado'
+    ? 'Recuerda lo que aprendiste de tus errores anteriores.'
+    : 'Entiende por qué fallaste y vuelve a practicar hasta acertar.';
   if (!items.length) {
     cont.innerHTML = `<div class="empty">${model.todos.length === 0
-      ? 'No hay errores registrados todavía. Cuando falles o dejes en blanco una pregunta en un test real, aparecerá aquí automáticamente.'
+      ? 'No tienes errores registrados. Cuando falles o dejes en blanco una pregunta en un test, podrás repasarla aquí.'
       : 'No hay resultados con estos filtros.'}</div>`;
     return;
   }
-
-  cont.innerHTML = items.map((e) => {
-    const badge = e.estado === 'pendiente'
-      ? '<span class="badge badge-pendiente">Pendiente</span>'
-      : '<span class="badge badge-superado">Superada</span>';
-    const detalleId = `detalle-${cssSafe(e.idPregunta)}`;
-    const enunciado = e.enunciado || 'Enunciado no disponible en este resumen. El identificador se conserva para trazabilidad.';
+  cont.innerHTML = items.map((e,i) => {
+    const estado = e.estado==='superado' ? 'Superada' : e.ultimoResultado==='BLANCO' ? 'Sin responder' : 'Respuesta incorrecta';
+    const detalleId = `correccion-error-${i}`;
     return `
       <article class="error-card ${e.estado}" data-id="${escapeHtml(e.idPregunta)}">
         <div class="error-top">
-          <div>
-            <span class="error-id">${escapeHtml(e.idPregunta)}</span>
-          </div>
-          ${badge}
+          <span class="error-topic">${escapeHtml(e.temaNombre)}</span>
+          <span class="badge ${e.estado==='superado'?'badge-superado':'badge-pendiente'}">${estado}</span>
         </div>
-        <p class="error-title">${escapeHtml(enunciado)}</p>
-        <div class="error-meta">
-          <span><strong>Tema:</strong> ${escapeHtml(e.temaNombre)}</span>
-          <span><strong>Fallos:</strong> ${e.fallos ?? '—'}</span>
-          <span><strong>Último intento:</strong> ${escapeHtml(formatFecha(e.ultimoIntentoAt))}</span>
-          <span><strong>Modalidad:</strong> ${escapeHtml(formatModo(e.ultimoModo))}</span>
-          <span><strong>Último resultado:</strong> ${e.estado === 'pendiente' ? escapeHtml(e.ultimoResultado) : 'ACIERTO'}</span>
-        </div>
+        <p class="error-title">${escapeHtml(e.enunciado || 'Pregunta de tu historial de errores.')}</p>
         <div class="error-actions">
-          <button class="btn btn-secondary btn-small" type="button" data-toggle="${escapeHtml(detalleId)}">Ver detalle</button>
+          <button class="btn btn-secondary btn-small" type="button" aria-expanded="false" aria-controls="${detalleId}" data-toggle="${detalleId}">Ver corrección</button>
+          <button class="btn btn-primary btn-small" type="button" data-practicar="${escapeHtml(e.idPregunta)}">Volver a practicar</button>
         </div>
-        <div class="error-detail" id="${escapeHtml(detalleId)}">
-          <p><strong>Identificador de pregunta:</strong> ${escapeHtml(e.idPregunta)}</p>
-          <p><strong>Estado:</strong> ${e.estado === 'pendiente' ? 'Pendiente de superar (la última respuesta fue incorrecta o en blanco).' : 'Superada (ya se acertó después; se conserva historial).'}</p>
-          <p><strong>Historial:</strong> ${e.fallos==null?'Número acumulado de fallos no disponible.':e.fallos+' fallo(s) acumulado(s) en esta cuenta.'}</p>
-          <p class="muted">La explicación detallada se mostrará cuando exista una explicación validada asociada a esta pregunta en el sistema común.</p>
-        </div>
+        <div class="error-detail" id="${detalleId}" aria-live="polite"></div>
       </article>`;
   }).join('');
 
-  cont.querySelectorAll('[data-toggle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const el = document.getElementById(btn.getAttribute('data-toggle'));
-      if (!el) return;
-      const open = el.classList.toggle('open');
-      btn.textContent = open ? 'Ocultar detalle' : 'Ver detalle';
+  cont.querySelectorAll('[data-toggle]').forEach(btn=>{
+    btn.addEventListener('click',async ()=>{
+      const el=document.getElementById(btn.getAttribute('data-toggle'));
+      if(!el)return;
+      const open=el.classList.toggle('open');
+      btn.setAttribute('aria-expanded',String(open));
+      btn.textContent=open?'Ocultar corrección':'Ver corrección';
+      if(!open||el.dataset.loaded==='true'||el.dataset.loading==='true')return;
+      const id=btn.closest('[data-id]')?.dataset.id;
+      if(!id)return;
+      el.dataset.loading='true';el.textContent='Cargando tu corrección…';
+      try{
+        const data=await api('/api/aula/errores/'+encodeURIComponent(id));
+        if(!data.detalle||data.detalle.preguntaId!==id)throw Error('No se ha podido recuperar la corrección.');
+        el.innerHTML=renderCorreccion(data.detalle);
+        el.dataset.loaded='true';
+      }catch(err){el.textContent=err.message||'No se ha podido cargar la corrección. Puedes volver a intentarlo.';}
+      finally{el.dataset.loading='false';}
     });
   });
-}
-
-function cssSafe(value) {
-  return String(value || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+  cont.querySelectorAll('[data-practicar]').forEach(btn=>btn.addEventListener('click',()=>void iniciarRepaso(btn.dataset.practicar)));
 }
 
 function renderTemaStats(model) {
@@ -342,7 +351,8 @@ function renderRunner() {
   const fb = respondida ? `<div class="feedback ${respondida.esCorrecta ? 'is-ok' : 'is-bad'}">
       <strong>${respondida.esCorrecta ? 'Correcta' : 'Incorrecta'}</strong>
       ${respondida.letraCorrecta ? `<span> · Respuesta correcta: ${escapeHtml(respondida.letraCorrecta)}</span>` : ''}
-      ${respondida.explicacion ? `<p class="fb-exp">${escapeHtml(respondida.explicacion)}</p>` : ''}
+      ${respondida.explicacion ? `<p class="fb-exp"><strong>Por qué es correcta:</strong> ${escapeHtml(respondida.explicacion)}</p>` : ''}
+      ${respondida.referencia ? `<p class="fb-exp"><strong>Qué debes repasar:</strong> ${escapeHtml(respondida.referencia)}</p>` : ''}
     </div>` : '';
   host.innerHTML = `
     <div class="panel-head">
@@ -392,7 +402,8 @@ async function comprobarRunner() {
       elegida: letra,
       esCorrecta: Boolean(r.esCorrecta ?? detalle.esCorrecta ?? (r.resultado === 'ACIERTO')),
       letraCorrecta: r.letraCorrecta || detalle.letraCorrecta || r.correcta || '',
-      explicacion: ['VALIDADA','APROBADA'].includes(r.explicacionEstado) ? r.explicacion || '' : ''
+      explicacion: ['VALIDADA','APROBADA'].includes(r.explicacionEstado) ? r.explicacion || '' : '',
+      referencia: ['VALIDADA','APROBADA'].includes(r.explicacionEstado) ? r.referenciaNormativa || '' : ''
     };
     renderRunner();
   } catch (err) {
@@ -430,13 +441,13 @@ async function apiFetch(url, { method = 'GET', body } = {}) {
   return data;
 }
 
-async function iniciarRepaso() {
+async function iniciarRepaso(idSeleccionado) {
   if(state.iniciandoRepaso)return;
   if(runner){document.getElementById('runner-host')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
   const model = buildModel();
-  const items = filteredItems(model).filter((e) => e.estado === 'pendiente');
+  const items = typeof idSeleccionado==='string' ? model.todos.filter(e=>e.idPregunta===idSeleccionado) : filteredItems(model).filter((e) => e.estado === 'pendiente');
   if (!items.length) {
-    $('estado-msg').textContent = 'No hay errores pendientes con esos filtros para repasar.';
+    $('estado-msg').textContent = 'No hay preguntas pendientes con esos filtros para repasar.';
     return;
   }
   const ids = [...new Set(items.map((e) => e.idPregunta).filter(Boolean))].slice(0,60);
@@ -469,4 +480,5 @@ function wire() {
 
 wire();
 cargar();
+
 
