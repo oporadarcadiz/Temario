@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-const source=readFileSync(new URL('../../web/aulas/subalterno/mis-errores/app.js',import.meta.url),'utf8').replace(/wire\(\);\s*cargar\(\);\s*$/,'');
+const source=readFileSync(new URL('../../web/aulas/subalterno/mis-errores/detalle-pedagogico-v1.js',import.meta.url),'utf8').replace(/wire\(\);\s*cargar\(\);\s*$/,'');
 const context=vm.createContext({URL});
 vm.runInContext(source,context);
 test('Detalle educativo: texto de respuesta, explicación y norma, no datos técnicos',()=>{

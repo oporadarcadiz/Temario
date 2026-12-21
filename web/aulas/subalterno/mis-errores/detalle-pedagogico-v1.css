@@ -1,0 +1,21 @@
+/* Ficha de aprendizaje: prioridad a las respuestas y la explicación validada. */
+.error-topic{font-size:.84rem;font-weight:800;color:#10243A;line-height:1.35}
+.error-card .error-top{gap:10px;align-items:flex-start}
+.error-card .badge{white-space:normal;text-align:center;flex-shrink:0;max-width:45%;color:#10243A}
+.error-card .badge-pendiente{background:#FFCBE1}
+.error-card .badge-superado{background:#D6E5BD}
+.error-card .error-title{font-weight:650;line-height:1.55}
+.error-card .error-detail{background:#F5FAFC;border-color:#e4e6e9;padding:16px}
+.correccion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.correccion-respuesta{padding:14px;border:1px solid transparent;border-radius:10px;color:#10243A;overflow-wrap:anywhere}
+.correccion-fallo{background:#FFCBE1;border-color:#e5a5c2}
+.correccion-acierto{background:#D6E5BD;border-color:#b8cba0}
+.correccion-label{display:block;font-weight:900;font-size:.85rem;margin-bottom:6px}
+.correccion-respuesta p{font-size:1rem;line-height:1.55;margin:0}
+.correccion-explicacion{padding:15px 2px 0;color:#10243A;overflow-wrap:anywhere}
+.correccion-explicacion h3{margin:0 0 7px;font-size:1.05rem}
+.correccion-explicacion p{line-height:1.65;white-space:pre-line}
+.correccion-norma{margin-top:12px!important;border-top:1px solid #dfe5e9;padding-top:12px}
+.correccion-fuente{color:#10243A;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.error-actions .btn:focus-visible,.correccion-fuente:focus-visible{outline:2px solid #10243A;outline-offset:3px}
+@media(max-width:600px){.correccion-grid{grid-template-columns:1fr}.error-card .error-detail{padding:12px}.error-card .error-actions{gap:8px}.error-card .error-actions .btn{min-height:44px}}
