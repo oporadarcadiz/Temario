@@ -153,6 +153,22 @@ function resumenDe(intentos) {
   return { total, aciertos, errores, fallos: errores, blancos, puntuacion: total ? Number((100 * aciertos / total).toFixed(2)) : 0, nota: total ? Number((10 * aciertos / total).toFixed(2)) : 0, notaSobre10: total ? Number((10 * aciertos / total).toFixed(2)) : 0 };
 }
 
+async function explicacionesPorUid(ctx, uids) {
+  const ids = [...new Set((uids || []).map(String).filter(Boolean))];
+  const out = new Map();
+  for (let i = 0; i < ids.length; i += 80) {
+    const chunk = ids.slice(i, i + 80);
+    const inList = '(' + chunk.map((id) => `"${id.replace(/[^A-Za-z0-9._-]/g, '')}"`).join(',') + ')';
+    try {
+      const filas = await sb(ctx, 'GET', 'aula2_explicaciones_f1', {
+        query: `?select=pregunta_uid,explicacion,referencia_normativa,estado&pregunta_uid=in.${encodeURIComponent(inList)}&estado=in.(VALIDADA,APROBADA)`
+      });
+      for (const f of filas || []) out.set(String(f.pregunta_uid), f);
+    } catch (_) { console.error('[aula2] explicaciones no disponibles'); }
+  }
+  return out;
+}
+
 async function abandonarSesion(ctx, u, s) {
   if (s.estado === 'ABANDONADA') return ok({ estado: 'ABANDONADA', abandonada: true });
   if (s.estado !== 'EN_CURSO') throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
@@ -187,12 +203,19 @@ async function finalizar(ctx, u, s, { respuestas = null } = {}) {
   return intentos;
 }
 
-function detalleDe(intentos) {
+function detalleDe(intentos, explicaciones = new Map()) {
   return intentos.map((it) => {
     const q = POR_ID.get(it.pregunta_uid);
     if (!q) return null;
     const elegida = indexLetra(it.respuesta);
-    return { ...vista(q, true), opcion: elegida, respuesta: indexLetra(q.correcta), resultado: it.resultado, elegida: it.respuesta, letraCorrecta: q.correcta, esCorrecta: it.resultado === 'ACIERTO' };
+    const exp = explicaciones.get(it.pregunta_uid);
+    return {
+      ...vista(q, true), opcion: elegida, respuesta: indexLetra(q.correcta), resultado: it.resultado,
+      elegida: it.respuesta, letraCorrecta: q.correcta, esCorrecta: it.resultado === 'ACIERTO',
+      explicacion: exp?.explicacion || '',
+      explicacionEstado: exp ? (exp.estado || 'VALIDADA') : 'PENDIENTE',
+      referenciaNormativa: exp?.referencia_normativa || ''
+    };
   }).filter(Boolean);
 }
 
@@ -233,14 +256,13 @@ function sesionF1(s, intentos = []) {
 async function recuperarF1(ctx, s, intentos) {
   const sesion = sesionF1(s, intentos);
   if (s.modo_correccion !== 'GUIADO' && s.estado !== 'FINALIZADA') return sesion;
-  await Promise.all(sesion.preguntas.filter(q => q.resultado).map(async q => {
-    let exp = null;
-    try {
-      const filas = await sb(ctx, 'GET', 'aula2_explicaciones_f1', { query: `?select=explicacion,referencia_normativa&pregunta_uid=eq.${encodeURIComponent(q.idPregunta)}&estado=in.(VALIDADA,APROBADA)&limit=1` });
-      exp = filas?.[0] || null;
-    } catch (_) { console.error('[aula2] explicación no disponible'); }
+  const respondidas = sesion.preguntas.filter(q => q.resultado).map(q => q.idPregunta);
+  const explicaciones = await explicacionesPorUid(ctx, respondidas);
+  for (const q of sesion.preguntas) {
+    if (!q.resultado) continue;
+    const exp = explicaciones.get(q.idPregunta);
     q.feedback = { resultado: q.resultado, respuestaCorrecta: q.letraCorrecta, explicacion: exp?.explicacion || '', referenciaNormativa: exp?.referencia_normativa || '' };
-  }));
+  }
   return sesion;
 }
 
@@ -458,7 +480,8 @@ async function handle(ctx) {
     if (!accion && method === 'GET') {
       const intentos = await getIntentos(ctx, u, s.id);
       if (s.estado === 'FINALIZADA') {
-        return ok({ sesion: { ...sesionAula(s, { final: true }), aciertos: s.resumen?.aciertos || 0, fallos: s.resumen?.fallos || 0, blancos: s.resumen?.blancos || 0, resumen: s.resumen || {}, preguntas: detalleDe(intentos) } });
+        const explicaciones = await explicacionesPorUid(ctx, intentos.map(i => i.pregunta_uid));
+        return ok({ sesion: { ...sesionAula(s, { final: true }), aciertos: s.resumen?.aciertos || 0, fallos: s.resumen?.fallos || 0, blancos: s.resumen?.blancos || 0, resumen: s.resumen || {}, preguntas: detalleDe(intentos, explicaciones) } });
       }
       return ok({ sesion: sesionAula(s), servidorAt: new Date().toISOString() });
     }
@@ -489,14 +512,20 @@ async function handle(ctx) {
       const r = await guardarIntento(ctx, u, s, uid, letra || null);
       const q = POR_ID.get(uid);
       if (s.modo_correccion === 'EXAMEN') return ok({ registrada: true, resultado: { idPregunta: uid, esCorrecta: null, letraCorrecta: null } });
-      return ok({ registrada: true, resultado: { idPregunta: uid, resultado: r.resultado, esCorrecta: r.resultado === 'ACIERTO', letraCorrecta: r.correcta, correcta: r.correcta } });
+      let exp = null;
+      try {
+        const filas = await sb(ctx, 'GET', 'aula2_explicaciones_f1', { query: `?select=explicacion,referencia_normativa,estado&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=in.(VALIDADA,APROBADA)&limit=1` });
+        exp = filas?.[0] || null;
+      } catch (_) { console.error('[aula2] explicación no disponible'); }
+      return ok({ registrada: true, resultado: { idPregunta: uid, resultado: r.resultado, esCorrecta: r.resultado === 'ACIERTO', letraCorrecta: r.correcta, correcta: r.correcta, explicacion: exp?.explicacion || '', explicacionEstado: exp ? (exp.estado || 'VALIDADA') : 'PENDIENTE', referenciaNormativa: exp?.referencia_normativa || '' } });
     }
 
     if (accion === 'abandonar' && method === 'POST') return abandonarSesion(ctx, u, s);
     if (accion === 'finalizar' && method === 'POST') {
       const body = accion === 'finalizar' ? await req.json().catch(() => ({})) : {};
       const intentos = await finalizar(ctx, u, s, { respuestas: body.respuestas || null });
-      const detalle = detalleDe(intentos);
+      const explicaciones = await explicacionesPorUid(ctx, intentos.map(i => i.pregunta_uid));
+      const detalle = detalleDe(intentos, explicaciones);
       const resumen = resumenDe(intentos);
       return ok({
         sesion: { ...sesionAula(s, { final: true }), estado: 'FINALIZADA', resumen, aciertos: resumen.aciertos, fallos: resumen.fallos, blancos: resumen.blancos },
@@ -545,14 +574,11 @@ async function handle(ctx) {
     if (!['EN_CURSO','FINALIZADA'].includes(s.estado)) throw err(409, 'SESION_NO_ACTIVA', 'Sesión no disponible.');
     const intentos = await finalizar(ctx, u, s);
     const sesion = sesionF1({ ...s, estado: 'FINALIZADA' }, intentos);
-    const detalle = await Promise.all(sesion.preguntas.map(async q => {
-      let exp = null;
-      try {
-        const filas = await sb(ctx, 'GET', 'aula2_explicaciones_f1', { query: `?select=explicacion,referencia_normativa&pregunta_uid=eq.${encodeURIComponent(q.idPregunta)}&estado=in.(VALIDADA,APROBADA)&limit=1` });
-        exp = filas?.[0] || null;
-      } catch (_) { console.error('[aula2] explicación no disponible'); }
+    const explicaciones = await explicacionesPorUid(ctx, sesion.preguntas.map(q => q.idPregunta));
+    const detalle = sesion.preguntas.map(q => {
+      const exp = explicaciones.get(q.idPregunta);
       return { idPregunta: q.idPregunta, opcion: q.opcion, resultado: q.resultado, respuestaCorrecta: q.letraCorrecta, explicacion: exp?.explicacion || '', referenciaNormativa: exp?.referencia_normativa || '' };
-    }));
+    });
     return ok({ resumen: { ...resumenDe(intentos), detalle }, sesion, sincronizado: true });
   }
 
