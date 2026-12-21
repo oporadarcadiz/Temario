@@ -11,23 +11,38 @@
   <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./detalle-pedagogico-v1.css">
+  <style>
+    .cabecera-aula{background:#10243A;color:#fff;border-bottom:3px solid #F2B544}
+    .cabecera-aula-inner{width:min(1120px,calc(100% - 32px));margin:auto;min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+    .cabecera-aula-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:system-ui,sans-serif;font-weight:800;font-size:16px;min-width:0;line-height:1.45}
+    .cabecera-aula-brand img{width:42px;height:42px;flex:0 0 42px;object-fit:cover;border-radius:9px}
+    .cabecera-aula-brand small{display:block;color:#fff;font-size:.68rem;letter-spacing:.07em;text-transform:uppercase}
+    .cabecera-aula-volver{white-space:nowrap;color:#fff;border:1px solid #728396;border-radius:9px;padding:9px 13px;text-decoration:none;font-size:.86rem;font-weight:800}
+    .cabecera-aula a:focus-visible{outline:2px solid #F2B544;outline-offset:3px}
+    @media(max-width:420px){.cabecera-aula-inner{width:calc(100% - 24px);gap:8px}.cabecera-aula-brand{font-size:14px;gap:7px}.cabecera-aula-brand small{font-size:.59rem;letter-spacing:0}.cabecera-aula-volver{font-size:12px;padding:8px}}
+  </style>
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-inner">
-      <a class="brand" href="../" aria-label="Volver a la portada de Aula 2">
-        <img class="brand-logo" src="../../assets/marca-faro-dorado.jpg" alt="Logotipo OpoRadar Cadiz" width="64" height="64">
-        <span class="brand-name"><span class="brand-opo">OpoRadar</span><span class="brand-cadiz">Cadiz</span></span>
+  <header class="cabecera-aula">
+    <div class="cabecera-aula-inner">
+      <a class="cabecera-aula-brand" href="../" aria-label="Volver a Mi Aula">
+        <img src="../assets/marca-faro-dorado.jpg" alt="Logotipo original FARO + LIBRO" width="42" height="42">
+        <span>OpoRadarCádiz<small>Aula Virtual · Subalterno Cádiz</small></span>
       </a>
+      <a class="cabecera-aula-volver" href="../">← Mi Aula</a>
+    </div>
+  </header>
+  <section class="hero" aria-labelledby="f4-titulo">
+    <div class="hero-inner">
       <p class="eyebrow">Ficha 04 · Aula 2 Subalterno</p>
-      <h1>Mis errores</h1>
+      <h1 id="f4-titulo">Mis errores</h1>
       <p class="lead">Aquí ves solo los errores reales que has generado en tus tests. Cuando vuelves a acertar una pregunta, pasa a superada pero conserva su historial.</p>
       <div class="hero-meta">
         <span class="pill" id="meta-usuario">Sesión: comprobando…</span>
         <span class="pill pill-soft" id="meta-sync">Datos: contrato común Aula 2</span>
       </div>
     </div>
-  </header>
+  </section>
 
   <main class="page">
     <section class="panel">
@@ -129,4 +144,5 @@
   <script type="module" src="./detalle-pedagogico-v1.js"></script>
 </body>
 </html>
+
 

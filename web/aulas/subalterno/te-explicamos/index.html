@@ -11,6 +11,13 @@
   <link rel="icon" href="../assets/marca-faro-dorado.jpg" type="image/jpeg">
   <link rel="stylesheet" href="../aula2-theme.css">
   <link rel="stylesheet" href="./styles.css">
+  <style>
+    main[hidden],#contenido[hidden],#acceso-ficha[hidden]{display:none!important}
+    #acceso-ficha{width:min(680px,calc(100% - 32px));margin:40px auto;padding:24px;border:1px solid #dfe5eb;background:#F5FAFC;color:#10243A;border-radius:16px;line-height:1.6}
+    #acceso-ficha h1{font-size:1.55rem;margin:0 0 10px;color:#10243A}
+    #acceso-ficha p{margin:0 0 12px;color:#10243A}
+    #acceso-ficha a{color:#10243A;font-weight:800;text-decoration:underline}
+  </style>
 </head>
 <body class="te5">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -30,7 +37,12 @@
     </div>
   </header>
 
-  <main id="contenido" class="wrap" tabindex="-1">
+  <section id="acceso-ficha" aria-labelledby="acceso-ficha-titulo">
+    <h1 id="acceso-ficha-titulo">Acceso al Aula 2</h1>
+    <p id="acceso-ficha-estado" role="status" aria-live="polite">Comprobando tu autorización…</p>
+    <a href="../">← Mi Aula</a>
+  </section>
+  <main id="contenido" class="wrap" tabindex="-1" hidden>
     <nav class="crumb" aria-label="Miga de pan">
       <a href="../">Mi Aula</a><span aria-hidden="true">/</span><span>Te explicamos</span>
     </nav>
@@ -155,6 +167,7 @@
     </div>
   </footer>
   <noscript><p class="noscript">Esta ficha necesita JavaScript para funcionar. <a href="../">Volver a Mi Aula</a>.</p></noscript>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./acceso-privado-v1.js"></script>
 </body>
 </html>
+

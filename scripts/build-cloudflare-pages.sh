@@ -43,10 +43,19 @@ for name in aula2-client.js aula2-theme.css catalogo-publico.json; do
 done
 mkdir -p "$OUT/aulas/subalterno/assets"
 cp web/aulas/subalterno/assets/marca-faro-dorado.jpg "$OUT/aulas/subalterno/assets/marca-faro-dorado.jpg"
-for dir in tests-por-temas tests-aleatorios simulacros mis-errores te-explicamos normativa; do
+for dir in tests-por-temas tests-aleatorios simulacros mis-errores; do
   test -d "web/aulas/subalterno/$dir"
   mkdir -p "$OUT/aulas/subalterno/$dir"
   cp -R "web/aulas/subalterno/$dir/." "$OUT/aulas/subalterno/$dir/"
+done
+# Las fichas 5 y 6 cargan su material desde rutas autenticadas. Solo se
+# despliegan los recursos de interfaz, nunca sus catálogos JSON.
+for dir in te-explicamos normativa; do
+  mkdir -p "$OUT/aulas/subalterno/$dir"
+  for name in index.html styles.css app.js acceso-privado-v1.js; do
+    test -f "web/aulas/subalterno/$dir/$name"
+    cp "web/aulas/subalterno/$dir/$name" "$OUT/aulas/subalterno/$dir/$name"
+  done
 done
 # Servidores QA y estados de demo NO son contenido público.
 rm -f "$OUT/aulas/subalterno/tests-por-temas/server-preview.mjs" \
@@ -77,7 +86,7 @@ cat > "$OUT/404.html" <<'HTML404'
 HTML404
 
 # Fallar cerrando el build ante ausencias inesperadas.
-for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/aula2-client.js aulas/subalterno/aula2-theme.css aulas/subalterno/catalogo-publico.json aulas/subalterno/tests-por-temas/index.html aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/mis-errores/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/te-explicamos/explicaciones.json aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/datos/normativa.json aulas/subalterno/assets/marca-faro-dorado.jpg functions/package.json 'functions/aulas/subalterno/api/[[path]].js' robots.txt sitemap.xml _headers _redirects 404.html; do
+for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/aula2-client.js aulas/subalterno/aula2-theme.css aulas/subalterno/catalogo-publico.json aulas/subalterno/tests-por-temas/index.html aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/mis-errores/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/te-explicamos/acceso-privado-v1.js aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/acceso-privado-v1.js aulas/subalterno/assets/marca-faro-dorado.jpg functions/package.json 'functions/aulas/subalterno/api/[[path]].js' robots.txt sitemap.xml _headers _redirects 404.html; do
   test -f "$OUT/$required"
 done
 if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then
@@ -109,4 +118,9 @@ if find "$OUT" -name '_catalogo.server.*' | grep -q .; then
   echo "ERROR: el banco privado no debe incluirse en la compilación" >&2
   exit 1
 fi
+if find "$OUT/aulas/subalterno/te-explicamos" "$OUT/aulas/subalterno/normativa" -type f -iname '*.json' | grep -q .; then
+  echo "ERROR: catálogo privado en salida pública de Ficha 5 o 6" >&2
+  exit 1
+fi
 echo "OpoRadarCádiz: compilación pública segura preparada para Cloudflare Pages."
+
