@@ -5,7 +5,7 @@ Objetivo: incorporar explicaciones nuevas/actualizadas sin tocar el banco de pre
 ## Fuente
 - Hoja maestra: `https://docs.google.com/spreadsheets/d/1zssJb40C87Ig9E_HgWiXIa_zk9dIYF77pUxXj3tCrLk/edit`
 - Pestaña: `EXPLICACIONES_F1`
-- Columnas esperadas: `ID_PREGUNTA`, `EXPLICACION`, `REFERENCIA_NORMATIVA`, `ID_EXPLICACION`, `ESTADO`
+- Columnas esperadas: `ID_PREGUNTA`, `EXPLICACION`, `REFERENCIA_NORMATIVA`, `URL_OFICIAL`, `ID_EXPLICACION`, `ESTADO`
 
 ## Reglas (obligatorias)
 - Importar **solo** filas con `ESTADO=VALIDADA` (las BORRADOR no se publican).
@@ -30,3 +30,10 @@ Objetivo: incorporar explicaciones nuevas/actualizadas sin tocar el banco de pre
 - La API solo sirve explicaciones con `estado IN ('VALIDADA','APROBADA')`.
 - La tabla tiene FK a `aula2_banco_preguntas(id)` con `ON DELETE RESTRICT`; si un ID no existe en el banco, el upsert fallará para esa fila (revisar el ID).
 - No usar este procedimiento para modificar contenido del banco ni respuestas. 
+
+## Importación realizada (2026-12-21)
+- Fuente: `EXPLICACIONES_F1.csv` descargado de la hoja maestra.
+- Filas `VALIDADA`: 874 (IDs únicos, sin duplicados; temas 1-8).
+- Resultado en Supabase: 874 filas `VALIDADA`, 0 `BORRADOR`; 141 filas existentes se actualizaron y 733 se crearon.
+- Verificación: 874/874 IDs, explicaciones, referencias, URLs y `ID_EXPLICACION` coinciden con el CSV; 0 discrepancias.
+- `aula2_banco_preguntas` sigue con 1.150 filas; no se modificaron respuestas ni el Libro Test.

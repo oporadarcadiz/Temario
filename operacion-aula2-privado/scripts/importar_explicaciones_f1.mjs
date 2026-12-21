@@ -66,6 +66,7 @@ for (const r of rows) {
   const preguntaUid = String(r.ID_PREGUNTA || r.pregunta_uid || '').trim();
   const explicacion = String(r.EXPLICACION || r.explicacion || '').trim();
   const referencia = String(r.REFERENCIA_NORMATIVA || r.referencia_normativa || '').trim();
+  const urlOficial = String(r.URL_OFICIAL || r.url_oficial || '').trim();
   const idExp = String(r.ID_EXPLICACION || r.id_explicacion || '').trim();
   const estado = normEstado(r.ESTADO || r.estado);
   if (!estadosPermitidos.has(estado)) { rechazadas.push({ preguntaUid, motivo: `estado=${estado || '(vacío)'}` }); continue; }
@@ -78,6 +79,7 @@ for (const r of rows) {
     pregunta_uid: preguntaUid,
     explicacion,
     referencia_normativa: referencia || null,
+    url_oficial: urlOficial || null,
     id_explicacion: idExp,
     estado,
     updated_at: new Date().toISOString(),
