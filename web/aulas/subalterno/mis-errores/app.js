@@ -1,6 +1,8 @@
 const state = {
   progreso: null,
   errores: [],
+  usuario: null,
+  iniciandoRepaso: false,
   filtro: { tema: 'todos', modalidad: 'todas', estado: 'pendiente', buscar: '' }
 };
 
@@ -30,14 +32,15 @@ function formatModo(modo) {
   return {
     test_tema: 'Test por temas',
     test_aleatorio: 'Test aleatorio',
+    test: 'Test aleatorio',
     simulacro: 'Simulacro',
     repaso_errores: 'Repaso de errores'
-  }[modo] || 'Test';
+  }[modo] || 'No disponible';
 }
 
 function getSesionActual() {
   try {
-    return JSON.parse(localStorage.getItem('aula2_preview_sesion_activa') || 'null');
+    return state.usuario;
   } catch {
     return null;
   }
@@ -53,19 +56,21 @@ async function api(url) {
 function buildModel() {
   const p = state.progreso || {};
   const porPregunta = p.por_pregunta || {};
-  const temas = p.por_tema || [];
+  const temas = p.por_tema || [...new Map((p.pendientesRepaso || []).filter(e=>e.temaId!=null||e.tema_id!=null).map(e=>{
+    const id=e.temaId??e.tema_id;return [String(id),{temaId:id,nombre:e.tema||`Tema ${id}`}];
+  })).values()];
   const temaNombre = new Map(temas.map((t) => [String(t.temaId ?? t.tema ?? ''), t.nombre || `Tema ${t.temaId}`]));
 
   // Pendientes: vienen del contrato (última respuesta incorrecta/en blanco)
   const pendientes = (p.pendientesRepaso || []).map((e) => ({
-    idPregunta: e.idPregunta,
-    temaId: e.temaId != null ? String(e.temaId) : '',
-    temaNombre: temaNombre.get(String(e.temaId)) || (e.temaId ? `Tema ${e.temaId}` : 'Tema'),
+    idPregunta: e.idPregunta || e.pregunta_uid || e.id,
+    temaId: (e.temaId??e.tema_id) != null ? String(e.temaId??e.tema_id) : '',
+    temaNombre: e.tema || temaNombre.get(String(e.temaId??e.tema_id)) || ((e.temaId??e.tema_id) ? `Tema ${e.temaId??e.tema_id}` : 'Tema'),
     enunciado: e.enunciado || '',
-    fallos: Number(e.count || e.fallos || 0),
-    ultimoIntentoAt: e.ultimoIntentoAt || null,
-    ultimoResultado: e.ultimoResultado || 'ERROR',
-    ultimoModo: e.ultimoModo || 'test_tema',
+    fallos: e.count==null&&e.fallos==null ? null : Number(e.count??e.fallos),
+    ultimoIntentoAt: e.ultimoIntentoAt || e.updated_at || null,
+    ultimoResultado: e.ultimoResultado || e.ultimo_resultado || 'ERROR',
+    ultimoModo: e.ultimoModo || e.modo || '',
     estado: 'pendiente'
   }));
 
@@ -105,8 +110,9 @@ function renderMeta() {
 
 function renderStats(model) {
   const p = state.progreso || {};
-  const intentos = Number(p.intentos || 0);
-  const aciertos = Number(p.aciertos || 0);
+  const sesiones=p.sesiones||[];
+  const intentos = Number(p.intentos ?? sesiones.reduce((n,x)=>n+Number(x.cantidad??x.resumen?.totalPreguntas??0),0));
+  const aciertos = Number(p.aciertos ?? sesiones.reduce((n,x)=>n+Number(x.aciertos??x.resumen?.aciertos??0),0));
   const pct = intentos > 0 ? Math.round((aciertos / intentos) * 100) : null;
   $('stat-pendientes').textContent = String(model.pendientes.length);
   $('stat-superados').textContent = String(model.superados.length);
@@ -179,7 +185,7 @@ function renderList(model) {
         <p class="error-title">${escapeHtml(enunciado)}</p>
         <div class="error-meta">
           <span><strong>Tema:</strong> ${escapeHtml(e.temaNombre)}</span>
-          <span><strong>Fallos:</strong> ${e.fallos}</span>
+          <span><strong>Fallos:</strong> ${e.fallos ?? '—'}</span>
           <span><strong>Último intento:</strong> ${escapeHtml(formatFecha(e.ultimoIntentoAt))}</span>
           <span><strong>Modalidad:</strong> ${escapeHtml(formatModo(e.ultimoModo))}</span>
           <span><strong>Último resultado:</strong> ${e.estado === 'pendiente' ? escapeHtml(e.ultimoResultado) : 'ACIERTO'}</span>
@@ -190,7 +196,7 @@ function renderList(model) {
         <div class="error-detail" id="${escapeHtml(detalleId)}">
           <p><strong>Identificador de pregunta:</strong> ${escapeHtml(e.idPregunta)}</p>
           <p><strong>Estado:</strong> ${e.estado === 'pendiente' ? 'Pendiente de superar (la última respuesta fue incorrecta o en blanco).' : 'Superada (ya se acertó después; se conserva historial).'}</p>
-          <p><strong>Historial:</strong> ${e.fallos} fallo(s) acumulado(s) en esta cuenta.</p>
+          <p><strong>Historial:</strong> ${e.fallos==null?'Número acumulado de fallos no disponible.':e.fallos+' fallo(s) acumulado(s) en esta cuenta.'}</p>
           <p class="muted">La explicación detallada se mostrará cuando exista una explicación validada asociada a esta pregunta en el sistema común.</p>
         </div>
       </article>`;
@@ -213,7 +219,7 @@ function cssSafe(value) {
 function renderTemaStats(model) {
   const cont = $('tema-stats');
   const temas = model.temas || [];
-  if (!temas.length) {
+  if (!temas.length || !temas.some(t=>t.intentos!=null)) {
     cont.innerHTML = '<div class="empty">Todavía no hay estadísticas por tema.</div>';
     return;
   }
@@ -239,23 +245,23 @@ function renderTemaStats(model) {
 
 function renderHistorial(model) {
   const cont = $('historial');
-  const sesiones = (state.progreso?.sesiones || []).slice().reverse();
+  const sesiones = (state.progreso?.sesiones || []).slice().sort((a,b)=>String(b.finalizadoAt||b.fechaFin||'').localeCompare(String(a.finalizadoAt||a.fechaFin||'')));
   if (!sesiones.length) {
     cont.innerHTML = '<div class="empty">No hay sesiones registradas todavía.</div>';
     return;
   }
   cont.innerHTML = sesiones.slice(0, 12).map((s) => {
-    const r = s.resumen || {};
-    const total = Number(r.totalPreguntas || 0);
+    const r = s.resumen || s;
+    const total = Number(r.totalPreguntas ?? s.cantidad ?? 0);
     const aciertos = Number(r.aciertos || 0);
     const errores = Number(r.errores || 0);
-    const blancas = Number(r.blancas ?? r.enBlanco ?? Math.max(0, total - aciertos - errores));
+    const blancas = Number(r.blancas ?? r.blancos ?? r.enBlanco ?? Math.max(0, total - aciertos - errores));
     const pct = total > 0 ? Math.round((aciertos / total) * 100) : 0;
     return `
       <div class="history-item">
         <div>
           <p class="history-title">${escapeHtml(formatModo(s.modo))} · ${escapeHtml(s.estado || '')}</p>
-          <div class="history-meta">${escapeHtml(formatFecha(s.fechaInicio || s.fechaFin))} · ${total} preguntas · ${errores} errores · ${blancas} en blanco</div>
+          <div class="history-meta">${escapeHtml(formatFecha(s.fechaInicio || s.fechaFin || s.finalizadoAt))} · ${total} preguntas · ${errores} errores · ${blancas} en blanco</div>
         </div>
         <div class="history-score">${pct}%</div>
       </div>`;
@@ -273,7 +279,7 @@ function render() {
   const msg = $('estado-msg');
   if (!state.progreso) {
     msg.textContent = 'No se pudo cargar el progreso.';
-  } else if ((state.progreso.intentos || 0) === 0) {
+  } else if (!(state.progreso.intentos || state.progreso.sesiones?.length || model.pendientes.length)) {
     msg.textContent = 'Todavía no hay intentos registrados en esta cuenta. Haz un test en Ficha 1, 2 o 3 y tus errores aparecerán aquí automáticamente.';
   } else {
     msg.textContent = `Mostrando datos reales de tu cuenta. Errores pendientes: ${model.pendientes.length}. Errores superados: ${model.superados.length}.`;
@@ -284,20 +290,23 @@ async function cargar() {
   $('estado-msg').textContent = 'Cargando tus errores…';
   try {
     // Contrato común: /api/aula/progreso (incluye pendientesRepaso, por_tema, sesiones, por_pregunta)
-    const [pRes, eRes] = await Promise.all([
+    const [pRes, eRes, acceso] = await Promise.all([
       api('/api/aula/progreso'),
-      api('/api/aula/errores').catch(() => null)
+      api('/api/aula/errores').catch(() => null),
+      api('/api/sesion')
     ]);
+    if(!acceso.autenticado||!acceso.autorizado)throw Error('Inicia sesión con tu cuenta autorizada.');
+    state.usuario=acceso.usuario;
     state.progreso = pRes.progreso || pRes;
     // /api/aula/errores es la fuente canónica cuando existe; si no, usamos pendientesRepaso del progreso.
-    if (eRes?.errores?.pendientes && Array.isArray(eRes.errores.pendientes)) {
+    if (Array.isArray(eRes?.errores)) {state.progreso.pendientesRepaso=eRes.errores;} else if (eRes?.errores?.pendientes && Array.isArray(eRes.errores.pendientes)) {
       state.progreso.pendientesRepaso = eRes.errores.pendientes;
     }
     render();
   } catch (err) {
     console.error(err);
-    $('estado-msg').textContent = `No se pudieron cargar los datos (${err.message}). Si estás en local, abre el servidor de preview de Aula 2.`;
     render();
+    $('estado-msg').textContent = `No se pudieron cargar los datos (${err.message}).`;
   }
 }
 
@@ -318,10 +327,10 @@ function renderRunner() {
   const q = s.preguntas[i];
   const total = s.preguntas.length;
   const respondida = runner.feedbackById[q.idPregunta];
-  const opciones = (q.opciones || []).map((o) => {
-    const letra = o.letra || o.id || '';
-    const texto = o.texto || o.enunciado || '';
-    const checked = runner.seleccion === letra ? 'checked' : '';
+  const opciones = (q.opciones || []).map((o, index) => {
+    const letra = typeof o==='string' ? ['A','B','C','D'][index] : o.letra || o.id || ['A','B','C','D'][index];
+    const texto = typeof o==='string' ? o : o.texto || o.enunciado || '';
+    const checked = (respondida?.elegida ?? runner.seleccion) === letra ? 'checked' : '';
     const disabled = respondida ? 'disabled' : '';
     let cls = 'opt';
     if (respondida) {
@@ -365,10 +374,11 @@ function renderRunner() {
 }
 
 async function comprobarRunner() {
-  if (!runner) return;
+  if (!runner || runner.busy) return;
   const q = runner.sesion.preguntas[runner.index];
   const letra = runner.seleccion;
   if (!letra) { $('runner-msg').textContent = 'Selecciona una opción antes de comprobar.'; return; }
+  const actual=runner;actual.busy=true;document.querySelectorAll('#runner-host button,#runner-host input').forEach(el=>el.disabled=true);
   $('runner-msg').textContent = 'Comprobando…';
   try {
     const data = await apiFetch(`/api/aula/test/${encodeURIComponent(runner.sesion.id)}/responder`, {
@@ -377,34 +387,35 @@ async function comprobarRunner() {
     const raw = data.resultado || data;
     const r = (raw && raw.resultado && raw.esCorrecta === undefined && raw.letraCorrecta === undefined) ? raw.resultado : raw;
     const detalle = (r.detalles || []).find((d) => d.idPregunta === q.idPregunta) || r;
+    if(typeof r.esCorrecta!=='boolean'||!['A','B','C','D'].includes(r.letraCorrecta||r.correcta))throw Error('El servidor no ha confirmado la corrección.');
     runner.feedbackById[q.idPregunta] = {
       elegida: letra,
       esCorrecta: Boolean(r.esCorrecta ?? detalle.esCorrecta ?? (r.resultado === 'ACIERTO')),
       letraCorrecta: r.letraCorrecta || detalle.letraCorrecta || r.correcta || '',
-      explicacion: r.explicacion || detalle.explicacion || ''
+      explicacion: ['VALIDADA','APROBADA'].includes(r.explicacionEstado) ? r.explicacion || '' : ''
     };
     renderRunner();
   } catch (err) {
-    $('runner-msg').textContent = `No se pudo comprobar: ${err.message}`;
-  }
+    renderRunner();$('runner-msg').textContent = `No se pudo comprobar: ${err.message}`;
+  } finally {actual.busy=false;}
 }
 
 async function siguienteRunner() {
-  if (!runner) return;
+  if (!runner || runner.busy) return;
   const s = runner.sesion;
   if (runner.index < s.preguntas.length - 1) {
     runner.index++; runner.seleccion = null; renderRunner(); return;
   }
   // finalizar
+  const actual=runner;actual.busy=true;document.querySelectorAll('#runner-host button,#runner-host input').forEach(el=>el.disabled=true);$('runner-msg').textContent='Guardando repaso…';
   try {
     const data = await apiFetch(`/api/aula/test/${encodeURIComponent(s.id)}/finalizar`, { method: 'POST', body: {} });
     const r = data.resultado || data.resumen || {};
-    $('runner-msg').textContent = `Repaso finalizado. Aciertos: ${r.aciertos ?? '—'} · Errores: ${r.errores ?? '—'} · Nota: ${r.notaSobre10 ?? '—'}`;
-    runner = null;
-    setTimeout(() => { cargar(); }, 400);
+    const mensaje=`Repaso finalizado. Aciertos: ${r.aciertos ?? '—'} · Errores: ${r.errores ?? '—'} · Nota: ${r.notaSobre10 ?? '—'}`;
+    runner=null;renderRunner();await cargar();$('estado-msg').textContent=mensaje;
   } catch (err) {
-    $('runner-msg').textContent = `No se pudo finalizar: ${err.message}`;
-  }
+    renderRunner();$('runner-msg').textContent = `No se pudo finalizar: ${err.message}`;
+  } finally {actual.busy=false;}
 }
 
 async function apiFetch(url, { method = 'GET', body } = {}) {
@@ -420,16 +431,19 @@ async function apiFetch(url, { method = 'GET', body } = {}) {
 }
 
 async function iniciarRepaso() {
+  if(state.iniciandoRepaso)return;
+  if(runner){document.getElementById('runner-host')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
   const model = buildModel();
   const items = filteredItems(model).filter((e) => e.estado === 'pendiente');
   if (!items.length) {
     $('estado-msg').textContent = 'No hay errores pendientes con esos filtros para repasar.';
     return;
   }
-  const ids = items.map((e) => e.idPregunta);
+  const ids = [...new Set(items.map((e) => e.idPregunta).filter(Boolean))].slice(0,60);
   $('estado-msg').textContent = `Preparando repaso de ${ids.length} pregunta(s)…`;
+  state.iniciandoRepaso=true;$('btn-repasar').disabled=true;
   try {
-    const data = await apiFetch('/api/aula/test', { method: 'POST', body: { modo: 'repaso_errores', ids } });
+    const data = await apiFetch('/api/aula/test', { method: 'POST', body: { modo: 'repaso_errores', modoCorreccion:'GUIADO', cantidad:ids.length, ids } });
     const sesion = data.sesion;
     if (!sesion || !Array.isArray(sesion.preguntas) || !sesion.preguntas.length) {
       $('estado-msg').textContent = 'No se pudo crear la sesión de repaso (sin preguntas).';
@@ -441,7 +455,7 @@ async function iniciarRepaso() {
     $('estado-msg').textContent = `Repaso iniciado: ${sesion.preguntas.length} pregunta(s) pendiente(s).`;
   } catch (err) {
     $('estado-msg').textContent = `No se pudo iniciar el repaso: ${err.message}`;
-  }
+  } finally {state.iniciandoRepaso=false;$('btn-repasar').disabled=false;}
 }
 
 function wire() {
@@ -455,3 +469,4 @@ function wire() {
 
 wire();
 cargar();
+

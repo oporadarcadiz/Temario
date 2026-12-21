@@ -181,11 +181,65 @@ async function abandonarSesion(ctx, u, s) {
   return ok({ estado: 'ABANDONADA', abandonada: true });
 }
 
+// Fichas 2, 3 y 4: agrupar las operaciones REST del cierre dentro del presupuesto de
+// subpeticiones de Pages. Mantiene las claves únicas, permisos y formatos existentes.
+async function finalizarPorLotes(ctx, u, s, borrador) {
+  const filas = (s.preguntas_uid || []).flatMap(uid => {
+    const q = POR_ID.get(uid);
+    if (!q) return [];
+    const v = borrador[uid];
+    const letra = Number.isInteger(v) ? ['A', 'B', 'C', 'D'][v] : (typeof v === 'string' ? v.toUpperCase() : null);
+    const respuesta = ['A','B','C','D'].includes(letra) && opcionesDe(q).length > indexLetra(letra) ? letra : null;
+    return [{
+      sesion_id: s.id, user_id: u.userId, pregunta_uid: uid, tema_id: q.tema_id,
+      procedencia: q.origen_norm === 'EXAMEN_OFICIAL' ? 'EXAMEN_OFICIAL' : 'CREACION_PROPIA',
+      modo: s.modo, respuesta,
+      resultado: !respuesta ? 'BLANCO' : respuesta === q.correcta ? 'ACIERTO' : 'ERROR',
+      finalizacion_id: null
+    }];
+  });
+  if (filas.length !== (s.preguntas_uid || []).length || !filas.length)
+    throw err(503, 'BANCO_NO_DISPONIBLE', 'No se han recuperado todas las preguntas del test.');
+  await sb(ctx, 'POST', 'aula2_test_intento', {
+    query: '?on_conflict=sesion_id,pregunta_uid', body: filas,
+    prefer: 'resolution=ignore-duplicates,return=minimal'
+  });
+  const intentos = await getIntentos(ctx, u, s.id);
+  if (intentos.length !== filas.length)
+    throw err(502, 'CIERRE_INCOMPLETO', 'No se han guardado todos los intentos del test.');
+  const ids = '(' + intentos.map(it => '"' + it.pregunta_uid.replace(/[^A-Za-z0-9._-]/g, '') + '"').join(',') + ')';
+  const prev = await sb(ctx, 'GET', 'aula2_progreso_pregunta', {
+    query: `?select=pregunta_uid,aciertos_seguidos&user_id=eq.${safeUser(u)}&pregunta_uid=in.${encodeURIComponent(ids)}`
+  });
+  const porId = new Map((prev || []).map(p => [p.pregunta_uid, p]));
+  const ahora = new Date().toISOString();
+  await sb(ctx, 'POST', 'aula2_progreso_pregunta', {
+    query: '?on_conflict=user_id,pregunta_uid',
+    body: intentos.map(it => ({
+      user_id: u.userId, pregunta_uid: it.pregunta_uid, ultimo_resultado: it.resultado,
+      aciertos_seguidos: it.resultado === 'ACIERTO' ? Number(porId.get(it.pregunta_uid)?.aciertos_seguidos || 0) + 1 : 0,
+      proximo_repaso_at: null, updated_at: ahora
+    })),
+    prefer: 'resolution=merge-duplicates,return=minimal'
+  });
+  const cerradas = await sb(ctx, 'PATCH', 'aula2_test_sesion', {
+    query: `?id=eq.${encodeURIComponent(s.id)}&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO`,
+    body: { estado: 'FINALIZADA', finalizada_en: ahora, resumen: resumenDe(intentos), borrador: {} },
+    prefer: 'return=representation'
+  });
+  if (!cerradas?.length) {
+    const actual = await getSesion(ctx, u, s.id);
+    if (actual?.estado !== 'FINALIZADA') throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
+  }
+  return intentos;
+}
+
 async function finalizar(ctx, u, s, { respuestas = null } = {}) {
   if (!['EN_CURSO','FINALIZADA'].includes(s.estado)) throw err(409, 'SESION_NO_ACTIVA', 'Sesión no disponible.');
   if (s.estado === 'FINALIZADA') return getIntentos(ctx, u, s.id);
   const borrador = { ...(s.borrador || {}) };
-  if (respuestas && typeof respuestas === 'object') for (const [k, v] of Object.entries(respuestas)) if (v !== null && v !== undefined && v !== '') borrador[k] = v;
+  if (s.modo !== 'simulacro' && respuestas && typeof respuestas === 'object') for (const [k, v] of Object.entries(respuestas)) if (v !== null && v !== undefined && v !== '') borrador[k] = v;
+  if (['test_aleatorio','simulacro','repaso_errores'].includes(s.modo)) return finalizarPorLotes(ctx, u, s, borrador);
   const uids = s.preguntas_uid || [];
   for (const uid of uids) {
     const v = borrador[uid];
@@ -224,7 +278,7 @@ function sesionAula(s, { final = false } = {}) {
   const uids = s.preguntas_uid || [];
   const preguntas = uids.map((id) => POR_ID.get(id)).filter(Boolean).map((q) => vista(q, final));
   const base = {
-    id: s.id, estado: final ? 'FINALIZADA' : 'ABIERTA',
+    id: s.id, estado: final ? 'FINALIZADA' : ['test_aleatorio','simulacro','repaso_errores'].includes(s.modo) && s.estado !== 'EN_CURSO' ? s.estado : 'ABIERTA',
     modo: s.modo === 'test_aleatorio' ? 'test' : s.modo,
     modoCorreccion: s.modo_correccion,
     cantidad: uids.length, total: uids.length,
@@ -593,3 +647,4 @@ export async function onRequest(context) {
     return bad(e.status || 500, e.code || 'ERROR_INTERNO', e.publicMessage || 'No se ha podido completar la operación.');
   }
 }
+

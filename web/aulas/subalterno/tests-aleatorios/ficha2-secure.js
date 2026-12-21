@@ -77,24 +77,34 @@ function renderQuestion(){const s=estado.active;if(!s)return;const q=s.preguntas
 async function startTest(){if(estado.starting)return;estado.starting=true;update();try{
  const old=localDraft();if(old&&!confirm('Hay un test sin terminar en este navegador. ¿Sustituirlo?'))return;
  const modo=getMode(),qty=getQty(),evitar=$('avoid').checked;
- const result=await request('/aula/test',{method:'POST',body:{modo:'test',temaId:0,cantidad:qty,seleccion:modo,evitarRepetidas:evitar}});
+ const result=await request('/aula/test',{method:'POST',body:{modo:'test',temaId:0,cantidad:qty,seleccion:modo,evitarRepetidas:evitar,modoCorreccion:'EXAMEN'}});
  if(!validateSession(result.sesion)||result.sesion.modo!=='test')throw Error('El servidor no ha proporcionado un test válido.');
- estado.active=result.sesion;estado.selected=new Map();estado.pos=0;estado.mode=modo;estado.avoid=evitar;saveDraft();show('quiz');renderQuestion();
+ estado.active=result.sesion;estado.selected=new Map();estado.pos=0;estado.mode=modo;estado.avoid=evitar;saveDraft();show('quiz');estadoCierre('');renderQuestion();
  if(result.aviso)msg(result.aviso);
  }catch(e){msg(`No se puede comenzar: ${e.message}`,true);}
  finally{estado.starting=false;update();}}
-async function resume(){const d=localDraft();if(!d)return;try{const r=await request(`/aula/test/${encodeURIComponent(d.id)}`);if(!validateSession(r.sesion)||r.sesion.estado==='FINALIZADA')throw Error('La sesión ya no admite reanudación.');estado.active=r.sesion;estado.selected=new Map(d.answers.filter(([id,v])=>r.sesion.preguntas.some(q=>q.id===id&&xs(v)!==null&&v<q.opciones.length)));estado.pos=Math.min(Math.max(0,d.position),r.sesion.preguntas.length-1);show('quiz');renderQuestion();}catch(e){msg(`No se ha podido reanudar: ${e.message}`,true);forgetDraft();}}
-async function finish(){if(!estado.active||estado.saving)return;const q=estado.active.preguntas;const blanks=q.length-estado.selected.size;if(blanks&&!confirm(`Quedan ${blanks} preguntas en blanco. ¿Finalizar igualmente?`))return;estado.saving=true;try{
+async function resume(){const d=localDraft();if(!d)return;try{const r=await request(`/aula/test/${encodeURIComponent(d.id)}`);if(!validateSession(r.sesion)||r.sesion.estado==='FINALIZADA')throw Error('La sesión ya no admite reanudación.');estado.active=r.sesion;estado.selected=new Map(d.answers.filter(([id,v])=>r.sesion.preguntas.some(q=>q.id===id&&xs(v)!==null&&v<q.opciones.length)));estado.pos=Math.min(Math.max(0,d.position),r.sesion.preguntas.length-1);show('quiz');estadoCierre('');renderQuestion();}catch(e){msg(`No se ha podido reanudar: ${e.message}`,true);forgetDraft();}}
+function estadoCierre(message, error=false){
+ let el=$('finishStatus');
+ if(!el){el=make('p','', 'status');el.id='finishStatus';el.setAttribute('role','status');el.setAttribute('aria-live','polite');$('finish').parentElement.after(el);}
+ el.textContent=message;el.className=error?'status error':'status good';el.hidden=!message;
+}
+function bloquearCierre(bloquear){
+ for(const id of ['finish','prev','next','cancel','clear']) $(id).disabled=bloquear;
+ for(const b of $('options').querySelectorAll('button')) b.disabled=bloquear;
+ $('finish').textContent=bloquear?'Finalizando…':'Finalizar test';
+}
+async function finish(){if(!estado.active||estado.saving)return;const q=estado.active.preguntas;const blanks=q.length-estado.selected.size;if(blanks&&!confirm(`Quedan ${blanks} preguntas en blanco. ¿Finalizar igualmente?`))return;estado.saving=true;bloquearCierre(true);estadoCierre('Guardando y corrigiendo el test…');try{
  // Las blancas se OMITEN: el servidor debe conservar null, nunca convertirlo en A.
  const respuestas=Object.fromEntries([...estado.selected]);
  const r=await request(`/aula/test/${encodeURIComponent(estado.active.id)}/finalizar`,{method:'POST',body:{respuestas}});
  if(!validateSession(r.resultado)||r.resultado.estado!=='FINALIZADA')throw Error('El servidor no ha confirmado la corrección.');
- estado.ultimaRespuesta=r.resultado;forgetDraft();let synced=false;
- try{const x=await request('/aula/progreso',{method:'POST',body:{sessionId:estado.active.id,mode:'tests-aleatorios'}});synced=x.sincronizado===true;}
- catch(e){estado.errores.push(`Sincronización común pendiente: ${e.message}`);}
- await fetchProgress();renderResult(r.resultado,`Corrección confirmada en el servidor.${synced?' Progreso compartido sincronizado.':' El contrato MADRE no ha confirmado la sincronización.'}`);
- }catch(e){msg(`No se ha podido finalizar: ${e.message}. Conservamos el borrador para volver a intentar.`,true);}
- finally{estado.saving=false;}}
+ estado.ultimaRespuesta=r.resultado;forgetDraft();estadoCierre('');
+ renderResult(r.resultado,r.sincronizado===true?'Corrección y progreso guardados en el servidor.':'Corrección confirmada en el servidor.');
+ // La carga del historial no debe bloquear ni ocultar la corrección ya confirmada.
+ try{await fetchProgress();}catch(e){estado.errores.push(`Historial pendiente: ${e.message}`);}
+ }catch(e){const mensaje=`No se ha podido finalizar: ${e.message}. Conservamos el borrador para volver a intentar.`;msg(mensaje,true);estadoCierre(mensaje,true);}
+ finally{estado.saving=false;bloquearCierre(false);if(!$('quiz').hidden)renderQuestion();}}
 function addLine(parent,textValue,cls){parent.append(make('p',textValue,cls));}
 function renderResult(r,message,fromHistory=false){$('review').replaceChildren();text('rightCount',r.aciertos);text('wrongCount',r.fallos);text('blankCount',r.blancos);text('resultSubtitle',`${r.aciertos} de ${r.preguntas.length} correctas (${Math.round(100*r.aciertos/r.preguntas.length)} % del total).`);text('savedStatus',message);$('historyResultLabel').hidden=!fromHistory;$('backHistory').hidden=!fromHistory;
  if(fromHistory)text('historyResultLabel','Resultado ya guardado; la consulta no crea otro intento.');
@@ -111,4 +121,5 @@ function filterReview(value){let shown=0;for(const e of $('review').children){e.
 function wire(){for(const x of document.querySelectorAll('input[name=mode],input[name=count]'))x.addEventListener('change',update);$('start').addEventListener('click',startTest);$('resumeTest').addEventListener('click',resume);$('discardDraft').addEventListener('click',()=>{if(confirm('¿Descartar el borrador de este navegador?'))forgetDraft()});$('prev').addEventListener('click',()=>{if(estado.pos>0){estado.pos--;saveDraft();renderQuestion();}});$('next').addEventListener('click',()=>{if(estado.pos>=estado.active.preguntas.length-1)finish();else{estado.pos++;saveDraft();renderQuestion();}});$('clear').addEventListener('click',()=>{estado.selected.delete(estado.active.preguntas[estado.pos].id);saveDraft();renderQuestion();});$('finish').addEventListener('click',finish);$('cancel').addEventListener('click',()=>{saveDraft();estado.active=null;show('setup');renderResume();});$('restart').addEventListener('click',()=>{estado.active=null;estado.selected.clear();show('setup');update();renderResume();});$('backHistory').addEventListener('click',()=>{show('setup');$('historyBox').open=true;});$('historyPrev').addEventListener('click',()=>{histPage--;renderHistory()});$('historyNext').addEventListener('click',()=>{histPage++;renderHistory()});for(const b of document.querySelectorAll('[data-filter]'))b.addEventListener('click',()=>filterReview(b.dataset.filter));$('exportHistory').disabled=true;}
 async function init(){wire();update();msg('Comprobando acceso con la sesión OTP existente…');try{const s=await request('/sesion');if(!s.autenticado||!s.usuario?.id)throw Error('Accede desde el Aula 2 con tu sesión OTP autorizada. No se crea otro inicio de sesión.');estado.userId=s.usuario.id;estado.draftKey=draftKey();const a=await request('/aula');estado.bancoTotal=Number(a.banco?.total)||0;estado.codigoBanco=a.banco?.checksum||'';msg(`${formato(estado.bancoTotal)} preguntas disponibles en el servidor privado · sesión autorizada.`);$('notice').replaceChildren();$('notice').append(make('strong','Banco privado conectado · '),document.createTextNode('Las preguntas llegan del servidor al comenzar; las respuestas correctas solo tras finalizar.'));await fetchProgress();renderResume();update();}catch(e){msg(e.message,true);text('storageStatus','La ficha no entrega preguntas ni claves sin acceso autenticado al servidor original.');update();}}
 init();
+
 
