@@ -27,6 +27,21 @@ async function sb(ctx, method, table, { query = '', body, prefer } = {}) {
   }
   return data;
 }
+async function sbRpc(ctx, fn, body) {
+  const url = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+  const key = env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El servicio no está configurado todavía. Contacta con OpoRadarCádiz.');
+  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const text = await res.text();
+  let data = null;
+  if (text) { try { data = JSON.parse(text); } catch { data = text; } }
+  if (!res.ok) {
+    const e = err(res.status === 404 ? 404 : 502, 'BACKEND_NO_DISPONIBLE', 'No se ha podido completar la operación. Inténtalo de nuevo.');
+    e.rpcStatus = res.status; e.rpcData = data;
+    throw e;
+  }
+  return data;
+}
 
 async function authUser(ctx, req) {
   const token = BEARER(req);
@@ -47,6 +62,25 @@ async function requireActiva(ctx, req) {
     throw err(403, 'NO_AUTORIZADO', 'Tu cuenta no tiene acceso activo a Aula 2.');
   }
   return user;
+}
+async function requireAdmin(ctx, req) {
+  const user = await authUser(ctx, req);
+  const rows = await sb(ctx, 'GET', 'aula2_administrador', { query: `?select=user_id&user_id=eq.${encodeURIComponent(user.userId)}&limit=1` });
+  if (!Array.isArray(rows) || rows.length !== 1) {
+    throw err(403, 'ADMIN_REQUERIDO', 'No tienes permisos para realizar esta operación.');
+  }
+  return user;
+}
+function normalizarPedido(v) {
+  return String(v || '').trim().toUpperCase().replace(/[\s-]+/g, '');
+}
+function pedidoValido(v) {
+  const n = normalizarPedido(v);
+  // Amazon ES suele ser 3-7-7 dígitos; admitimos formato amplio pero realista.
+  return /^\d{3}-\d{7}-\d{7}$/.test(String(v || '').trim()) || /^\d{10,20}$/.test(n) || /^[A-Z0-9]{8,30}$/.test(n);
+}
+function safeText(v, max = 200) {
+  return String(v || '').trim().slice(0, max);
 }
 const safeUser = (u) => encodeURIComponent(u.userId);
 
@@ -434,6 +468,210 @@ async function handle(ctx) {
       try { await fetch(`${urlBase}/auth/v1/logout`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}` } }); } catch (_) {}
     }
     return ok({ cerrado: true });
+  }
+
+  // Solicitud de acceso Aula 2 (compradores Libro Test). Requiere sesión, NO requiere autorización previa.
+  if (p === '/aula/solicitud' && method === 'GET') {
+    const u = await authUser(ctx, req);
+    let rows;
+    try {
+      rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,email,pedido_amazon,estado,creado_en,actualizado_en,revisado_en,nota_admin,justificante_nombre,justificante_ruta&user_id=eq.${safeUser(u)}&order=creado_en.desc&limit=1` });
+    } catch (_) {
+      rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,email,pedido_amazon,estado,creado_en,actualizado_en,revisado_en&user_id=eq.${safeUser(u)}&order=creado_en.desc&limit=1` });
+    }
+    const solicitud = Array.isArray(rows) && rows[0] ? rows[0] : null;
+    return ok({ solicitud });
+  }
+  if (p === '/aula/solicitud' && method === 'POST') {
+    const u = await authUser(ctx, req);
+    const body = await req.json().catch(() => ({}));
+    const email = safeText(body.email || u.email, 254).toLowerCase();
+    const pedido = safeText(body.pedido_amazon, 40);
+    const pedido_normalizado = normalizarPedido(pedido);
+    const justificante_nombre = safeText(body.justificante_nombre, 120);
+    const justificante_tipo = safeText(body.justificante_tipo, 80);
+    const justificante_datos = typeof body.justificante_datos === 'string' ? body.justificante_datos : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw err(400, 'EMAIL_NO_VALIDO', 'Introduce un correo electrónico válido.');
+    if (!pedidoValido(pedido)) throw err(400, 'PEDIDO_NO_VALIDO', 'Introduce un número de pedido de Amazon válido (ejemplo: 123-1234567-1234567).');
+    // Anti-duplicado por usuario y por pedido normalizado
+    const propias = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,estado,pedido_normalizado&user_id=eq.${safeUser(u)}&order=creado_en.desc&limit=1` });
+    if (Array.isArray(propias) && propias[0] && ['PENDIENTE','AUTORIZADA'].includes(String(propias[0].estado))) {
+      return ok({ solicitud: propias[0], yaExistia: true });
+    }
+    const pedidoExistente = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,user_id,estado&pedido_normalizado=eq.${encodeURIComponent(pedido_normalizado)}&limit=1` });
+    if (Array.isArray(pedidoExistente) && pedidoExistente[0] && pedidoExistente[0].user_id !== u.userId) {
+      throw err(409, 'PEDIDO_YA_REGISTRADO', 'Este número de pedido ya tiene una solicitud registrada. Si crees que es un error, contacta con OpoRadarCádiz.');
+    }
+    let justificante_ruta = null;
+    if (justificante_datos && justificante_nombre) {
+      // Se acepta data URL de imagen/PDF pequeño; el servidor lo almacena en bucket privado (migración preparada).
+      const m = String(justificante_datos).match(/^data:([\w.+/-]+);base64,([A-Za-z0-9+/=\s]+)$/);
+      if (!m) throw err(400, 'JUSTIFICANTE_NO_VALIDO', 'El justificante no tiene un formato válido.');
+      const mime = m[1].toLowerCase();
+      const permitido = ['image/jpeg','image/png','image/webp','application/pdf'];
+      if (!permitido.includes(mime)) throw err(400, 'JUSTIFICANTE_NO_VALIDO', 'El justificante debe ser JPG, PNG, WEBP o PDF.');
+      const b64 = m[2].replace(/\s+/g, '');
+      let bin;
+      try { bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); } catch (_) { throw err(400, 'JUSTIFICANTE_NO_VALIDO', 'El justificante no tiene un formato válido.'); }
+      if (bin.length < 64) throw err(400, 'JUSTIFICANTE_NO_VALIDO', 'El justificante no es válido.');
+      if (bin.length > 3 * 1024 * 1024) throw err(400, 'JUSTIFICANTE_DEMASIADO_GRANDE', 'El justificante supera el tamaño máximo permitido (3 MB).');
+      const esPdf = bin[0]===0x25 && bin[1]===0x50 && bin[2]===0x44 && bin[3]===0x46; // %PDF
+      const esPng = bin[0]===0x89 && bin[1]===0x50 && bin[2]===0x4e && bin[3]===0x47;
+      const esJpg = bin[0]===0xff && bin[1]===0xd8 && bin[2]===0xff;
+      const esWebp = bin[0]===0x52 && bin[1]===0x49 && bin[2]===0x46 && bin[3]===0x46 && bin[8]===0x57 && bin[9]===0x45 && bin[10]===0x42 && bin[11]===0x50;
+      const firmaOk = (mime==='application/pdf'&&esPdf) || (mime==='image/png'&&esPng) || (mime==='image/jpeg'&&esJpg) || (mime==='image/webp'&&esWebp);
+      if (!firmaOk) throw err(400, 'JUSTIFICANTE_NO_VALIDO', 'El archivo no coincide con el tipo permitido.');
+      const ext = mime === 'application/pdf' ? 'pdf' : (mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1]);
+      const id = crypto.randomUUID();
+      justificante_ruta = `${u.userId}/${id}.${ext}`;
+      const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+      const key = env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+      const up = await fetch(`${urlBase}/storage/v1/object/aula2-justificantes/${justificante_ruta}`, {
+        method: 'POST',
+        headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': mime, 'x-upsert': 'false' },
+        body: bin
+      });
+      if (!up.ok) {
+        console.error('[aula2] justificante upload', up.status);
+        throw err(503, 'JUSTIFICANTE_NO_GUARDADO', 'No se ha podido guardar el justificante. Inténtalo de nuevo.');
+      }
+    }
+    const basePayload = {
+      user_id: u.userId,
+      email,
+      pedido_amazon: pedido,
+      pedido_normalizado,
+      estado: 'PENDIENTE',
+      actualizado_en: new Date().toISOString()
+    };
+    const payload = { ...basePayload, justificante_nombre: justificante_nombre || null, justificante_ruta, justificante_tipo: justificante_tipo || null };
+    let rows;
+    try {
+      rows = await sb(ctx, 'POST', 'aula2_solicitud_acceso', { body: payload, prefer: 'return=representation' });
+    } catch (e) {
+      // Compatibilidad si la migración de justificante aún no se ha aplicado.
+      rows = await sb(ctx, 'POST', 'aula2_solicitud_acceso', { body: basePayload, prefer: 'return=representation' });
+    }
+    return ok({ solicitud: Array.isArray(rows) ? rows[0] : rows, creada: true });
+  }
+
+  // Panel de administración (solo administradoras registradas).
+  if (p === '/admin/resumen' && method === 'GET') {
+    const admin = await requireAdmin(ctx, req);
+    const rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: '?select=id,estado' });
+    const pendientes = (rows || []).filter(r => String(r.estado) === 'PENDIENTE').length;
+    return ok({ admin: { id: admin.userId }, pendientes, total: (rows || []).length });
+  }
+  if (p === '/admin/solicitudes' && method === 'GET') {
+    await requireAdmin(ctx, req);
+    const estado = safeText(url.searchParams.get('estado') || '', 20).toUpperCase();
+    const q = safeText(url.searchParams.get('q') || '', 120).toLowerCase();
+    let rows;
+    try {
+      rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: '?select=id,user_id,email,pedido_amazon,pedido_normalizado,estado,creado_en,actualizado_en,revisado_en,revisado_por,nota_admin,justificante_nombre,justificante_ruta&order=creado_en.desc&limit=500' });
+    } catch (_) {
+      rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: '?select=id,user_id,email,pedido_amazon,pedido_normalizado,estado,creado_en,actualizado_en,revisado_en,revisado_por&order=creado_en.desc&limit=500' });
+    }
+    let list = Array.isArray(rows) ? rows : [];
+    if (estado) list = list.filter(r => String(r.estado).toUpperCase() === estado);
+    if (q) list = list.filter(r => [r.email,r.pedido_amazon,r.pedido_normalizado,r.estado].some(v => String(v||'').toLowerCase().includes(q)));
+    return ok({ solicitudes: list });
+  }
+  if (method === 'GET' && p.startsWith('/admin/justificante/')) {
+    await requireAdmin(ctx, req);
+    const id = decodeURIComponent(p.split('/').pop() || '');
+    const rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,justificante_ruta,justificante_nombre,justificante_tipo&id=eq.${encodeURIComponent(id)}&limit=1` });
+    const sol = Array.isArray(rows) ? rows[0] : null;
+    const ruta = String(sol?.justificante_ruta || '');
+    if (!ruta || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|png|jpg|webp)$/i.test(ruta))
+      throw err(404, 'JUSTIFICANTE_NO_ENCONTRADO', 'No hay justificante para esta solicitud.');
+    const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
+    const key = env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+    const down = await fetch(`${urlBase}/storage/v1/object/aula2-justificantes/${ruta}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    if (!down.ok) throw err(404, 'JUSTIFICANTE_NO_ENCONTRADO', 'No se ha podido recuperar el justificante.');
+    const headers = new Headers();
+    headers.set('Content-Type', sol.justificante_tipo || down.headers.get('Content-Type') || 'application/octet-stream');
+    headers.set('Cache-Control', 'no-store');
+    headers.set('Content-Disposition', `inline; filename="${(sol.justificante_nombre||'justificante').replace(/[^a-zA-Z0-9._-]/g,'_')}"`);
+    return new Response(await down.arrayBuffer(), { status: 200, headers });
+  }
+  {
+    const mAdmin = p.match(/^\/admin\/solicitudes\/([^/]+)\/(autorizar|rechazar)$/);
+    if (mAdmin && method === 'POST') {
+      const admin = await requireAdmin(ctx, req);
+      const id = decodeURIComponent(mAdmin[1]);
+      const accion = mAdmin[2];
+      const body = await req.json().catch(() => ({}));
+      const nota = safeText(body.nota, 500) || null;
+      const nuevoEstado = accion === 'autorizar' ? 'AUTORIZADA' : 'RECHAZADA';
+      const rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,user_id,email,estado,pedido_normalizado&id=eq.${encodeURIComponent(id)}&limit=1` });
+      const sol = Array.isArray(rows) ? rows[0] : null;
+      if (!sol) throw err(404, 'SOLICITUD_NO_ENCONTRADA', 'La solicitud no existe.');
+      // Preferir RPC atómica (migración preparada); fallback compensado.
+      try {
+        await sbRpc(ctx, 'aula2_admin_resolver_solicitud', { p_solicitud_id: id, p_admin_id: admin.userId, p_estado: nuevoEstado, p_nota: nota });
+      } catch (e) {
+        if (e.rpcStatus && e.rpcStatus !== 404) throw e;
+        // Fallback: compensado (no atómico perfecto sin RPC). Se intenta dejar estado coherente.
+        const prevSol = sol.estado;
+        const prevAuth = (await sb(ctx, 'GET', 'aula2_autorizacion', { query: `?select=user_id,estado,origen&user_id=eq.${encodeURIComponent(sol.user_id)}&limit=1` }).catch(()=>[]))[0] || null;
+        try {
+          await sb(ctx, 'PATCH', 'aula2_solicitud_acceso', {
+            query: `?id=eq.${encodeURIComponent(id)}`,
+            body: { estado: nuevoEstado, revisado_por: admin.userId, revisado_en: new Date().toISOString(), actualizado_en: new Date().toISOString(), nota_admin: nota },
+            prefer: 'return=minimal'
+          }).catch(async () => {
+            await sb(ctx, 'PATCH', 'aula2_solicitud_acceso', { query: `?id=eq.${encodeURIComponent(id)}`, body: { estado: nuevoEstado, revisado_por: admin.userId, revisado_en: new Date().toISOString(), actualizado_en: new Date().toISOString() }, prefer: 'return=minimal' });
+          });
+          if (accion === 'autorizar') {
+            await sb(ctx, 'POST', 'aula2_autorizacion', {
+              query: '?on_conflict=user_id',
+              body: { user_id: sol.user_id, estado: 'ACTIVA', origen: 'LIBRO_TEST', updated_at: new Date().toISOString() },
+              prefer: 'resolution=merge-duplicates,return=minimal'
+            });
+          }
+        } catch (inner) {
+          // compensación
+          try { await sb(ctx, 'PATCH', 'aula2_solicitud_acceso', { query: `?id=eq.${encodeURIComponent(id)}`, body: { estado: prevSol, actualizado_en: new Date().toISOString() }, prefer: 'return=minimal' }); } catch (_) {}
+          if (accion === 'autorizar') {
+            try {
+              if (prevAuth) await sb(ctx, 'POST', 'aula2_autorizacion', { query:'?on_conflict=user_id', body: { user_id: sol.user_id, estado: prevAuth.estado, origen: prevAuth.origen || 'LIBRO_TEST', updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+              else await sb(ctx, 'PATCH', 'aula2_autorizacion', { query:`?user_id=eq.${encodeURIComponent(sol.user_id)}`, body:{ estado:'PENDIENTE', updated_at:new Date().toISOString() }, prefer:'return=minimal' });
+            } catch (_) {}
+          }
+          throw inner;
+        }
+      }
+      return ok({ solicitud: { ...sol, estado: nuevoEstado }, accion: nuevoEstado });
+    }
+  }
+  {
+    const mRev = p.match(/^\/admin\/autorizaciones\/([^/]+)\/revocar$/);
+    if (mRev && method === 'POST') {
+      const admin = await requireAdmin(ctx, req);
+      const userId = decodeURIComponent(mRev[1]);
+      try {
+        await sbRpc(ctx, 'aula2_admin_revocar_acceso', { p_user_id: userId, p_admin_id: admin.userId });
+      } catch (e) {
+        if (e.rpcStatus && e.rpcStatus !== 404) throw e;
+        const prevAuth = (await sb(ctx, 'GET', 'aula2_autorizacion', { query: `?select=user_id,estado,origen&user_id=eq.${encodeURIComponent(userId)}&limit=1` }).catch(()=>[]))[0] || null;
+        try {
+          await sb(ctx, 'PATCH', 'aula2_autorizacion', { query: `?user_id=eq.${encodeURIComponent(userId)}`, body: { estado: 'REVOCADA', updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
+          await sb(ctx, 'PATCH', 'aula2_solicitud_acceso', { query: `?user_id=eq.${encodeURIComponent(userId)}&estado=eq.AUTORIZADA`, body: { estado: 'REVOCADA', actualizado_en: new Date().toISOString(), revisado_por: admin.userId, revisado_en: new Date().toISOString() }, prefer: 'return=minimal' }).catch(() => {});
+        } catch (inner) {
+          if (prevAuth) { try { await sb(ctx, 'POST', 'aula2_autorizacion', { query:'?on_conflict=user_id', body:{ user_id:userId, estado:prevAuth.estado, origen:prevAuth.origen||'LIBRO_TEST', updated_at:new Date().toISOString() }, prefer:'resolution=merge-duplicates,return=minimal' }); } catch (_) {} }
+          throw inner;
+        }
+      }
+      return ok({ revocado: true, user_id: userId });
+    }
+  }
+  if (p === '/admin/autorizaciones' && method === 'GET') {
+    await requireAdmin(ctx, req);
+    const rows = await sb(ctx, 'GET', 'aula2_autorizacion', { query: '?select=user_id,estado,origen,created_at,updated_at&order=updated_at.desc&limit=500' });
+    return ok({ autorizaciones: Array.isArray(rows) ? rows : [] });
   }
 
   // Fichas editoriales separadas, privadas: nunca se sirven desde archivos estáticos.

@@ -17,7 +17,12 @@ const USUARIOS = {
   'tok-b': { id: '22222222-2222-4222-8222-222222222222', email: 'otro@ejemplo.es' },
   'tok-no': { id: '33333333-3333-4333-8333-333333333333', email: 'sin@ejemplo.es' }
 };
-const tablas = { aula2_autorizacion: [], aula2_progreso_pregunta: [], aula2_test_sesion: [], aula2_test_intento: [], aula2_banco_preguntas: banco };
+const tablas = {
+  aula2_autorizacion: [], aula2_administrador: [], aula2_progreso_pregunta: [],
+  aula2_test_sesion: [], aula2_test_intento: [], aula2_explicaciones_f1: [],
+  aula2_solicitud_acceso: [], aula2_ficha5_contenido_preview: [], aula2_ficha6_contenido_preview: [],
+  aula2_banco_preguntas: banco
+};
 for (const u of Object.values(USUARIOS)) if (u.email !== 'sin@ejemplo.es') tablas.aula2_autorizacion.push({ user_id: u.id, estado: 'ACTIVA' });
 const uuid = () => 'x-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2);
 
@@ -28,8 +33,8 @@ function filtros(qs) {
     const i = part.indexOf('=');
     const k = decodeURIComponent(part.slice(0, i));
     const v = decodeURIComponent(part.slice(i + 1));
-    if (v.startsWith('eq.')) out[k] = v.slice(3);
-    else if (v.startsWith('in.')) out[k] = v.slice(3).replace(/[()]/g, '').split(',');
+    if (v.startsWith('eq.')) out[k] = v.slice(3).replace(/^"|"$/g, '');
+    else if (v.startsWith('in.')) out[k] = v.slice(3).replace(/^\(|\)$/g, '').split(',').map((x) => x.trim().replace(/^"|"$/g, ''));
   }
   return out;
 }
@@ -43,6 +48,7 @@ function aplicar(rows, f, url) {
   if (limit) out = out.slice(0, limit);
   return out;
 }
+const jsonResp = (data, status = 200) => new Response(data === null ? '' : JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 const fetchReal = globalThis.fetch;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(String(input));
@@ -52,34 +58,44 @@ globalThis.fetch = async (input, init = {}) => {
     const u = USUARIOS[tok];
     return new Response(u ? JSON.stringify(u) : '{}', { status: u ? 200 : 401, headers: { 'content-type': 'application/json' } });
   }
-  if (url.pathname.startsWith('/auth/v1/')) return new Response(JSON.stringify({ access_token: 'tok-a', user: USUARIOS['tok-a'] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  if (url.pathname.startsWith('/auth/v1/')) return jsonResp({ access_token: 'tok-a', user: USUARIOS['tok-a'] });
   const nombre = url.pathname.split('/').pop();
   const tabla = tablas[nombre];
-  if (!tabla) return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
-  if (met === 'GET') return new Response(JSON.stringify(aplicar(tabla, filtros(url.search), url)), { status: 200, headers: { 'content-type': 'application/json' } });
+  if (!tabla) return jsonResp([]);
+  if (met === 'GET') return jsonResp(aplicar(tabla, filtros(url.search), url));
   const body = JSON.parse(init.body || '{}');
+  const filas = Array.isArray(body) ? body : [body];
   if (met === 'POST') {
-    if (nombre === 'aula2_test_sesion') { const row = { id: uuid(), ...body }; tabla.push(row); return new Response(JSON.stringify([row]), { status: 201, headers: { 'content-type': 'application/json' } }); }
+    if (nombre === 'aula2_test_sesion') {
+      const filasCreadas = filas.map((b) => ({ id: uuid(), creada_en: new Date().toISOString(), ...b }));
+      tabla.push(...filasCreadas);
+      return jsonResp(String(init.headers?.Prefer || '').includes('representation') ? filasCreadas : null, 201);
+    }
     if (nombre === 'aula2_test_intento') {
-      const found = tabla.find((r) => r.sesion_id === body.sesion_id && r.pregunta_uid === body.pregunta_uid);
-      if (!found) tabla.push({ id: uuid(), respondida_en: new Date().toISOString(), ...body });
-      return new Response('', { status: 201, headers: { 'content-type': 'application/json' } });
+      for (const b of filas) {
+        const found = tabla.find((r) => r.sesion_id === b.sesion_id && r.pregunta_uid === b.pregunta_uid);
+        if (!found) tabla.push({ id: uuid(), respondida_en: new Date().toISOString(), ...b });
+      }
+      return jsonResp(null, 201);
     }
     if (nombre === 'aula2_progreso_pregunta') {
-      const found = tabla.find((r) => r.user_id === body.user_id && r.pregunta_uid === body.pregunta_uid);
-      if (found) Object.assign(found, body); else tabla.push({ ...body });
-      return new Response('', { status: 201, headers: { 'content-type': 'application/json' } });
+      for (const b of filas) {
+        const found = tabla.find((r) => r.user_id === b.user_id && r.pregunta_uid === b.pregunta_uid);
+        if (found) Object.assign(found, b); else tabla.push({ ...b });
+      }
+      return jsonResp(null, 201);
     }
   }
   if (met === 'PATCH') {
     const f = filtros(url.search);
-    for (const r of aplicar(tabla, f, url)) Object.assign(r, body);
-    return new Response('', { status: 200, headers: { 'content-type': 'application/json' } });
+    const afectadas = aplicar(tabla, f, url);
+    for (const r of afectadas) Object.assign(r, body);
+    return jsonResp(String(init.headers?.Prefer || '').includes('representation') ? afectadas : null);
   }
-  return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+  return jsonResp([]);
 };
 
-const ENV = { SUPABASE_URL: 'https://mock.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service-role-de-prueba', SUPABASE_ANON_KEY: 'anon-de-prueba' };
+const ENV = { SUPABASE_URL: 'https://mock.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'VALOR_SINTETICO_REDACTADO', SUPABASE_ANON_KEY: 'VALOR_SINTETICO_REDACTADO' };
 async function llamar(ruta, { metodo = 'GET', token = 'tok-a', body } = {}) {
   const req = new Request('https://oporadar-cadiz.pages.dev/aulas/subalterno/api' + ruta, {
     method: metodo,
@@ -132,7 +148,8 @@ test('F2 test aleatorio: preguntas sin clave, corrección solo al finalizar', as
   const fin = await llamar('/aula/test/' + s.id + '/finalizar', { metodo: 'POST', body: { respuestas } });
   assert.equal(fin.data.resultado.estado, 'FINALIZADA');
   assert.equal(fin.data.resultado.preguntas.length, 12);
-  assert.ok(fin.data.resultado.preguntas.every((q) => Number.isInteger(q.respuesta)));
+  assert.ok(fin.data.resultado.preguntas.every((q) =>
+    (q.opcion === undefined || Number.isInteger(q.opcion)) && Number.isInteger(q.respuesta) && ['ACIERTO', 'ERROR', 'BLANCO'].includes(q.resultado)));
   const prog = await llamar('/aula/progreso');
   assert.ok(prog.data.progreso.sesiones.some((x) => x.id === s.id));
 });
@@ -165,7 +182,7 @@ test('F1 tests por temas: crear, responder y finalizar con modo GUIADO', async (
   assert.ok(s.preguntas.every((q) => q.idPregunta));
   const q = s.preguntas[0];
   const resp = await llamar('/sesion/' + s.id + '/responder', { metodo: 'POST', body: { idPregunta: q.idPregunta, opcion: 'A' } });
-  assert.ok(['ACIERTO', 'ERROR'].includes(resp.data.resultado));
+  assert.ok(['ACIERTO', 'ERROR'].includes(resp.data.resultado.resultado));
   const fin = await llamar('/sesion/' + s.id + '/finalizar', { metodo: 'POST', body: {} });
   assert.equal(fin.data.resumen.total, 8);
   assert.equal(fin.data.resumen.aciertos + fin.data.resumen.errores + fin.data.resumen.blancos, 8);
@@ -189,11 +206,18 @@ test('aislamiento entre cuentas y sin secretos en el despliegue', async () => {
   assert.equal(ajena.status, 404);
   const ini = await llamar('/auth/otp', { metodo: 'POST', token: '', body: { email: 'x@y.es' } });
   assert.equal(ini.data.enviado, true);
-  const explicaciones = JSON.parse(fs.readFileSync(path.join(PUB, 'te-explicamos/explicaciones.json'), 'utf8'));
-  const total = Array.isArray(explicaciones.explicaciones) ? explicaciones.explicaciones.length : (Array.isArray(explicaciones) ? explicaciones.length : Object.keys(explicaciones).length);
-  assert.equal(total, 175);
-  const normativa = JSON.parse(fs.readFileSync(path.join(PUB, 'normativa/datos/normativa.json'), 'utf8'));
-  assert.equal(normativa.version, '2026.12.17-candidata-V22-motor-original');
+  // F5/F6: catálogos privados, nunca JSON estático en el build; requieren autorización ACTIVA.
+  const f5Anon = await llamar('/aula/te-explicamos', { token: '' });
+  assert.equal(f5Anon.status, 401);
+  const f5No = await llamar('/aula/te-explicamos', { token: 'tok-no' });
+  assert.equal(f5No.status, 403);
+  assert.equal(f5No.data.error.code, 'NO_AUTORIZADO');
+  const f6No = await llamar('/aula/normativa', { token: 'tok-no' });
+  assert.equal(f6No.status, 403);
+  const f5Archivo = path.join(PUB, 'te-explicamos/explicaciones.json');
+  const f6Archivo = path.join(PUB, 'normativa/datos/normativa.json');
+  assert.ok(!fs.existsSync(f5Archivo), 'F5 no debe publicarse como JSON estático');
+  assert.ok(!fs.existsSync(f6Archivo), 'F6 no debe publicarse como JSON estático');
 });
 
 test.after(() => { globalThis.fetch = fetchReal; });

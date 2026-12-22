@@ -8,8 +8,8 @@ import { crearClienteMadre, crearMadreReal } from '../lib/madre-supabase.mjs';
 const U1 = '11111111-1111-4111-8111-111111111111';
 const U2 = '22222222-2222-4222-8222-222222222222';
 const U_SUSP = '33333333-3333-4333-8333-333333333333';
-const SERVICE = 'sb_secret_TEST_ONLY_NOT_REAL';
-const ANON = 'sb_publishable_TEST_ONLY';
+const SERVICE = 'VALOR_SINTETICO_REDACTADO';
+const ANON = 'VALOR_SINTETICO_REDACTADO';
 const TOKENS = new Map([
   ['jwt-u1', U1], ['jwt-u2', U2], ['jwt-susp', U_SUSP]
 ]);
@@ -210,12 +210,17 @@ test('marcadas: CAS por versión y aislamiento entre UUID', async () => {
 });
 
 test('ningún archivo público contiene claves de servidor', () => {
-  const root = path.resolve('deploy-public');
+  const candidatos = [process.env.AULA2_PUBLIC_DIR, 'deploy-public', '../.cloudflare-dist', '../web'].filter(Boolean);
+  const root = candidatos.map((c) => path.resolve(c)).find((c) => fs.existsSync(c) && fs.statSync(c).isDirectory());
+  assert.ok(root, 'No se encontró directorio público para auditar secretos');
   const files = [];
   (function walk(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p); else if (/\.(html|js|css|json)$/i.test(e.name)) files.push(p);
+      // functions/ y _worker.js son código server-only de Cloudflare Pages, no estáticos públicos.
+      if (e.isDirectory() && ['functions', 'node_modules'].includes(e.name)) continue;
+      if (e.isDirectory()) walk(p);
+      else if (!/^_worker\.js$/i.test(e.name) && /\.(html|js|css|json)$/i.test(e.name)) files.push(p);
     }
   })(root);
   for (const file of files) {

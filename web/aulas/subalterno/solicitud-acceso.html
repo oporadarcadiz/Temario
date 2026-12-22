@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <script src="aula2-client.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243A">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Solicitud de acceso · Aula 2 · OpoRadarCádiz</title>
+  <style>
+    :root{--ink:#10243A;--paper:#F9F8F5;--line:#d5dce1;--ok:#1f6b45;--warn:#8a5a00;--bad:#8f2d2d}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    .wrap{width:min(760px,calc(100% - 32px));margin:24px auto}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 3px 12px rgba(16,36,58,.06)}
+    h1{margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.1}p{margin:0 0 12px}
+    label{display:block;font-weight:700;margin:14px 0 6px}input[type=email],input[type=text]{width:100%;padding:12px 14px;border:1px solid #9aaab8;border-radius:10px;font:inherit}
+    input[type=file]{width:100%;padding:10px 0;font:inherit}
+    .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    button,.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:10px;border:0;background:var(--ink);color:#fff;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+    .btn.sec{background:#eef3f7;color:var(--ink);border:1px solid #c8d4de}
+    .msg{margin-top:14px;padding:12px 14px;border-radius:10px;background:#eef3f7}
+    .msg.ok{background:#edf7f1;color:var(--ok)}.msg.warn{background:#fff8e8;color:var(--warn)}.msg.bad{background:#fff1f1;color:var(--bad)}
+    .small{font-size:.9rem;color:#52677b}.status{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:800;background:#eef3f7}
+    .status.PENDIENTE{background:#fff3cd;color:#7a5600}.status.AUTORIZADA,.status.ACTIVA{background:#e7f5ec;color:#1f6b45}.status.RECHAZADA,.status.REVOCADA{background:#fdeaea;color:#8f2d2d}
+    .top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:18px}
+    .brand{font-weight:900;color:var(--ink);text-decoration:none}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top"><a class="brand" href="./">OpoRadarCádiz · Aula 2</a><a class="btn sec" href="./">Mi Aula</a></div>
+    <div class="card">
+      <p style="font-size:.75rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Libro Test Subalterno Cádiz</p>
+      <h1>Solicitud de acceso al Aula 2</h1>
+      <p>Acceso exclusivo para compradores del libro. La verificación de compra la realiza manualmente la administradora. No se concede acceso automático por introducir un número de pedido.</p>
+      <div id="paso-login" class="msg warn">Primero debes confirmar tu correo con el enlace de acceso (Magic Link). <a href="./">Ir a Mi Aula para iniciar sesión</a>.</div>
+
+      <div id="bloque-form" class="hidden">
+        <p class="small">Sesión iniciada como <strong id="email-sesion"></strong>.</p>
+        <label for="email">Correo electrónico</label>
+        <input id="email" type="email" autocomplete="email" maxlength="254" placeholder="tu@correo.com">
+        <label for="pedido">Número de pedido de Amazon</label>
+        <input id="pedido" type="text" maxlength="40" placeholder="123-1234567-1234567">
+        <p class="small">El número de pedido aparece en tu pedido de Amazon. Introducirlo no concede acceso automático.</p>
+        <label for="justificante">Justificante de compra (opcional, recomendado)</label>
+        <input id="justificante" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+        <p class="small">Sube una captura o PDF <strong>ocultando datos personales innecesarios</strong> (dirección, teléfono, pago, etc.). Solo debe verse lo necesario para verificar la compra.</p>
+        <div class="row">
+          <button id="btn-enviar" type="button">Enviar solicitud</button>
+          <button id="btn-estado" type="button" class="btn sec">Consultar estado</button>
+        </div>
+      </div>
+
+      <div id="estado-box" class="msg hidden" aria-live="polite"></div>
+      <p class="small" style="margin-top:18px">Al enviar la solicitud declaras que eres comprador/a del libro y aceptas la verificación manual del pedido. No se concederá acceso por solicitudes duplicadas o pedidos ya utilizados.</p>
+    </div>
+  </div>
+<script>
+(async function(){
+  const $=id=>document.getElementById(id);
+  const API=(location.origin + '/aulas/subalterno/api');
+  const token=()=>{ try{return localStorage.getItem('aula2_access_token')||''}catch(_){return ''} };
+  function msg(text,cls){ const b=$('estado-box'); b.className='msg '+(cls||''); b.textContent=text; b.classList.remove('hidden'); }
+  function showStatus(s){
+    if(!s){ msg('No hay ninguna solicitud registrada para esta cuenta.','warn'); return; }
+    const st=String(s.estado||'PENDIENTE').toUpperCase();
+    const map={PENDIENTE:'pendiente de revisión por la administradora',AUTORIZADA:'autorizada. Ya puedes acceder al Aula 2',RECHAZADA:'rechazada. Revisa los datos o contacta con OpoRadarCádiz',REVOCADA:'revocada'};
+    $('estado-box').className='msg ' + (st==='AUTORIZADA'?'ok':st==='PENDIENTE'?'warn':'bad');
+    $('estado-box').innerHTML = 'Estado: <span class="status '+st+'">'+st+'</span> — ' + (map[st]||st) + (s.pedido_amazon?'<br><span class="small">Pedido: '+String(s.pedido_amazon).replace(/</g,'&lt;')+'</span>':'');
+    $('estado-box').classList.remove('hidden');
+  }
+  async function api(path, opts){
+    const r=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token(),...(opts&&opts.headers||{})}});
+    const d=await r.json().catch(()=>null);
+    if(!r.ok) throw Object.assign(new Error((d&&d.error&&d.error.message)||'Error'),{data:d,status:r.status});
+    return d;
+  }
+  async function cargarEstado(){
+    try{ const d=await api('/aula/solicitud'); showStatus(d && d.solicitud); }
+    catch(e){ if(e.status===401){ $('paso-login').classList.remove('hidden'); $('bloque-form').classList.add('hidden'); } else msg(e.message,'bad'); }
+  }
+  let ses=null;
+  try{ ses=await api('/sesion'); }catch(_){}
+  if(ses && ses.autenticado){
+    $('paso-login').classList.add('hidden');
+    $('bloque-form').classList.remove('hidden');
+    $('email-sesion').textContent = (ses.usuario&&ses.usuario.email)||'';
+    $('email').value = (ses.usuario&&ses.usuario.email)||'';
+    cargarEstado();
+  }
+  $('btn-estado').addEventListener('click', cargarEstado);
+  $('btn-enviar').addEventListener('click', async ()=>{
+    const email=$('email').value.trim();
+    const pedido=$('pedido').value.trim();
+    if(!email || !pedido){ msg('Completa el correo y el número de pedido.','bad'); return; }
+    $('btn-enviar').disabled=true; msg('Enviando solicitud...','');
+    try{
+      let justificante_nombre='', justificante_tipo='', justificante_datos='';
+      const f=$('justificante').files && $('justificante').files[0];
+      if(f){
+        if(f.size > 3*1024*1024){ msg('El justificante supera 3 MB.','bad'); $('btn-enviar').disabled=false; return; }
+        justificante_nombre=f.name; justificante_tipo=f.type;
+        justificante_datos=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result||'')); fr.onerror=()=>rej(new Error('No se pudo leer el archivo')); fr.readAsDataURL(f); });
+      }
+      const d=await api('/aula/solicitud',{method:'POST',body:JSON.stringify({email,pedido_amazon:pedido,justificante_nombre,justificante_tipo,justificante_datos})});
+      if(d && d.yaExistia) msg('Ya existe una solicitud para esta cuenta. Consulta su estado.','warn');
+      else msg('Solicitud enviada. Queda pendiente de revisión manual por la administradora.','ok');
+      showStatus(d && d.solicitud);
+    }catch(e){ msg(e.message||'No se pudo enviar la solicitud.','bad'); }
+    finally{ $('btn-enviar').disabled=false; }
+  });
+})();
+</script>
+</body>
+</html>
