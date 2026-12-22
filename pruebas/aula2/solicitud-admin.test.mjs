@@ -143,7 +143,9 @@ test('solicitud/admin: perfiles y protecciones', async (t) => {
   // admin revoca
   res = await onRequest({ env, request: mkReq('/admin/autorizaciones/buyer2/revocar', { method:'POST', token:'token-admin', body:{} }) });
   assert.equal(res.status, 200);
-  assert.equal(state.autorizaciones.find(a=>a.user_id==='buyer2').estado, 'REVOCADA');
+  // Contrato MADRE: revocación = SUSPENDIDA (autorización) + RECHAZADA (solicitud).
+  assert.equal(state.autorizaciones.find(a=>a.user_id==='buyer2').estado, 'SUSPENDIDA');
+  assert.equal(state.solicitudes[0].estado, 'RECHAZADA');
 
   // solicitante consulta su estado
   res = await onRequest({ env, request: mkReq('/aula/solicitud', { token:'token-pending' }) });

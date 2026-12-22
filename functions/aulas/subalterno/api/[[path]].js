@@ -676,8 +676,9 @@ async function handle(ctx) {
         if (e.rpcStatus && e.rpcStatus !== 404) throw e;
         const prevAuth = (await sb(ctx, 'GET', 'aula2_autorizacion', { query: `?select=user_id,estado,origen&user_id=eq.${encodeURIComponent(userId)}&limit=1` }).catch(()=>[]))[0] || null;
         try {
-          await sb(ctx, 'PATCH', 'aula2_autorizacion', { query: `?user_id=eq.${encodeURIComponent(userId)}`, body: { estado: 'REVOCADA', updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
-          await sb(ctx, 'PATCH', 'aula2_solicitud_acceso', { query: `?user_id=eq.${encodeURIComponent(userId)}&estado=eq.AUTORIZADA`, body: { estado: 'REVOCADA', actualizado_en: new Date().toISOString(), revisado_por: admin.userId, revisado_en: new Date().toISOString() }, prefer: 'return=minimal' }).catch(() => {});
+          // Contrato MADRE: revocación = SUSPENDIDA en autorización + RECHAZADA en solicitud.
+          await sb(ctx, 'PATCH', 'aula2_autorizacion', { query: `?user_id=eq.${encodeURIComponent(userId)}`, body: { estado: 'SUSPENDIDA', updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
+          await sb(ctx, 'PATCH', 'aula2_solicitud_acceso', { query: `?user_id=eq.${encodeURIComponent(userId)}&estado=eq.AUTORIZADA`, body: { estado: 'RECHAZADA', actualizado_en: new Date().toISOString(), revisado_por: admin.userId, revisado_en: new Date().toISOString() }, prefer: 'return=minimal' }).catch(() => {});
         } catch (inner) {
           if (prevAuth) { try { await sb(ctx, 'POST', 'aula2_autorizacion', { query:'?on_conflict=user_id', body:{ user_id:userId, estado:prevAuth.estado, origen:prevAuth.origen||'LIBRO_TEST', updated_at:new Date().toISOString() }, prefer:'resolution=merge-duplicates,return=minimal' }); } catch (_) {} }
           throw inner;
