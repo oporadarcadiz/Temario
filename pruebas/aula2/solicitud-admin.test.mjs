@@ -87,8 +87,21 @@ test('solicitud/admin: perfiles y protecciones', async (t) => {
         return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
     }
-    // RPCs: no disponibles en este mock => 404 para ejercitar fallback compensado.
-    if (u.pathname.startsWith('/rest/v1/rpc/')) return new Response('{"message":"not found"}', { status: 404, headers: { 'Content-Type':'application/json' } });
+    if (u.pathname.startsWith('/rest/v1/rpc/')) {
+      assert.equal(body.p_admin_id,'admin1');
+      if (table === 'aula2_admin_resolver_solicitud') {
+        const sol=state.solicitudes.find(r=>r.id===body.p_solicitud_id);
+        assert.ok(sol);
+        sol.estado=body.p_estado;
+        if (body.p_estado==='AUTORIZADA') state.autorizaciones.push({user_id:sol.user_id,estado:'ACTIVA',origen:'LIBRO_TEST'});
+        return new Response('null',{status:200});
+      }
+      if (table==='aula2_admin_revocar_acceso'){
+        state.autorizaciones=state.autorizaciones.map(r=>r.user_id===body.p_user_id?{...r,estado:'SUSPENDIDA'}:r);
+        state.solicitudes=state.solicitudes.map(r=>r.user_id===body.p_user_id&&r.estado==='AUTORIZADA'?{...r,estado:'RECHAZADA'}:r);
+        return new Response('null',{status:200});
+      }
+    }
     return new Response('not mocked ' + u.pathname, { status: 500 });
   };
   t.after(() => globalThis.fetch = original);
