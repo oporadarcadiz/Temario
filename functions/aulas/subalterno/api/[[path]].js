@@ -449,15 +449,33 @@ async function handle(ctx) {
   if (method === 'POST' && p === '/auth/verify-link') {
     const body = await req.json().catch(() => ({}));
     const token_hash = String(body.token_hash || '').trim();
+    const token = String(body.token || '').trim();
     const type = String(body.type || 'magiclink').trim();
-    if (!token_hash) throw err(400, 'ENLACE_NO_VALIDO', 'El enlace de acceso no es válido.');
+    if (!token_hash && !token) throw err(400, 'ENLACE_NO_VALIDO', 'El enlace de acceso no es válido.');
     const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
     const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
     if (!urlBase || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El acceso con enlace no está configurado todavía.');
-    const res = await fetch(`${urlBase}/auth/v1/verify`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ token_hash, type }) });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.access_token) throw err(400, 'ENLACE_CADUCADO', 'El enlace ha caducado o ya se ha utilizado. Solicita uno nuevo.');
-    return ok({ access_token: data.access_token, expires_in: data.expires_in || 3600, usuario: { id: data.user?.id || '', email: data.user?.email || '' } });
+    if (token_hash) {
+      const res = await fetch(`${urlBase}/auth/v1/verify`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ token_hash, type }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.access_token) throw err(400, 'ENLACE_CADUCADO', 'El enlace ha caducado o ya se ha utilizado. Solicita uno nuevo.');
+      return ok({ access_token: data.access_token, expires_in: data.expires_in || 3600, usuario: { id: data.user?.id || '', email: data.user?.email || '' } });
+    }
+    // Plantillas clásicas de Supabase: /auth/v1/verify?token=...&type=magiclink (302 con tokens en el fragmento).
+    const destino = redirectAutorizado(req, body) || new URL(req.url).origin + '/aulas/subalterno/';
+    const res = await fetch(`${urlBase}/auth/v1/verify?token=${encodeURIComponent(token)}&type=${encodeURIComponent(type)}&redirect_to=${encodeURIComponent(destino)}`, { redirect: 'manual' });
+    const loc = res.headers.get('location') || '';
+    let frag = '';
+    try { frag = loc.includes('#') ? loc.split('#')[1] : new URL(loc, urlBase).hash.replace(/^#/, ''); } catch (_) {}
+    const params = new URLSearchParams(frag);
+    const access_token = params.get('access_token') || '';
+    if (!access_token) throw err(400, 'ENLACE_CADUCADO', 'El enlace ha caducado o ya se ha utilizado. Solicita uno nuevo.');
+    let usuario = { id: '', email: '' };
+    try {
+      const payload = JSON.parse(atob(access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      usuario = { id: payload.sub || '', email: payload.email || '' };
+    } catch (_) {}
+    return ok({ access_token, expires_in: Number(params.get('expires_in') || 3600), usuario });
   }
 
   if (method === 'POST' && p === '/auth/logout') {
