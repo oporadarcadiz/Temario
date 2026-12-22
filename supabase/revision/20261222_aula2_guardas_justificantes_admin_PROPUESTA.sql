@@ -22,7 +22,7 @@ begin
   if not exists (select 1 from public.aula2_administrador where user_id = p_admin_id) then
     raise exception 'Administradora no registrada';
   end if;
-  if p_estado not in ('AUTORIZADA','RECHAZADA') then
+  if p_estado is null or p_estado not in ('AUTORIZADA','RECHAZADA') then
     raise exception 'Estado no válido';
   end if;
   select user_id, estado, justificante_ruta into v_user_id, v_estado_actual, v_justificante_ruta
@@ -33,8 +33,8 @@ begin
   if p_estado = 'RECHAZADA' and exists (select 1 from public.aula2_administrador where user_id = v_user_id) then
     raise exception using errcode = 'P0001', message = 'ADMIN_NO_REVOCABLE';
   end if;
-  if p_estado = 'AUTORIZADA' and v_estado_actual <> 'AUTORIZADA' and v_justificante_ruta is not null
-     and not exists (select 1 from storage.objects where bucket_id = 'aula2-justificantes' and name = v_justificante_ruta) then
+  if p_estado = 'AUTORIZADA' and v_estado_actual <> 'AUTORIZADA' and (v_justificante_ruta is null
+     or not exists (select 1 from storage.objects where bucket_id = 'aula2-justificantes' and name = v_justificante_ruta)) then
     raise exception using errcode = 'P0001', message = 'JUSTIFICANTE_PENDIENTE';
   end if;
   if v_estado_actual = p_estado then
