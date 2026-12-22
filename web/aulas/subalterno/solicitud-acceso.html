@@ -42,9 +42,9 @@
         <label for="pedido">Número de pedido de Amazon</label>
         <input id="pedido" type="text" maxlength="40" placeholder="123-1234567-1234567">
         <p class="small">El número de pedido aparece en tu pedido de Amazon. Introducirlo no concede acceso automático.</p>
-        <label for="justificante">Justificante de compra (opcional, recomendado)</label>
-        <input id="justificante" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
-        <p class="small">Sube una captura o PDF <strong>ocultando datos personales innecesarios</strong> (dirección, teléfono, pago, etc.). Solo debe verse lo necesario para verificar la compra.</p>
+        <label for="justificante">Justificante de compra (obligatorio)</label>
+        <input id="justificante" type="file" required aria-describedby="ayuda-justificante" accept="image/jpeg,image/png,image/webp,application/pdf">
+        <p class="small" id="ayuda-justificante">Adjunta una captura (JPG, PNG o WEBP) o un PDF de Amazon, de hasta 3 MB. Deben verse el título del Libro Test, el número de pedido y la fecha de compra. Puedes ocultar la dirección, el teléfono, los datos de pago y otros datos personales innecesarios.</p>
         <div class="row">
           <button id="btn-enviar" type="button">Enviar solicitud</button>
           <button id="btn-estado" type="button" class="btn sec">Consultar estado</button>
@@ -97,6 +97,7 @@
     try{
       let justificante_nombre='', justificante_tipo='', justificante_datos='';
       const f=$('justificante').files && $('justificante').files[0];
+      if(!f){ msg('Adjunta el justificante de compra para enviar la solicitud.','bad'); return; }
       if(f){
         if(f.size > 3*1024*1024){ msg('El justificante supera 3 MB.','bad'); $('btn-enviar').disabled=false; return; }
         justificante_nombre=f.name; justificante_tipo=f.type;
