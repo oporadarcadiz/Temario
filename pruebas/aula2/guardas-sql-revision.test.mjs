@@ -7,6 +7,7 @@ test('propuesta SQL revisada sobre BD sintética (sin conexión Supabase real)',
  const db=new PGlite();
  t.after(()=>db.close());
  const a='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa', a2='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb', b='cccccccc-cccc-4ccc-cccc-cccccccccccc', s='dddddddd-dddd-4ddd-dddd-dddddddddddd', sa='eeeeeeee-eeee-4eee-eeee-eeeeeeeeeeee';
+ const old='12121212-1212-4212-8212-121212121212', so='13131313-1313-4313-8313-131313131313';
  const ruta=b+'/ffffffff-ffff-4fff-ffff-ffffffffffff.png';
  await db.exec(`create role anon; create role authenticated; create role service_role;
  create schema storage; create table storage.objects(bucket_id text, name text, primary key(bucket_id,name));
@@ -26,6 +27,14 @@ test('propuesta SQL revisada sobre BD sintética (sin conexión Supabase real)',
  await assert.rejects(revoke(a2,a),/ADMIN_NO_REVOCABLE/);
  await assert.rejects(resolve(sa,a,'RECHAZADA'),/ADMIN_NO_REVOCABLE/);
  assert.equal(await getAuth(a),'ACTIVA'); assert.equal(await getAuth(a2),'ACTIVA'); assert.equal(await getSol(sa),'AUTORIZADA');
+ await db.query("insert into public.aula2_solicitud_acceso (id,user_id,estado) values ($1,$2,'PENDIENTE')",[so,old]);
+ await assert.rejects(resolve(so,a,'AUTORIZADA'),/JUSTIFICANTE_PENDIENTE/);
+ await db.query("insert into storage.objects values ('aula2-justificantes',$1)",[ruta]);
+ await db.query('update public.aula2_solicitud_acceso set justificante_ruta=$1 where id=$2',[ruta,so]);
+ await assert.rejects(resolve(so,a,'AUTORIZADA'),/JUSTIFICANTE_PENDIENTE/); // belongs to another UUID
+ await db.query('delete from storage.objects where name=$1',[ruta]);
+ await assert.rejects(resolve(s,a,null),/Estado no válido/);
+ await resolve(sa,a,'AUTORIZADA'); assert.equal(await getAuth(a2),'ACTIVA'); // legacy idempotent authorization
  await assert.rejects(resolve(s,a,'AUTORIZADA'),/JUSTIFICANTE_PENDIENTE/);
  assert.equal(await getSol(s),'PENDIENTE');assert.equal(await getAuth(b),undefined);
  await db.query("insert into storage.objects values ('aula2-justificantes',$1)",[ruta]);

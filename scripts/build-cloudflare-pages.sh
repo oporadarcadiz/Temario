@@ -37,7 +37,7 @@ cp web/aulas/tema-1/index.html "$OUT/aulas/tema-1/index.html"
 
 # Aula 2: portada aprobada y seis fichas operativas.
 cp web/aulas/subalterno/index.html "$OUT/aulas/subalterno/index.html"
-for name in aula2-client.js aula2-theme.css catalogo-publico.json solicitud-acceso.html; do
+for name in aula2-client.js aula2-theme.css catalogo-publico.json solicitud-acceso.html revision-solicitudes.html revision-solicitudes.js; do
   test -f "web/aulas/subalterno/$name"
   cp "web/aulas/subalterno/$name" "$OUT/aulas/subalterno/$name"
 done
@@ -88,7 +88,7 @@ cat > "$OUT/404.html" <<'HTML404'
 HTML404
 
 # Fallar cerrando el build ante ausencias inesperadas.
-for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/aula2-client.js aulas/subalterno/aula2-theme.css aulas/subalterno/catalogo-publico.json aulas/subalterno/solicitud-acceso.html aulas/subalterno/tests-por-temas/index.html aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/mis-errores/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/te-explicamos/acceso-privado-v1.js aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/acceso-privado-v1.js aulas/subalterno/assets/marca-faro-dorado.jpg functions/package.json 'functions/aulas/subalterno/api/[[path]].js' robots.txt sitemap.xml _headers _redirects 404.html; do
+for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/aula2-client.js aulas/subalterno/aula2-theme.css aulas/subalterno/catalogo-publico.json aulas/subalterno/solicitud-acceso.html aulas/subalterno/revision-solicitudes.html aulas/subalterno/revision-solicitudes.js aulas/subalterno/tests-por-temas/index.html aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/mis-errores/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/te-explicamos/acceso-privado-v1.js aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/acceso-privado-v1.js aulas/subalterno/assets/marca-faro-dorado.jpg functions/package.json 'functions/aulas/subalterno/api/[[path]].js' robots.txt sitemap.xml _headers _redirects 404.html; do
   test -f "$OUT/$required"
 done
 if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then

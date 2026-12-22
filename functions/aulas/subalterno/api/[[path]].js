@@ -99,18 +99,36 @@ const extensionJustificante = mime => ({'application/pdf':'pdf','image/jpeg':'jp
 function rutaJustificanteValida(ruta, userId) {
   return typeof ruta==='string' && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|png|jpg|webp)$/i.test(ruta) && (!userId || ruta.split('/')[0]===userId);
 }
-async function justificanteExiste(ctx,ruta) {
+async function recuperarJustificante(ctx,ruta,{soloExiste=false}={}) {
   if (!rutaJustificanteValida(ruta)) throw err(502,'JUSTIFICANTE_NO_VALIDO','No se pudo verificar el justificante.');
   const url = env(ctx,'SUPABASE_URL').replace(/\/+$/,'');
   const key = env(ctx,'SUPABASE_SERVICE_ROLE_KEY');
   const res = await fetch(`${url}/storage/v1/object/aula2-justificantes/${ruta}`, {headers:{apikey:key,Authorization:`Bearer ${key}`}});
-  if (res.ok) { await res.body?.cancel().catch(()=>{}); return true; }
-  // Storage may encapsulate a 404 in its JSON error envelope (status 400).
-  if (res.status===404) return false;
-  const d=await res.json().catch(()=>null);
-  if (res.status===400 && String(d?.statusCode)==='404') return false;
-  throw err(503,'JUSTIFICANTE_NO_VERIFICADO','No se pudo verificar el justificante. Inténtalo de nuevo.');
+  if (!res.ok) {
+    if (res.status===404) return null;
+    const d=await res.json().catch(()=>null);
+    if (res.status===400 && String(d?.statusCode)==='404') return null;
+    throw err(503,'JUSTIFICANTE_NO_VERIFICADO','No se pudo verificar el justificante. Inténtalo de nuevo.');
+  }
+  if (soloExiste) { await res.body?.cancel().catch(()=>{}); return true; }
+  const max=3*1024*1024, size=Number(res.headers.get('Content-Length')||0);
+  if (size>max || !res.body) { await res.body?.cancel().catch(()=>{}); throw err(415,'JUSTIFICANTE_NO_VALIDO','El contenido almacenado no tiene el formato esperado.'); }
+  const reader=res.body.getReader(), chunks=[]; let total=0;
+  try {
+    for (;;) {
+      const {done,value}=await reader.read(); if(done)break;
+      total+=value.length;
+      if(total>max) { await reader.cancel(); throw err(415,'JUSTIFICANTE_NO_VALIDO','El justificante almacenado supera el tamaño permitido.'); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes=new Uint8Array(total); let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  const mime=detectarMimeJustificante(bytes);
+  if(!mime || extensionJustificante(mime)!==ruta.split('.').pop()) throw err(415,'JUSTIFICANTE_NO_VALIDO','El contenido almacenado no tiene el formato esperado.');
+  return {bytes,mime};
 }
+async function justificanteExiste(ctx,ruta) {return Boolean(await recuperarJustificante(ctx,ruta,{soloExiste:true}));}
 async function protegerAdministrador(ctx,userId) {
   const rows=await sb(ctx,'GET','aula2_administrador',{query:`?select=user_id&user_id=eq.${encodeURIComponent(userId)}&limit=1`});
   if (!Array.isArray(rows)) throw err(503,'ADMIN_NO_VERIFICADO','No se pudo verificar el perfil.');
@@ -452,8 +470,8 @@ async function handle(ctx) {
     if (!destino) destino = new URL(req.url).origin + '/aulas/subalterno/';
     try {
       const u = new URL(destino);
-      const host = u.hostname.toLowerCase();
-      const permitido = u.protocol === 'https:' && (host === 'pages.dev' || host.endsWith('.pages.dev') || host === 'github.io' || host.endsWith('.github.io'));
+      const mismoOrigen=u.origin===new URL(req.url).origin;
+      const permitido=u.protocol==='https:' && mismoOrigen && u.pathname==='/aulas/subalterno/' && !u.search && !u.hash;
       return permitido ? u.toString() : '';
     } catch (_) { return ''; }
   }
@@ -527,17 +545,22 @@ async function handle(ctx) {
     const u = await authUser(ctx, req);
     const rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,email,pedido_amazon,estado,creado_en,actualizado_en,revisado_en,nota_admin,justificante_nombre,justificante_ruta&user_id=eq.${safeUser(u)}&order=creado_en.desc&limit=1` });
     const solicitud = Array.isArray(rows) && rows[0] ? rows[0] : null;
+    if (solicitud?.estado==='PENDIENTE') {
+      solicitud.justificante_confirmado = solicitud.justificante_ruta && rutaJustificanteValida(solicitud.justificante_ruta,u.userId)
+        ? await justificanteExiste(ctx,solicitud.justificante_ruta).catch(()=>null) : false;
+    }
     return ok({ solicitud });
   }
   if (p === '/aula/solicitud' && method === 'POST') {
     const u = await authUser(ctx, req);
     const body = await req.json().catch(() => ({}));
-    const email = safeText(body.email || u.email, 254).toLowerCase();
+    const email = safeText(u.email, 254).toLowerCase();
     const pedido = safeText(body.pedido_amazon, 40);
     const pedido_normalizado = normalizarPedido(pedido);
     const justificante_nombre = safeText(body.justificante_nombre, 120);
     const justificante_datos = typeof body.justificante_datos === 'string' ? body.justificante_datos : '';
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw err(400, 'EMAIL_NO_VALIDO', 'Introduce un correo electrónico válido.');
+    if (body.email && safeText(body.email,254).toLowerCase() !== email) throw err(400,'EMAIL_NO_COINCIDE','Usa el correo con el que has confirmado tu identidad.');
     if (!pedidoValido(pedido)) throw err(400, 'PEDIDO_NO_VALIDO', 'Introduce un número de pedido de Amazon válido (ejemplo: 123-1234567-1234567).');
     let bin = null, mime = null;
     if (justificante_nombre || justificante_datos) {
@@ -561,11 +584,25 @@ async function handle(ctx) {
     }
     async function completar(sol, yaExistia) {
       if (!sol || sol.user_id !== u.userId) throw err(502, 'SOLICITUD_NO_CONFIRMADA', 'No se ha podido confirmar la solicitud. Inténtalo de nuevo.');
-      const ruta = sol.justificante_ruta;
+      let ruta = sol.justificante_ruta;
       // Una solicitud ya revisada no se modifica ni se reabre.
       if (sol.estado !== 'PENDIENTE') return ok({ solicitud: sol, yaExistia:true });
-      if (yaExistia && bin && !ruta)
-        throw err(409,'SOLICITUD_YA_EXISTENTE','Ya existe una solicitud sin justificante. Contacta con OpoRadarCádiz para adjuntarlo; no se ha subido este archivo.');
+      // A pending legacy request without proof can be completed only by its
+      // owner, with the original order, and with an atomic conditional PATCH.
+      if (yaExistia && !ruta && sol.pedido_normalizado === pedido_normalizado) {
+        if (!bin) throw err(400,'JUSTIFICANTE_OBLIGATORIO','Adjunta el justificante para completar tu solicitud.');
+        const nuevaRuta=`${u.userId}/${crypto.randomUUID()}.${extensionJustificante(mime)}`;
+        const updated=await sb(ctx,'PATCH','aula2_solicitud_acceso',{
+          query:`?id=eq.${encodeURIComponent(sol.id)}&user_id=eq.${safeUser(u)}&estado=eq.PENDIENTE&pedido_normalizado=eq.${encodeURIComponent(pedido_normalizado)}&justificante_ruta=is.null`,
+          body:{justificante_nombre,justificante_ruta:nuevaRuta,justificante_tipo:mime,actualizado_en:new Date().toISOString()},prefer:'return=representation'
+        }).catch(()=>null);
+        const confirmada=Array.isArray(updated)&&updated.length===1 ? updated[0] : await leerPropia().catch(()=>null);
+        if (!confirmada || confirmada.user_id!==u.userId || confirmada.id!==sol.id || confirmada.pedido_normalizado!==pedido_normalizado)
+          throw err(503,'SOLICITUD_NO_CONFIRMADA','No se ha podido confirmar la solicitud. Inténtalo de nuevo.');
+        if (confirmada.estado!=='PENDIENTE') return ok({solicitud:confirmada,yaExistia:true});
+        sol=confirmada; ruta=sol.justificante_ruta;
+        if(!ruta) throw err(503,'JUSTIFICANTE_PENDIENTE','No se pudo reservar el justificante. Inténtalo de nuevo.');
+      }
       if (ruta && (sol.pedido_normalizado === pedido_normalizado)) {
         if (!rutaJustificanteValida(ruta, u.userId)) throw err(502, 'JUSTIFICANTE_NO_VALIDO', 'No se pudo verificar el justificante reservado.');
         let exists = await justificanteExiste(ctx, ruta);
@@ -641,20 +678,13 @@ async function handle(ctx) {
   if (method === 'GET' && p.startsWith('/admin/justificante/')) {
     await requireAdmin(ctx, req);
     const id = decodeURIComponent(p.split('/').pop() || '');
-    const rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,justificante_ruta,justificante_nombre,justificante_tipo&id=eq.${encodeURIComponent(id)}&limit=1` });
+    const rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: `?select=id,user_id,justificante_ruta,justificante_nombre,justificante_tipo&id=eq.${encodeURIComponent(id)}&limit=1` });
     const sol = Array.isArray(rows) ? rows[0] : null;
     const ruta = String(sol?.justificante_ruta || '');
-    if (!ruta || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|png|jpg|webp)$/i.test(ruta))
-      throw err(404, 'JUSTIFICANTE_NO_ENCONTRADO', 'No hay justificante para esta solicitud.');
-    const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
-    const key = env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
-    const down = await fetch(`${urlBase}/storage/v1/object/aula2-justificantes/${ruta}`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` }
-    });
-    if (!down.ok) throw err(404, 'JUSTIFICANTE_NO_ENCONTRADO', 'No se ha podido recuperar el justificante.');
-    const bytes= new Uint8Array(await down.arrayBuffer());
-    const mime=detectarMimeJustificante(bytes);
-    if (!mime || extensionJustificante(mime) !== ruta.split('.').pop()) throw err(415,'JUSTIFICANTE_NO_VALIDO','El contenido almacenado no tiene el formato esperado.');
+    if (!sol?.user_id || !rutaJustificanteValida(ruta,sol.user_id)) throw err(404, 'JUSTIFICANTE_NO_ENCONTRADO', 'No hay justificante para esta solicitud.');
+    const archivo=await recuperarJustificante(ctx,ruta);
+    if(!archivo) throw err(404,'JUSTIFICANTE_NO_ENCONTRADO','No se ha podido recuperar el justificante.');
+    const {bytes,mime}=archivo;
     const headers = new Headers();
     headers.set('Content-Type', mime);
     headers.set('Cache-Control', 'no-store');
@@ -676,8 +706,10 @@ async function handle(ctx) {
       const sol = Array.isArray(rows) ? rows[0] : null;
       if (!sol) throw err(404, 'SOLICITUD_NO_ENCONTRADA', 'La solicitud no existe.');
       if (nuevoEstado === 'RECHAZADA') await protegerAdministrador(ctx,sol.user_id);
-      if (nuevoEstado === 'AUTORIZADA' && sol.justificante_ruta && !await justificanteExiste(ctx,sol.justificante_ruta))
-        throw err(409,'JUSTIFICANTE_PENDIENTE','El justificante aún no está cargado. No se puede aprobar la solicitud.');
+      if (nuevoEstado === 'AUTORIZADA' && sol.estado !== 'AUTORIZADA') {
+        if (!sol.justificante_ruta || !rutaJustificanteValida(sol.justificante_ruta,sol.user_id) || !await recuperarJustificante(ctx,sol.justificante_ruta))
+          throw err(409,'JUSTIFICANTE_PENDIENTE','El justificante aún no está cargado. No se puede aprobar la solicitud.');
+      }
       await sbRpc(ctx,'aula2_admin_resolver_solicitud',{p_solicitud_id:id,p_admin_id:admin.userId,p_estado:nuevoEstado,p_nota:nota});
       return ok({ solicitud: { ...sol, estado: nuevoEstado }, accion: nuevoEstado });
     }
@@ -711,19 +743,19 @@ async function handle(ctx) {
     return ok({ contenido });
   }
 
+  // La solicitud y estado de acceso deben funcionar aunque falle el banco.
+  if (p === '/sesion' && method === 'GET') {
+    let u;
+    try { u=await authUser(ctx,req); }
+    catch(e){ if(e.status===401)return ok({autenticado:false,autorizado:false}); throw e; }
+    const rows=await sb(ctx,'GET','aula2_autorizacion',{query:`?select=user_id,estado&user_id=eq.${safeUser(u)}&limit=1`});
+    if(!Array.isArray(rows)) throw err(503,'ACCESO_NO_VERIFICADO','No se pudo verificar el acceso.');
+    const autorizado=rows.length===1 && rows[0].estado==='ACTIVA';
+    return ok({autenticado:true,autorizado,usuario:{id:u.userId,email:u.email},...(autorizado?{}:{error:{code:'NO_AUTORIZADO',message:'Tu cuenta no tiene acceso activo a Aula 2.'}})});
+  }
+
   // Todas las rutas de contenido necesitan el banco definitivo, siempre en servidor.
   await cargarBanco(ctx);
-
-  if (p === '/sesion' && method === 'GET') {
-    try {
-      const u = await requireActiva(ctx, req);
-      return ok({ autenticado: true, autorizado: true, usuario: { id: u.userId, email: u.email } });
-    } catch (e) {
-      if (e.status === 401) return ok({ autenticado: false, autorizado: false });
-      if (e.status === 403) return ok({ autenticado: true, autorizado: false, error: { code: e.code, message: e.publicMessage } });
-      throw e;
-    }
-  }
 
   if (p === '/aula' && method === 'GET') {
     await requireActiva(ctx, req);
@@ -768,7 +800,7 @@ async function handle(ctx) {
       resumen
     }, sincronizado: true });
   }
-  if (p === '/aula/progreso' && method === 'POST') return ok({ sincronizado: true });
+  if (p === '/aula/progreso' && method === 'POST') { await requireActiva(ctx,req); return ok({ sincronizado: true }); }
 
   if (p === '/aula/errores' && method === 'GET') {
     const u = await requireActiva(ctx, req);

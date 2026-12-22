@@ -41,3 +41,10 @@ test('verify-link rechaza petición sin token sin consultar el proveedor', async
   assert.equal(r.status,400);
   assert.equal((await r.json()).error.code,'ENLACE_NO_VALIDO');
 });
+test('OTP no permite redirigir a otro proyecto pages.dev; la solicitud válida usa el propio origen',async t=>{
+ const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);let calls=0;
+ globalThis.fetch=async (input,config)=>{calls++;assert.ok(String(input).includes('redirect_to=https%3A%2F%2Fqa.synthetic.invalid%2Faulas%2Fsubalterno%2F'));assert.equal(JSON.parse(config.body).email,'buyer@example.invalid');return Response.json({});};
+ const send=redirect_to=>onRequest({env,request:new Request('https://qa.synthetic.invalid/aulas/subalterno/api/auth/otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'buyer@example.invalid',redirect_to})})});
+ const bad=await send('https://other.pages.dev/aulas/subalterno/');assert.equal(bad.status,400);assert.equal(calls,0);
+ assert.equal((await send('https://qa.synthetic.invalid/aulas/subalterno/')).status,200);assert.equal(calls,1);
+});

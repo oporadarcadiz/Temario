@@ -38,7 +38,7 @@
       <div id="bloque-form" class="hidden">
         <p class="small">Sesión iniciada como <strong id="email-sesion"></strong>.</p>
         <label for="email">Correo electrónico</label>
-        <input id="email" type="email" autocomplete="email" maxlength="254" placeholder="tu@correo.com">
+        <input id="email" type="email" readonly autocomplete="email" maxlength="254" placeholder="tu@correo.com">
         <label for="pedido">Número de pedido de Amazon</label>
         <input id="pedido" type="text" maxlength="40" placeholder="123-1234567-1234567">
         <p class="small">El número de pedido aparece en tu pedido de Amazon. Introducirlo no concede acceso automático.</p>
@@ -66,7 +66,9 @@
     const st=String(s.estado||'PENDIENTE').toUpperCase();
     const map={PENDIENTE:'pendiente de revisión por la administradora',AUTORIZADA:'autorizada. Ya puedes acceder al Aula 2',RECHAZADA:'rechazada. Revisa los datos o contacta con OpoRadarCádiz',REVOCADA:'revocada'};
     $('estado-box').className='msg ' + (st==='AUTORIZADA'?'ok':st==='PENDIENTE'?'warn':'bad');
-    $('estado-box').innerHTML = 'Estado: <span class="status '+st+'">'+st+'</span> — ' + (map[st]||st) + (s.pedido_amazon?'<br><span class="small">Pedido: '+String(s.pedido_amazon).replace(/</g,'&lt;')+'</span>':'');
+    const aviso = st==='PENDIENTE' && s.justificante_confirmado===false ? 'Falta cargar el justificante. Vuelve a adjuntarlo y envía la solicitud con el mismo pedido.' : st==='PENDIENTE' && s.justificante_confirmado===null ? 'No ha sido posible comprobar el archivo. Vuelve a consultar en unos minutos.' : (map[st]||st);
+    $('estado-box').textContent='Estado: '+st+' — '+aviso;
+    if(s.pedido_amazon && !$('pedido').value) $('pedido').value=s.pedido_amazon;
     $('estado-box').classList.remove('hidden');
   }
   async function api(path, opts){
@@ -106,7 +108,7 @@
       const d=await api('/aula/solicitud',{method:'POST',body:JSON.stringify({email,pedido_amazon:pedido,justificante_nombre,justificante_tipo,justificante_datos})});
       if(d && d.yaExistia) msg('Ya existe una solicitud para esta cuenta. Consulta su estado.','warn');
       else msg('Solicitud enviada. Queda pendiente de revisión manual por la administradora.','ok');
-      showStatus(d && d.solicitud);
+      await cargarEstado();
     }catch(e){ msg(e.message||'No se pudo enviar la solicitud.','bad'); }
     finally{ $('btn-enviar').disabled=false; }
   });

@@ -18,9 +18,10 @@ test('solicitud/admin: perfiles y protecciones', async (t) => {
   const original = globalThis.fetch;
   const state = {
     solicitudes: [],
-    autorizaciones: [{ user_id: 'admin1', estado: 'ACTIVA', origen: 'MANUAL', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
-    admins: new Set(['admin1']),
-    users: { buyer: { id: 'buyer1', email: 'buyer@example.com' }, pending: { id: 'buyer2', email: 'pending@example.com' }, revoked: { id: 'buyer3', email: 'revoked@example.com' }, admin: { id: 'admin1', email: 'admin@example.com' }, visitor: null }
+    storage:new Map(),
+    autorizaciones: [{ user_id: 'dddddddd-dddd-4ddd-dddd-dddddddddddd', estado: 'ACTIVA', origen: 'MANUAL', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
+    admins: new Set(['dddddddd-dddd-4ddd-dddd-dddddddddddd']),
+    users: { buyer: { id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa', email: 'buyer@example.com' }, pending: { id: 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb', email: 'pending@example.com' }, revoked: { id: 'cccccccc-cccc-4ccc-cccc-cccccccccccc', email: 'revoked@example.com' }, admin: { id: 'dddddddd-dddd-4ddd-dddd-dddddddddddd', email: 'admin@example.com' }, visitor: null }
   };
   globalThis.fetch = async (input, config={}) => {
     const u = new URL(String(input));
@@ -34,6 +35,11 @@ test('solicitud/admin: perfiles y protecciones', async (t) => {
       return Response.json(user);
     }
     assert.equal(h.get('Authorization'), 'Bearer server-test-only');
+    if (u.pathname.startsWith('/storage/v1/object/aula2-justificantes/')) {
+      const ruta=u.pathname.split('aula2-justificantes/')[1];
+      if(method==='POST'){state.storage.set(ruta,new Uint8Array(config.body));return Response.json({}, {status:201});}
+      return state.storage.has(ruta)?new Response(state.storage.get(ruta)):Response.json({statusCode:'404'},{status:400});
+    }
     const table = u.pathname.split('/').pop();
     const body = config.body ? JSON.parse(config.body) : null;
     if (table === 'aula2_administrador') {
@@ -88,7 +94,7 @@ test('solicitud/admin: perfiles y protecciones', async (t) => {
       }
     }
     if (u.pathname.startsWith('/rest/v1/rpc/')) {
-      assert.equal(body.p_admin_id,'admin1');
+      assert.equal(body.p_admin_id,'dddddddd-dddd-4ddd-dddd-dddddddddddd');
       if (table === 'aula2_admin_resolver_solicitud') {
         const sol=state.solicitudes.find(r=>r.id===body.p_solicitud_id);
         assert.ok(sol);
@@ -110,20 +116,22 @@ test('solicitud/admin: perfiles y protecciones', async (t) => {
   let res = await onRequest({ env, request: mkReq('/aula/solicitud') });
   assert.equal(res.status, 401);
 
+  const bytes=Buffer.alloc(70); Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).copy(bytes);
+  const proof={justificante_nombre:'prueba.png',justificante_tipo:'image/png',justificante_datos:'data:image/png;base64,'+bytes.toString('base64')};
   // comprador pendiente crea solicitud
-  res = await onRequest({ env, request: mkReq('/aula/solicitud', { method:'POST', token:'token-pending', body:{ email:'pending@example.com', pedido_amazon:'123-1234567-1234567' } }) });
+  res = await onRequest({ env, request: mkReq('/aula/solicitud', { method:'POST', token:'token-pending', body:{ email:'pending@example.com', pedido_amazon:'123-1234567-1234567',...proof } }) });
   assert.equal(res.status, 200);
   let data = await res.json();
   assert.equal(data.solicitud.estado, 'PENDIENTE');
   assert.equal(data.creada, true);
 
   // duplicada por mismo usuario
-  res = await onRequest({ env, request: mkReq('/aula/solicitud', { method:'POST', token:'token-pending', body:{ email:'pending@example.com', pedido_amazon:'123-1234567-1234567' } }) });
+  res = await onRequest({ env, request: mkReq('/aula/solicitud', { method:'POST', token:'token-pending', body:{ email:'pending@example.com', pedido_amazon:'123-1234567-1234567',...proof } }) });
   data = await res.json();
   assert.equal(data.yaExistia, true);
 
   // mismo pedido por otro usuario => conflicto
-  res = await onRequest({ env, request: mkReq('/aula/solicitud', { method:'POST', token:'token-buyer', body:{ email:'buyer@example.com', pedido_amazon:'123-1234567-1234567' } }) });
+  res = await onRequest({ env, request: mkReq('/aula/solicitud', { method:'POST', token:'token-buyer', body:{ email:'buyer@example.com', pedido_amazon:'123-1234567-1234567',...proof } }) });
   assert.equal(res.status, 409);
 
   // usuario ordinario no puede ver admin
@@ -150,21 +158,21 @@ test('solicitud/admin: perfiles y protecciones', async (t) => {
   data = await res.json();
   assert.equal(res.status, 200);
   assert.equal(data.accion, 'AUTORIZADA');
-  assert.equal(state.autorizaciones.find(a=>a.user_id==='buyer2').estado, 'ACTIVA');
+  assert.equal(state.autorizaciones.find(a=>a.user_id==='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb').estado, 'ACTIVA');
   assert.equal(state.solicitudes[0].estado, 'AUTORIZADA');
 
   // admin revoca
-  res = await onRequest({ env, request: mkReq('/admin/autorizaciones/buyer2/revocar', { method:'POST', token:'token-admin', body:{} }) });
+  res = await onRequest({ env, request: mkReq('/admin/autorizaciones/bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb/revocar', { method:'POST', token:'token-admin', body:{} }) });
   assert.equal(res.status, 200);
   // Contrato MADRE: revocación = SUSPENDIDA (autorización) + RECHAZADA (solicitud).
-  assert.equal(state.autorizaciones.find(a=>a.user_id==='buyer2').estado, 'SUSPENDIDA');
+  assert.equal(state.autorizaciones.find(a=>a.user_id==='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb').estado, 'SUSPENDIDA');
   assert.equal(state.solicitudes[0].estado, 'RECHAZADA');
 
   // solicitante consulta su estado
   res = await onRequest({ env, request: mkReq('/aula/solicitud', { token:'token-pending' }) });
   data = await res.json();
   assert.equal(res.status, 200);
-  assert.equal(data.solicitud.user_id, 'buyer2');
+  assert.equal(data.solicitud.user_id, 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb');
 
   // justificante falsificado (mime pdf pero contenido no PDF)
   res = await onRequest({ env, request: mkReq('/aula/solicitud', { method:'POST', token:'token-buyer', body:{ email:'buyer@example.com', pedido_amazon:'999-1234567-1234567', justificante_nombre:'fake.pdf', justificante_tipo:'application/pdf', justificante_datos:'data:application/pdf;base64,' + btoa('esto no es un pdf real pero tiene texto') } }) });

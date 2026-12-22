@@ -44,6 +44,11 @@ function fake(t){
       if(state.dbLost)throw Error('response lost');
       return res([row],201);
     }
+    if(method==='PATCH'){
+      assert.equal(u.searchParams.get('justificante_ruta'),'is.null');assert.equal(q('estado'),'PENDIENTE');
+      const row=state.rows.find(r=>r.id===q('id')&&r.user_id===q('user_id')&&r.estado==='PENDIENTE'&&r.pedido_normalizado===q('pedido_normalizado')&&!r.justificante_ruta);
+      if(!row)return res([]);Object.assign(row,b);return res([row]);
+    }
     assert.fail('direct mutation disallowed: '+method);
   }
   if(u.pathname.startsWith('/rest/v1/rpc/')) return state.rpcFail?res({},404):res(null);
@@ -106,10 +111,19 @@ test('RPC ausente: no hay PATCH ni POST compensados de autorización',async t=>{
  assert.equal(rpc(s).length,2);
  assert.equal(s.calls.filter(c=>c.method==='PATCH'||c.table==='aula2_autorizacion').length,0);
 });
-test('si ya existe una solicitud sin justificante, no se acepta otro archivo silenciosamente ni se sube huérfano',async t=>{
+test('solicitud nueva sin prueba es rechazada; una pendiente antigua puede completar su prueba sin duplicar ni quedar huérfana',async t=>{
  const s=fake(t);
- assert.equal((await post({email:pd.email,pedido_amazon:pd.pedido_amazon})).status,200);
- const r=await post();assert.equal(r.status,409);
- assert.equal((await r.json()).error.code,'SOLICITUD_YA_EXISTENTE');
- assert.equal(s.files.size,0); assert.equal(s.rows.length,1);
+ const missing=await post({email:pd.email,pedido_amazon:pd.pedido_amazon});assert.equal(missing.status,400);
+ assert.equal((await missing.json()).error.code,'JUSTIFICANTE_OBLIGATORIO');assert.equal(s.rows.length,0);
+ s.rows.push({id:'s-old',user_id:buyer,pedido_normalizado:'12312345671234567',estado:'PENDIENTE',justificante_ruta:null});
+ assert.equal((await call('/admin/solicitudes/s-old/autorizar',admin,{})).status,409);
+ const rs=await Promise.all([post(),post()]);assert.deepEqual(rs.map(r=>r.status),[200,200]);
+ assert.equal(s.files.size,1);assert.equal(s.rows.length,1);assert.ok(s.files.has(s.rows[0].justificante_ruta));
+});
+test('firma incorrecta de objeto antiguo bloquea aprobación aunque exista',async t=>{
+ const s=fake(t);await post();s.files.set(s.rows[0].justificante_ruta,new Uint8Array(70));
+ assert.equal((await call('/admin/solicitudes/'+s.rows[0].id+'/autorizar',admin,{})).status,415);assert.equal(rpc(s).length,0);
+});
+test('el correo de solicitud no puede suplantar el correo de la sesión verificada',async t=>{
+ const s=fake(t);const r=await post({...pd,email:'otro@example.invalid'});assert.equal(r.status,400);assert.equal((await r.json()).error.code,'EMAIL_NO_COINCIDE');assert.equal(s.rows.length,0);
 });

@@ -34,6 +34,8 @@ begin
     raise exception using errcode = 'P0001', message = 'ADMIN_NO_REVOCABLE';
   end if;
   if p_estado = 'AUTORIZADA' and v_estado_actual <> 'AUTORIZADA' and (v_justificante_ruta is null
+     or split_part(v_justificante_ruta,'/',1) <> v_user_id::text
+     or v_justificante_ruta !~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(pdf|png|jpg|webp)$'
      or not exists (select 1 from storage.objects where bucket_id = 'aula2-justificantes' and name = v_justificante_ruta)) then
     raise exception using errcode = 'P0001', message = 'JUSTIFICANTE_PENDIENTE';
   end if;

@@ -22,15 +22,17 @@
   var fetchOriginal = window.fetch.bind(window);
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || String(input);
-    var esApi = /(^|\/)(api\/)/.test(url) || url.indexOf('/api/') === 0 || url.indexOf(API) === 0;
-    if (esApi) {
-      if (url.indexOf('/api/') === 0) url = BASE + url;
-      else if (url.indexOf('/aulas/subalterno/api/') !== 0 && url.indexOf(API + '/') !== 0 && url.indexOf('http') !== 0) url = API + '/' + String(url).replace(/^\//, '');
-      init = Object.assign({}, init || {});
-      var headers = new Headers(init.headers || (input && input.headers) || {});
-      if (token()) headers.set('Authorization', 'Bearer ' + token());
-      init.headers = headers;
-      input = url;
+    var target;
+    try { target = new URL(url,location.href); } catch (_) { return fetchOriginal(input,init); }
+    // Never attach application Bearer to another origin or another API.
+    if (target.origin === location.origin && (target.pathname.indexOf(API + '/') === 0 || target.pathname.indexOf('/api/') === 0 || (/^api\//.test(url)))) {
+      if (target.pathname.indexOf('/api/') === 0) target.pathname = BASE + target.pathname;
+      else if (/^api\//.test(url)) target.pathname = API + '/' + url.slice(4).split(/[?#]/)[0];
+      var headers = new Headers((init && init.headers) || (input && input.headers) || {});
+      if (token()) headers.set('Authorization','Bearer ' + token());
+      if (typeof input !== 'string' && input instanceof Request) input = new Request(target.href,input);
+      else input = target.href;
+      init=Object.assign({},init||{},{headers:headers});
     }
     return fetchOriginal(input, init);
   };
@@ -130,7 +132,7 @@
       '<label for="a2-email">Correo electrónico</label><input id="a2-email" type="email" autocomplete="email" placeholder="tu@correo.com">' +
       '<button type="button" id="a2-enviar">Enviar enlace de acceso</button>' +
       '<button type="button" id="a2-logout-form" class="a2-secondary" hidden>Cerrar sesión / usar otro correo</button>' +
-      '<p id="a2-msg" role="status" aria-live="polite" style="margin:10px 0 0"></p></div></div>';
+      '<p id="a2-msg" role="status" aria-live="polite" style="margin:10px 0 0"></p><p><a href="'+BASE+'/solicitud-acceso.html">Solicitar acceso o consultar mi solicitud</a></p></div></div>';
     document.body.appendChild(root);
 
     function msg(t, tipo) {
@@ -182,11 +184,18 @@
           root.querySelector('.a2-close').addEventListener('click', function () { ocultarCard(); });
           document.getElementById('a2-salir').addEventListener('click', cerrarSesion);
         } else if (d.autenticado === true && d.autorizado === false) {
-          msg('Tu identidad se ha confirmado, pero esta cuenta no tiene autorización activa de compra.', 'error');
+          msg('Tu correo está confirmado. Solicita el acceso con tu justificante o consulta el estado de la solicitud.', 'error');
           document.getElementById('a2-logout-form').hidden = false;
         } else {
           guardarToken('');
           msg('Tu sesión ha caducado. Solicita un nuevo enlace de acceso.', 'error');
+        }
+        if (d.autenticado === true) {
+          const admin=await fetchOriginal(API+'/admin/resumen',{headers:{Authorization:'Bearer '+token(),Accept:'application/json'}});
+          if(admin.ok) {
+            var a=document.createElement('a');a.textContent='Revisar solicitudes (administración)';a.href=BASE+'/revision-solicitudes.html';
+            var p=document.createElement('p');p.appendChild(a);root.querySelector('.a2-card').appendChild(p);
+          }
         }
       } catch (_) { /* sin conexión: se mostrará el formulario */ }
     })();
