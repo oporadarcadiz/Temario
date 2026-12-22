@@ -598,7 +598,8 @@ async function handle(ctx) {
     if (Array.isArray(pedidoExistente) && pedidoExistente[0] && pedidoExistente[0].user_id !== u.userId) {
       throw err(409, 'PEDIDO_YA_REGISTRADO', 'Este número de pedido ya tiene una solicitud registrada. Si crees que es un error, contacta con OpoRadarCádiz.');
     }
-    const ruta = bin ? `${u.userId}/${crypto.randomUUID()}.${extensionJustificante(mime)}` : null;
+    if (!bin) throw err(400, 'JUSTIFICANTE_OBLIGATORIO', 'Adjunta una captura o un PDF del pedido de Amazon (máximo 3 MB).');
+    const ruta = `${u.userId}/${crypto.randomUUID()}.${extensionJustificante(mime)}`;
     const payload = { user_id:u.userId, email, pedido_amazon:pedido, pedido_normalizado, estado:'PENDIENTE',
       actualizado_en:new Date().toISOString(), justificante_nombre:bin ? justificante_nombre : null,
       justificante_ruta:ruta, justificante_tipo:mime };
