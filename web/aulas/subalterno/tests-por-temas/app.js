@@ -385,9 +385,9 @@ async function cargarCatalogo() {
   const banner = $('#banner-muestra');
   banner.hidden = !esMuestra;
   if (esMuestra) {
-    $('#header-note-texto').textContent = 'DATOS_REALES_AUTORIZADOS';
+    $('#header-note-texto').textContent = 'Preguntas del Libro Test';
     $('#banner-muestra-texto').textContent =
-      `Banco definitivo de ${estado.catalogo.totalPreguntas} preguntas del Libro Test, sincronizado con MADRE.`;
+      `Banco definitivo de ${estado.catalogo.totalPreguntas} preguntas del Libro Test.`;
     $('#hint-catalogo').textContent =
       'Selección del banco definitivo de 1.150 preguntas. No se repiten preguntas dentro de la sesión.';
   } else {
@@ -759,9 +759,9 @@ function renderProgresoLocal() {
 
   const titulo = document.getElementById('titulo-progreso-local');
   const nota = document.getElementById('progreso-local-nota');
-  if (titulo) titulo.textContent = servidor ? 'Tu progreso (cuenta local de prueba)' : 'Tu progreso en este dispositivo';
+  if (titulo) titulo.textContent = servidor ? 'Tu progreso en la cuenta' : 'Tu progreso en este dispositivo';
   if (nota) nota.textContent = servidor
-    ? `${estado.usuario?.email || 'alumno.demo@local'} · servidor local`
+    ? `${estado.usuario?.email || 'Tu cuenta'} · cuenta del aula`
     : 'Registro local';
 
   set('prog-tests', servidor ? (servidor.sesiones?.length || 0) : (st.totalTests || 0));
@@ -790,7 +790,7 @@ function renderProgresoLocal() {
     vacio.className = 'muted';
     vacio.style.padding = '10px 2px';
     vacio.textContent = servidor
-      ? 'Aún no hay estadísticas guardadas en la cuenta de prueba.'
+      ? 'Aún no hay estadísticas guardadas en tu cuenta.'
       : 'Aun no hay estadisticas guardadas en este dispositivo.';
     cont.appendChild(vacio);
     return;
@@ -1076,8 +1076,9 @@ async function iniciar() {
     await cargarCatalogo();
     await comprobarSesionActiva();
   } catch (error) {
-    toast(`No se ha podido cargar el catálogo local: ${error.message}`, 'error');
+    toast(`No se ha podido cargar el catálogo de preguntas: ${error.message}`, 'error');
   }
 }
 
 iniciar();
+

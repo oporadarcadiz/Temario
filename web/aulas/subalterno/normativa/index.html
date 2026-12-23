@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-a2-ui-state="visitante">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,8 +17,10 @@
     #acceso-ficha p{margin:0 0 12px;color:#10243A}
     #acceso-ficha a{color:#10243A;font-weight:800;text-decoration:underline}
   </style>
+  <link rel="stylesheet" href="../aula2-ux-20261223.css">
+  <script src="../aula2-ux-20261223.js" defer></script>
 </head>
-<body class="f6"><div class="candidate-alert" role="note">VERSIÓN DE CONSULTA V22 · EN REVISIÓN EDITORIAL</div>
+<body class="a2-ux-module f6"><div class="candidate-alert" role="note">VERSIÓN DE CONSULTA V22 · EN REVISIÓN EDITORIAL</div>
   <a class="skip" href="#contenido">Ir al contenido</a>
 
   <header class="site-header">
@@ -42,9 +44,9 @@
   </header>
 
   <section id="acceso-ficha" aria-labelledby="acceso-ficha-titulo">
-    <h1 id="acceso-ficha-titulo">Acceso al Aula 2</h1>
-    <p id="acceso-ficha-estado" role="status" aria-live="polite">Comprobando tu autorización…</p>
-    <a href="../">← Mi Aula</a>
+    <h1 id="acceso-ficha-titulo">Normativa y consulta rápida</h1><p>Explora las normas, tablas y comparaciones para estudiar por artículo y materia.</p>
+    <p id="acceso-ficha-estado" role="status" aria-live="polite">Comprobando el acceso al aula…</p>
+    <a class="primary-ux" href="../solicitud-acceso.html">Entrar / solicitar acceso →</a> <a href="../">Volver a mi aula</a>
   </section>
   <main id="contenido" class="wrap" tabindex="-1" hidden>
     <nav class="crumb" aria-label="Miga de pan">
@@ -60,7 +62,7 @@
           Consulta rápida
         </p>
         <h1 id="titulo">Normativa y consulta rápida</h1>
-        <p class="hero-note">Material de consulta en revisión para los 10 temas. De las 179 fichas añadidas, 44 cuentan con cotejo puntual y 135 siguen sin comprobación independiente actualizada. Hay 14 bloques de cobertura parcial. Contrasta siempre los datos con las fuentes oficiales.</p>
+        <p class="hero-note">Consulta por tema y artículo. El material contiene fichas en revisión y bloques de cobertura parcial; contrasta siempre la información con las fuentes oficiales.</p>
 
         <ul class="hero-stats" aria-label="Contenido disponible">
           <li><strong id="stat-fichas">—</strong><span>fichas</span></li>
@@ -162,7 +164,7 @@
           </p>
           <p class="datos-nota">
             Las fechas de actualización que se muestran en esta tabla se refieren solo a textos consolidados del BOE.
-            Los datos locales se muestran solo como material candidato y deben revisarse
+            Algunos datos siguen pendientes de revisión y deben contrastarse
             en las fuentes oficiales antes de memorizarlos.
           </p>
         </div>
@@ -181,7 +183,7 @@
     <section id="temas-section" class="seccion" aria-labelledby="temas-titulo">
       <div class="seccion-head">
         <h2 id="temas-titulo">Temas preparados</h2>
-        <p class="seccion-note">Los diez temas contienen material candidato. La auditoría de cobertura y fuentes oficiales sigue abierta.</p>
+        <p class="seccion-note">El contenido se revisa progresivamente. Comprueba las referencias oficiales de cada ficha.</p>
       </div>
       <div id="temas-preparados" class="soon-grid"></div>
     </section>
@@ -205,4 +207,5 @@
   <script type="module" src="./acceso-privado-v1.js"></script>
 </body>
 </html>
+
 

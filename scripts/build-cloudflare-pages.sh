@@ -39,7 +39,7 @@ cp web/aulas/tema-1/index.html "$OUT/aulas/tema-1/index.html"
 
 # Aula 2: portada aprobada y seis fichas operativas.
 cp web/aulas/subalterno/index.html "$OUT/aulas/subalterno/index.html"
-for name in aula2-client.js aula2-theme.css catalogo-publico.json solicitud-acceso.html revision-solicitudes.html revision-solicitudes.js; do
+for name in aula2-client.js aula2-theme.css aula2-ux-20261223.css aula2-ux-20261223.js catalogo-publico.json solicitud-acceso.html revision-solicitudes.html revision-solicitudes.js; do
   test -f "web/aulas/subalterno/$name"
   cp "web/aulas/subalterno/$name" "$OUT/aulas/subalterno/$name"
 done
@@ -59,6 +59,11 @@ for dir in te-explicamos normativa; do
     cp "web/aulas/subalterno/$dir/$name" "$OUT/aulas/subalterno/$dir/$name"
   done
 done
+# Rutas versionadas para las correcciones de textos de las fichas públicas.
+cp "$OUT/aulas/subalterno/tests-por-temas/app.js" "$OUT/aulas/subalterno/tests-por-temas/app-ux20261223.js"
+cp "$OUT/aulas/subalterno/tests-aleatorios/ficha2-secure.js" "$OUT/aulas/subalterno/tests-aleatorios/ficha2-secure-ux20261223.js"
+cp "$OUT/aulas/subalterno/simulacros/simulacros.js" "$OUT/aulas/subalterno/simulacros/simulacros-ux20261223.js"
+cp "$OUT/aulas/subalterno/mis-errores/detalle-pedagogico-v1.js" "$OUT/aulas/subalterno/mis-errores/detalle-pedagogico-ux20261223.js"
 # Servidores QA y estados de demo NO son contenido público.
 rm -f "$OUT/aulas/subalterno/tests-por-temas/server-preview.mjs" \
       "$OUT/aulas/subalterno/tests-por-temas/estado-usuario-demo-local.json" \
@@ -130,4 +135,5 @@ if find "$OUT/aulas/subalterno/te-explicamos" "$OUT/aulas/subalterno/normativa" 
   exit 1
 fi
 echo "OpoRadarCádiz: compilación pública segura preparada para Cloudflare Pages."
+
 

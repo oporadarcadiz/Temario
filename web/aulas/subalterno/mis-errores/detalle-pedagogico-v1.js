@@ -49,7 +49,7 @@ function getSesionActual() {
 async function api(url) {
   const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error?.message || data?.mensaje || `Error ${res.status}`);
+  if (!res.ok) {const err=new Error(data?.error?.message || data?.mensaje || `Error ${res.status}`);err.status=res.status;throw err;}
   return data;
 }
 
@@ -103,9 +103,9 @@ function buildModel() {
 
 function renderMeta() {
   const sesion = getSesionActual();
-  $('meta-usuario').textContent = sesion?.email ? `Sesión: ${sesion.email}` : 'Sesión: no iniciada (datos locales no vinculados)';
+  $('meta-usuario').textContent = sesion?.email ? `Sesión: ${sesion.email}` : 'Sesión: no iniciada';
   const p = state.progreso;
-  $('meta-sync').textContent = p ? `Actualizado: ${formatFecha(new Date().toISOString())}` : 'Datos: contrato común Aula 2';
+  $('meta-sync').textContent = p ? `Actualizado: ${formatFecha(new Date().toISOString())}` : 'Progreso sin confirmar';
 }
 
 function renderStats(model) {
@@ -297,6 +297,7 @@ function render() {
 
 async function cargar() {
   $('estado-msg').textContent = 'Cargando tus errores…';
+  document.querySelector('.page').dataset.a2ProgressReady='false';
   try {
     // Contrato común: /api/aula/progreso (incluye pendientesRepaso, por_tema, sesiones, por_pregunta)
     const [pRes, eRes, acceso] = await Promise.all([
@@ -312,10 +313,12 @@ async function cargar() {
       state.progreso.pendientesRepaso = eRes.errores.pendientes;
     }
     render();
+    document.querySelector('.page').dataset.a2ProgressReady='true';
   } catch (err) {
     console.error(err);
     render();
-    $('estado-msg').textContent = `No se pudieron cargar los datos (${err.message}).`;
+    const noAccess=err.status===401||err.status===403||/inicia sesión|autorizada/i.test(err.message);
+    $('estado-msg').textContent=noAccess?'Entra con tu correo autorizado para consultar tus errores.':'No se ha podido cargar tu historial. Pulsa Actualizar para intentarlo de nuevo.';
   }
 }
 
@@ -437,7 +440,7 @@ async function apiFetch(url, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error?.message || data?.mensaje || `Error ${res.status}`);
+  if (!res.ok) {const err=new Error(data?.error?.message || data?.mensaje || `Error ${res.status}`);err.status=res.status;throw err;}
   return data;
 }
 
@@ -480,5 +483,6 @@ function wire() {
 
 wire();
 cargar();
+
 
 

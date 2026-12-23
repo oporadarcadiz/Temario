@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-a2-ui-state="visitante">
 <head>
   <script src="../aula2-client.js"></script>
   <meta charset="utf-8">
@@ -9,8 +9,10 @@
   <title>Tests por temas · Aula 2 · OpoRadarCádiz</title>
   <link rel="stylesheet" href="../aula2-theme.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../aula2-ux-20261223.css">
+  <script src="../aula2-ux-20261223.js" defer></script>
 </head>
-<body data-modality="tests-por-temas">
+<body class="a2-ux-module" data-modality="tests-por-temas">
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="../" aria-label="OpoRadarCádiz · Aula 2 Subalterno">
@@ -20,9 +22,9 @@
           <small>Aula Virtual · Subalterno Cádiz</small>
         </span>
       </a>
-      <span class="header-note"><span class="dot" aria-hidden="true"></span><span id="header-note-texto">Banco definitivo de 1.150 preguntas · acceso autorizado</span></span>
+      <span class="header-note"><span class="dot" aria-hidden="true"></span><span id="header-note-texto">Libro Test · 1.150 preguntas</span></span>
     </div>
-  </header>
+  </header><aside class="a2-module-access"><p>Para empezar a practicar, necesitas tener acceso al Libro Test confirmado.</p><a class="primary-ux" href="../solicitud-acceso.html">Entrar / solicitar acceso →</a></aside>
 
   <main class="wrap" id="contenido">
     <nav class="crumb" aria-label="Miga de pan">
@@ -35,7 +37,7 @@
     <section id="vista-config" aria-labelledby="titulo-config">
       <div class="banner" id="banner-muestra" data-tipo="warn" hidden>
         <div>
-          <strong id="banner-muestra-titulo">DATOS_REALES_AUTORIZADOS</strong>
+          <strong id="banner-muestra-titulo">Preguntas del Libro Test</strong>
           <span id="banner-muestra-texto"></span>
         </div>
       </div>
@@ -44,7 +46,7 @@
         <div>
           <p class="eyebrow">Modalidad 1</p>
           <h1 id="titulo-config">Tests por temas</h1>
-          <p>Elige uno o varios temas, la procedencia y la cantidad. Puedes practicar en modo guiado, con corrección y explicación tras cada pregunta, o en modo examen, sin ver la clave hasta finalizar y con corrección en servidor.</p>
+          <p>Elige uno o varios temas, la procedencia y la cantidad. Puedes practicar en modo guiado, con corrección y explicación tras cada pregunta, o en modo examen, sin ver la respuesta hasta finalizar.</p>
         </div>
         <div class="hero-pill" aria-live="polite">
           <strong id="hero-total">—</strong>
@@ -106,7 +108,7 @@
             <input type="radio" name="modo" id="modo-examen" value="EXAMEN" checked>
             <label for="modo-examen">
               <strong>Examen</strong>
-              <small>Sin claves ni explicaciones. Corrección al finalizar, en servidor.</small>
+              <small>Corrección y resultado al finalizar.</small>
             </label>
           </div>
         </div>
@@ -141,7 +143,7 @@
         <div id="local-detalle" class="local-detalle" hidden></div>
       </section>
 
-<p class="footer-note"><strong>Aula 2 oficial.</strong> Preguntas definitivas del Libro Test, corrección en servidor y progreso compartido en Supabase para compradores autorizados.</p>
+<p class="footer-note"><strong>Aula 2 oficial.</strong> Practica con las preguntas del Libro Test y revisa tus resultados.</p>
     </section>
 
     <!-- Vista: test -->
@@ -228,6 +230,7 @@
 
   <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 
-  <script src="app.js" defer></script>
+  <script src="app-ux20261223.js" defer></script>
 </body>
 </html>
+

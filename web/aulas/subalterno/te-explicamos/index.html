@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-a2-ui-state="visitante">
 <head>
   <script src="../aula2-client.js"></script>
   <meta charset="utf-8">
@@ -18,8 +18,10 @@
     #acceso-ficha p{margin:0 0 12px;color:#10243A}
     #acceso-ficha a{color:#10243A;font-weight:800;text-decoration:underline}
   </style>
+  <link rel="stylesheet" href="../aula2-ux-20261223.css">
+  <script src="../aula2-ux-20261223.js" defer></script>
 </head>
-<body class="te5">
+<body class="a2-ux-module te5">
   <a class="skip" href="#contenido">Ir al contenido</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -38,9 +40,9 @@
   </header>
 
   <section id="acceso-ficha" aria-labelledby="acceso-ficha-titulo">
-    <h1 id="acceso-ficha-titulo">Acceso al Aula 2</h1>
-    <p id="acceso-ficha-estado" role="status" aria-live="polite">Comprobando tu autorización…</p>
-    <a href="../">← Mi Aula</a>
+    <h1 id="acceso-ficha-titulo">Te explicamos</h1><p>Comprende los conceptos difíciles y repasa los errores frecuentes.</p>
+    <p id="acceso-ficha-estado" role="status" aria-live="polite">Comprobando el acceso al aula…</p>
+    <a class="primary-ux" href="../solicitud-acceso.html">Entrar / solicitar acceso →</a> <a href="../">Volver a mi aula</a>
   </section>
   <main id="contenido" class="wrap" tabindex="-1" hidden>
     <nav class="crumb" aria-label="Miga de pan">
@@ -53,9 +55,9 @@
         <h1 id="titulo">Te explicamos</h1>
         <p class="hero-note">Entiende los conceptos difíciles, las diferencias que más confunden y la lógica de la norma. Estudia a tu ritmo, en sesiones cortas.</p>
         <div class="hero-stats" aria-label="Contenido disponible">
-          <div class="stat"><strong id="stat-total">0</strong><span>explicaciones</span></div>
-          <div class="stat"><strong id="stat-temas">0</strong><span>temas con contenido</span></div>
-          <div class="stat"><strong id="stat-repaso">0</strong><span>para repasar</span></div>
+          <div class="stat"><strong id="stat-total">—</strong><span>explicaciones</span></div>
+          <div class="stat"><strong id="stat-temas">—</strong><span>temas con contenido</span></div>
+          <div class="stat"><strong id="stat-repaso">—</strong><span>para repasar</span></div>
         </div>
         <div class="hero-actions">
           <button id="btn-continuar" class="btn-primary" type="button" hidden>Continuar donde lo dejé</button>
@@ -170,4 +172,5 @@
   <script type="module" src="./acceso-privado-v1.js"></script>
 </body>
 </html>
+
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-a2-ui-state="visitante">
 <head>
   <script src="../aula2-client.js"></script>
   <meta charset="utf-8">
@@ -21,8 +21,10 @@
     .cabecera-aula a:focus-visible{outline:2px solid #F2B544;outline-offset:3px}
     @media(max-width:420px){.cabecera-aula-inner{width:calc(100% - 24px);gap:8px}.cabecera-aula-brand{font-size:14px;gap:7px}.cabecera-aula-brand small{font-size:.59rem;letter-spacing:0}.cabecera-aula-volver{font-size:12px;padding:8px}}
   </style>
+  <link rel="stylesheet" href="../aula2-ux-20261223.css">
+  <script src="../aula2-ux-20261223.js" defer></script>
 </head>
-<body>
+<body class="a2-ux-module">
   <header class="cabecera-aula">
     <div class="cabecera-aula-inner">
       <a class="cabecera-aula-brand" href="../" aria-label="Volver a Mi Aula">
@@ -31,24 +33,24 @@
       </a>
       <a class="cabecera-aula-volver" href="../">← Mi Aula</a>
     </div>
-  </header>
+  </header><aside class="a2-module-access"><p>Para empezar a practicar, necesitas tener acceso al Libro Test confirmado.</p><a class="primary-ux" href="../solicitud-acceso.html">Entrar / solicitar acceso →</a></aside>
   <section class="hero" aria-labelledby="f4-titulo">
     <div class="hero-inner">
-      <p class="eyebrow">Ficha 04 · Aula 2 Subalterno</p>
+      <p class="eyebrow">Modalidad 4 · Repaso</p>
       <h1 id="f4-titulo">Mis errores</h1>
       <p class="lead">Aquí ves solo los errores reales que has generado en tus tests. Cuando vuelves a acertar una pregunta, pasa a superada pero conserva su historial.</p>
       <div class="hero-meta">
         <span class="pill" id="meta-usuario">Sesión: comprobando…</span>
-        <span class="pill pill-soft" id="meta-sync">Datos: contrato común Aula 2</span>
+        <span class="pill pill-soft" id="meta-sync">Comprobando tu progreso</span>
       </div>
     </div>
   </section>
 
-  <main class="page">
+  <main class="page" data-a2-progress-ready="false">
     <section class="panel">
       <div class="panel-head">
         <div>
-          <p class="panel-kicker">Resumen real</p>
+          <p class="panel-kicker">Tu resumen</p>
           <h2>Tu situación ahora mismo</h2>
         </div>
         <button class="btn btn-secondary" id="btn-refrescar" type="button">Actualizar</button>
@@ -138,11 +140,12 @@
   </main>
 
   <footer class="footer">
-    <p>OpoRadar Cadiz · Aula 2. Esta ficha usa errores reales del contrato común de Aula 2. Muestra la corrección de tus propios errores después de terminar el test.</p>
+    <p>OpoRadar Cadiz · Aula 2. Repasa tus propios errores y comprueba cómo mejoras después de cada test.</p>
   </footer>
 
-  <script type="module" src="./detalle-pedagogico-v1.js"></script>
+  <script type="module" src="./detalle-pedagogico-ux20261223.js"></script>
 </body>
 </html>
+
 
 
