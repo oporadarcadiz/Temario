@@ -1,5 +1,6 @@
 (() => {
   document.addEventListener('DOMContentLoaded', () => {
+    if (document.body.classList.contains('oportunidades-2026')) return;
     const intro = document.querySelector('.page-intro');
     const heading = document.querySelector('.opportunities .section-heading');
     if (!intro) return;
