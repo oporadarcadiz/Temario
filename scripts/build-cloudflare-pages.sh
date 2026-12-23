@@ -67,6 +67,7 @@ rm -f "$OUT/aulas/subalterno/tests-por-temas/server-preview.mjs" \
 cp functions/package.json "$OUT/functions/package.json"
 # Únicamente el dosier gratuito aprobado, embebido en una función de descarga.
 cp functions/descargar-muestra.js "$OUT/functions/descargar-muestra.js"
+cp functions/contar-clic-amazon.js "$OUT/functions/contar-clic-amazon.js"
 mkdir -p "$OUT/functions/aulas/subalterno/api"
 cp "functions/aulas/subalterno/api/[[path]].js" "$OUT/functions/aulas/subalterno/api/[[path]].js"
 

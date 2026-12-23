@@ -102,7 +102,7 @@
           <a class="btn-amazon" href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer">Comprar en Amazon <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           <form class="muestra-form" method="post" action="/descargar-muestra"><button type="submit" class="btn-muestra"><span>Descargar muestra gratuita</span><span aria-hidden="true">↓</span></button></form>
         </div>
-        <p class="muestra-note">PDF gratuito · Sin registro ni correo. Solo contamos las descargas.</p>
+        <p class="muestra-note">PDF gratuito · Sin registro ni correo. Contamos descargas y clics a Amazon sin identificarte.</p>
       </div>
     </article>
 
@@ -147,4 +147,15 @@
   </section>
 </main>
 <footer class="wrap" style="padding:28px 0 36px;color:#5a7082;font-size:.86rem">OpoRadarCádiz · <a href="/">Inicio</a> · <a href="/privacidad.html">Privacidad</a> · <a href="/condiciones.html">Condiciones</a></footer>
+<script>
+/* Cuenta clics voluntarios de la web sin impedir la navegación a Amazon. */
+(() => {
+  const links=document.querySelectorAll('a[href="https://link.amazon/B0aPLCznu"]');
+  function contar(event){
+    if (!event.isTrusted || (event.type==='auxclick' && event.button!==1)) return;
+    fetch('/contar-clic-amazon',{method:'POST',credentials:'omit',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer'}).catch(()=>{});
+  }
+  for(const a of links){a.addEventListener('click',contar);a.addEventListener('auxclick',contar);}
+})();
+</script>
 </body></html>

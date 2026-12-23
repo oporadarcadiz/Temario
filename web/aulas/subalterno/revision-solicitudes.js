@@ -37,7 +37,30 @@
       $('muestra-estado').textContent='Estadísticas no disponibles. Puedes seguir revisando solicitudes.';
     }
   }
-  function closePanel(error){ocultarEstadisticas();$('panel').hidden=true;$('solicitudes').replaceChildren();$('login').hidden=false;msg(error.message,true);}
+  let consultaAmazon=0;
+  function ocultarAmazon(){
+    ++consultaAmazon;
+    $('amazon-estadisticas').hidden=true;$('amazon-cifras').hidden=true;
+    for(const id of ['amazon-hoy','amazon-semana','amazon-total'])$(id).textContent='—';
+  }
+  async function cargarAmazon(){
+    ocultarAmazon();const consulta=consultaAmazon;
+    $('amazon-estadisticas').hidden=false;$('amazon-estado').textContent='Cargando estadísticas…';
+    try{
+      const r=await req('/admin/muestra-clics-amazon');const d=await r.json();
+      if(consulta!==consultaAmazon||$('panel').hidden)return;
+      if(![d.hoy,d.ultimos7dias,d.total].every(n=>Number.isSafeInteger(n)&&n>=0))throw new Error('Estadísticas no disponibles.');
+      $('amazon-hoy').textContent=d.hoy.toLocaleString('es-ES');
+      $('amazon-semana').textContent=d.ultimos7dias.toLocaleString('es-ES');
+      $('amazon-total').textContent=d.total.toLocaleString('es-ES');
+      $('amazon-cifras').hidden=false;$('amazon-estado').textContent='Clics, no personas únicas ni ventas. Se actualiza al pulsar Actualizar.';
+    }catch(e){
+      if(consulta!==consultaAmazon)return;
+      if(e.status===401||e.status===403){ocultarAmazon();return;}
+      $('amazon-estado').textContent='Estadísticas no disponibles. Puedes seguir revisando solicitudes.';
+    }
+  }
+  function closePanel(error){ocultarEstadisticas();ocultarAmazon();$('panel').hidden=true;$('solicitudes').replaceChildren();$('login').hidden=false;msg(error.message,true);}
   async function revisar(s,action,nota,button){
     const texto=action==='autorizar'?'¿Confirmas que has revisado el justificante y autorizas esta solicitud?':s.estado==='AUTORIZADA'?'¿Confirmas la revocación del acceso de este comprador?':'¿Confirmas que rechazas esta solicitud?';
     if(!window.confirm(texto))return;
@@ -80,7 +103,7 @@
     try{
       await req('/admin/resumen');const r=await req('/admin/solicitudes?estado='+encodeURIComponent($('filtro').value));
       const d=await r.json();mostrar(Array.isArray(d.solicitudes)?d.solicitudes:[]);
-      $('login').hidden=true;$('panel').hidden=false;msg('Solicitudes actualizadas.');cargarEstadisticas();
+      $('login').hidden=true;$('panel').hidden=false;msg('Solicitudes actualizadas.');cargarEstadisticas();cargarAmazon();
     }catch(e){closePanel(e);}
   }
   $('actualizar').addEventListener('click',cargar);$('filtro').addEventListener('change',cargar);
