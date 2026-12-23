@@ -118,6 +118,97 @@
   .metodo{margin-top:24px}
   @media(max-width:700px){.libro-destacado{padding:12px;gap:12px}.libro-destacado .cover{flex-basis:88px;width:88px}.libro-destacado .cover img{width:88px}.book-experience{grid-template-columns:1fr}.book-pages img{max-height:205px}}
   @media(max-width:360px){.libro-destacado{align-items:flex-start;flex-direction:column}.libro-destacado .cover{flex:none}.book-modes{grid-template-columns:1fr 1fr}}
+
+  /* Compacto v2: información principal visible y contenido secundario desplegable. */
+  .temario-page{padding:10px 0 16px}
+  .temario-page>.eyebrow{margin-bottom:3px;font-size:.67rem}
+  .temario-page>h1{font-size:clamp(1.65rem,3vw,2.4rem);margin-bottom:4px}
+  .temario-page .lead{margin:0 0 10px;font-size:.9rem;line-height:1.35}
+  .catalogo{gap:9px}
+  .libro-destacado{padding:10px 14px;min-height:0;gap:14px}
+  .libro-destacado .cover{width:98px;flex-basis:98px}
+  .libro-destacado .cover img{width:98px;max-height:150px}
+  .libro-destacado .producto-body{gap:3px;padding:0}
+  .libro-destacado .desc{font-size:.91rem;line-height:1.32}
+  .libro-destacado .meta{font-size:.81rem;line-height:1.3}
+  .book-highlights{margin:2px 0;gap:4px}
+  .book-highlights li{padding:3px 7px;font-size:.76rem}
+  .libro-destacado .producto-actions{margin-top:4px;gap:6px}
+  .libro-destacado .muestra-note{font-size:.7rem;line-height:1.25}
+  .book-experience{gap:9px}
+  .book-panel{padding:10px 12px}
+  .book-panel h3{margin-bottom:3px}
+  .book-pages{margin:3px 0 0;gap:6px}
+  .book-pages a{padding:3px}
+  .book-pages img{max-height:138px}
+  .book-pages figcaption{font-size:.7rem}
+  .book-text-link,.book-aula-link{min-height:40px;padding-top:4px;padding-bottom:4px}
+  .book-modes{margin:5px 0;gap:4px}
+  .book-modes li{padding:5px;font-size:.76rem}
+  .book-modes li>span{width:20px;flex-basis:20px;height:20px}
+  .book-panel .book-small{margin:3px 0;font-size:.74rem;line-height:1.3}
+  .book-aula-link{margin:2px 0 0}
+  .book-disclosure{background:#fff;border:1px solid #d7e4ea;border-radius:10px;padding:0 12px}
+  .book-disclosure>summary{display:list-item;cursor:pointer;color:#114760;font-weight:800;font-size:.9rem;padding:10px 0}
+  .book-disclosure>summary:focus-visible{outline:2px solid #0B8094;outline-offset:3px}
+  .book-faq-content{padding:0 0 3px}
+  .book-faq-content details{padding:7px 0}
+  .metodo.book-disclosure{margin-top:9px}
+  .metodo-grid{padding-bottom:10px}
+  .metodo-card{padding:10px}
+  .producto-card.is-soon{min-height:0;padding:9px 12px;gap:10px}
+  .producto-card.is-soon .cover{flex-basis:54px;width:54px}
+  .producto-card.is-soon .cover-placeholder{width:54px;height:66px;font-size:.47rem;padding:2px}
+  .producto-card.is-soon .producto-body{gap:2px;padding:0}
+  .producto-card.is-soon h2{font-size:1.08rem}
+  .producto-card.is-soon .producto-actions{margin-top:2px}
+  .badge-construccion{padding:3px 7px;font-size:.75rem}
+  .nota-catalogo{margin:7px 0 0;font-size:.75rem}
+  @media(max-width:700px){
+    .temario-page{width:calc(100% - 24px);padding-top:8px}
+    .temario-page>.eyebrow{display:none}
+    .temario-page>h1{font-size:1.6rem;line-height:1.12}
+    .temario-page .lead{font-size:.8rem;margin-bottom:8px}
+    .libro-destacado{display:grid;grid-template-columns:74px minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto auto;gap:4px 9px;padding:9px 10px;align-items:start}
+    .libro-destacado .cover{grid-column:1;grid-row:1/5;flex:none;width:74px;align-self:center}
+    .libro-destacado .cover img{width:74px;max-height:104px}
+    .libro-destacado .producto-body{display:contents}
+    .libro-destacado .book-kicker{grid-column:2;grid-row:1;font-size:.6rem;letter-spacing:.04em;margin:0}
+    .libro-destacado h2{grid-column:2;grid-row:2;font-size:1.16rem;line-height:1.13}
+    .libro-destacado .desc{grid-column:2;grid-row:3;font-size:.79rem;line-height:1.28;margin:0}
+    .libro-destacado .meta{grid-column:2;grid-row:4;font-size:.7rem;line-height:1.25}
+    .libro-destacado .book-highlights{grid-column:1/-1;grid-row:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:2px 0 0}
+    .book-highlights li{padding:3px 2px;font-size:.68rem;text-align:center;white-space:normal;line-height:1.2}
+    .book-highlights strong{display:block;font-size:.96rem}
+    .libro-destacado .producto-actions{grid-column:1/-1;grid-row:6;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 0;align-items:stretch}
+    .libro-destacado .btn-amazon,.libro-destacado .btn-muestra{width:100%;min-height:44px;padding:6px 7px;justify-content:center;text-align:center;font-size:.78rem;line-height:1.15;gap:3px}
+    .libro-destacado .btn-amazon svg{flex-shrink:0;width:11px}
+    .libro-destacado .muestra-note{grid-column:1/-1;grid-row:7;font-size:.67rem;text-align:center;margin:0}
+    .book-experience{grid-template-columns:1fr}
+    .book-panel{padding:9px 10px}
+    .book-panel:not(.aula-panel){display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-rows:auto auto 1fr;gap:0 7px;align-items:start}
+    .book-panel:not(.aula-panel) .book-kicker{grid-column:1;grid-row:1}
+    .book-panel:not(.aula-panel) h3{grid-column:1;grid-row:2;font-size:.98rem}
+    .book-panel:not(.aula-panel) .book-pages{grid-column:2;grid-row:1/4;align-self:center;margin:0}
+    .book-panel:not(.aula-panel) .book-text-link{grid-column:1;grid-row:3;align-self:end;font-size:.77rem;min-height:38px}
+    .book-pages img{max-height:89px}
+    .book-pages figcaption{font-size:.61rem;line-height:1.22}
+    .book-panel .book-kicker{font-size:.62rem;margin:0 0 2px}
+    .aula-panel h3{font-size:1rem}
+    .aula-panel .book-modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:4px 0}
+    .book-modes li{font-size:.65rem;gap:3px;padding:4px 3px;line-height:1.19}
+    .book-modes li>span{width:16px;flex-basis:16px;height:16px;font-size:.68rem}
+    .book-modes li:nth-child(2){min-width:0}
+    .aula-panel .book-small{font-size:.69rem;margin:2px 0;line-height:1.25}
+    .book-aula-link{font-size:.78rem;min-height:40px;padding:4px 7px}
+    .book-disclosure>summary{font-size:.82rem;padding:9px 0}
+    .producto-card.is-soon{flex-direction:row;align-items:center}
+    .producto-card.is-soon .cover{flex-basis:50px;width:50px}
+    .producto-card.is-soon .cover-placeholder{width:50px;height:58px}
+    .producto-card.is-soon h2{font-size:.99rem}
+    .producto-card.is-soon .desc{font-size:.8rem}
+  }
+  @media(max-width:360px){.libro-destacado{grid-template-columns:65px minmax(0,1fr);gap:4px 7px}.libro-destacado .cover,.libro-destacado .cover img{width:65px}.book-panel:not(.aula-panel){grid-template-columns:minmax(0,1fr) 132px}.aula-panel .book-modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <meta name="description" content="Libro Test de Subalterno y Conserje en papel: 1.150 preguntas tipo test, diez temas, solucionario y seis modalidades de aula virtual para compradores autorizados. Descarga la muestra gratuita o compra en Amazon.">
 <link rel="canonical" href="https://oporadar-cadiz.pages.dev/tema1-venta">
@@ -141,7 +232,7 @@
 <main id="contenido" class="wrap temario-page">
   <p class="eyebrow">Temario y materiales</p>
   <h1>Temario</h1>
-  <p class="lead">Entrena con preguntas de exámenes anteriores, comprueba tus conocimientos y prepara tu oposición con un método que continúa en el aula virtual.</p>
+  <p class="lead">Practica en papel y continúa tu entrenamiento en el aula virtual.</p>
 
   <div class="catalogo" aria-label="Productos de temario">
     <article class="producto-card libro-destacado" aria-labelledby="libro-titulo">
@@ -153,22 +244,22 @@
       <div class="producto-body">
         <p class="book-kicker">EDICIÓN EN PAPEL · DISPONIBLE EN AMAZON</p>
         <h2 id="libro-titulo">Libro Test de Subalterno y Conserje</h2>
-        <p class="desc"><strong>Practica con 1.150 preguntas tipo test.</strong> Incluye preguntas de exámenes reales y preguntas actualizadas, organizadas en diez temas, con solucionario.</p>
+        <p class="desc">Preguntas de exámenes reales y actualizadas, con solucionario y acceso al aula virtual.</p>
         <ul class="book-highlights" aria-label="Qué incluye"><li><strong>1.150</strong> preguntas</li><li><strong>10</strong> temas</li><li><strong>6</strong> modos de estudio</li></ul>
-        <p class="meta">Continúa tu entrenamiento en el aula virtual mediante el QR del libro, previa autorización de tu compra.</p>
+        <p class="meta">Acceso al aula por QR, tras verificar la compra.</p>
         <div class="producto-actions">
           <a class="btn-amazon" href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer">Comprar en Amazon <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           <form class="muestra-form" method="post" action="/descargar-muestra"><button type="submit" class="btn-muestra"><span>Descargar muestra gratuita</span><span aria-hidden="true">↓</span></button></form>
         </div>
-        <p class="muestra-note">PDF gratuito · Sin registro ni correo. Contamos descargas y clics a Amazon sin identificarte.</p>
+        <p class="muestra-note">Sin registro ni correo · Contadores anónimos de descarga y clics a Amazon.</p>
       </div>
     </article>
 
     <section class="book-experience" aria-label="Conoce el interior y el aula virtual">
       <article class="book-panel">
         <p class="book-kicker">EL LIBRO POR DENTRO</p>
-        <h3>Comprueba lo que vas a estudiar</h3>
-        <p>Estas son páginas reales del libro, incluidas en la muestra gratuita.</p>
+        <h3>Páginas reales del interior</h3>
+        
         <div class="book-pages">
           <figure><a href="/assets/libro-test-muestra-indice.webp" target="_blank" rel="noopener" aria-label="Ampliar imagen del índice real del libro"><img src="/assets/libro-test-muestra-indice.webp" alt="Índice general del Libro Test: diez temas, desde Constitución Española hasta Ciudad de Cádiz" width="580" height="829" loading="lazy" decoding="async"></a><figcaption>Índice · 10 temas</figcaption></figure>
           <figure><a href="/assets/libro-test-muestra-preguntas.webp" target="_blank" rel="noopener" aria-label="Ampliar imagen de una página real de preguntas"><img src="/assets/libro-test-muestra-preguntas.webp" alt="Página 5 real: preguntas de Constitución Española con cuatro alternativas y procedencia de examen" width="580" height="829" loading="lazy" decoding="async"></a><figcaption>Preguntas · página 5</figcaption></figure>
@@ -177,22 +268,22 @@
       </article>
       <article class="book-panel aula-panel">
         <p class="book-kicker">DEL PAPEL AL MÓVIL</p>
-        <h3>No te quedes solo en el test</h3>
-        <p>El aula virtual te ayuda a practicar, revisar fallos y entender por qué una respuesta es correcta.</p>
+        <h3>Seis modalidades de aula</h3>
+        
         <ul class="book-modes" aria-label="Seis modalidades del aula virtual">
           <li><span>1</span> Tests por temas</li><li><span>2</span> Tests aleatorios</li><li><span>3</span> Simulacros</li>
           <li><span>4</span> Mis errores</li><li><span>5</span> Te explicamos</li><li><span>6</span> Normativa</li>
         </ul>
-        <p class="book-small">Si ya tienes el libro, escanea el QR, confirma tu correo y adjunta el justificante. Tras su revisión podrás acceder a las seis modalidades.</p>
+        <p class="book-small">Con el QR, verifica tu correo y la compra para acceder.</p>
         <a class="book-aula-link" href="/aulas/subalterno/">Conocer el aula virtual →</a>
-        <span class="book-small">Puedes ver cómo está organizada antes de comprar.</span>
+        
       </article>
     </section>
-    <section class="book-faq" aria-labelledby="libro-faq"><h3 id="libro-faq">Preguntas frecuentes sobre el libro</h3>
+    <details class="book-faq book-disclosure"><summary>Preguntas frecuentes sobre el libro</summary><div class="book-faq-content">
       <details><summary>¿Son preguntas de exámenes anteriores?</summary><p>El libro reúne preguntas procedentes de exámenes anteriores, junto con preguntas actualizadas. Son 1.150 en total, organizadas por temas.</p></details>
       <details><summary>¿Puedo probarlo antes de comprar?</summary><p>Sí. Descarga la muestra PDF gratuita desde esta misma página o practica con el test de Subalterno en <a href="/estudiar">Estudiar</a>.</p></details>
       <details><summary>¿Cómo consigo acceso al aula virtual?</summary><p>Tras comprar la edición en papel en Amazon, sigue el QR del libro y solicita acceso con tu correo y el justificante de compra. El acceso a las seis fichas se habilita tras la autorización.</p></details>
-    </section>
+    </div></details>
 
     <article class="producto-card is-soon" aria-label="Tema 1 Constitución Española, en construcción">
       <div class="cover">
@@ -212,9 +303,7 @@
 
   <p class="nota-catalogo">La compra se realiza en Amazon. OpoRadarCádiz no gestiona pagos en esta web.</p>
 
-  <section class="metodo" aria-labelledby="metodo-title">
-    <p class="eyebrow">Método OpoRadar</p>
-    <h2 id="metodo-title">Un método visual para el futuro temario</h2>
+  <details class="metodo book-disclosure"><summary>Cómo será nuestro temario visual</summary>
     <div class="metodo-grid">
       <article class="metodo-card">
         <p class="eyebrow">Nivel 1</p>
@@ -232,7 +321,7 @@
         <p>Afina enunciados y terminología con la exactitud que exige un examen.</p>
       </article>
     </div>
-  </section>
+  </details>
 </main>
 <footer class="wrap" style="padding:28px 0 36px;color:#5a7082;font-size:.86rem">OpoRadarCádiz · <a href="/">Inicio</a> · <a href="/privacidad.html">Privacidad</a> · <a href="/condiciones.html">Condiciones</a></footer>
 <script>
