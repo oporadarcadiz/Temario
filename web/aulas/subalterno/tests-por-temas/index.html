@@ -10,9 +10,10 @@
   <link rel="stylesheet" href="../aula2-theme.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="../aula2-ux-20261223.css">
+  <link rel="stylesheet" href="../fichas-ux-20261223.css">
   <script src="../aula2-ux-20261223.js" defer></script>
 </head>
-<body class="a2-ux-module" data-modality="tests-por-temas">
+<body class="a2-ux-module ficha-ux ficha-1" data-modality="tests-por-temas">
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="../" aria-label="OpoRadarCádiz · Aula 2 Subalterno">
@@ -22,7 +23,7 @@
           <small>Aula Virtual · Subalterno Cádiz</small>
         </span>
       </a>
-      <span class="header-note"><span class="dot" aria-hidden="true"></span><span id="header-note-texto">Libro Test · 1.150 preguntas</span></span>
+      <a class="ficha-back" href="../">← Mi Aula</a><span class="header-note"><span class="dot" aria-hidden="true"></span><span id="header-note-texto">Libro Test · 1.150 preguntas</span></span>
     </div>
   </header><aside class="a2-module-access"><p>Para empezar a practicar, necesitas tener acceso al Libro Test confirmado.</p><a class="primary-ux" href="../solicitud-acceso.html">Entrar / solicitar acceso →</a></aside>
 
@@ -44,9 +45,9 @@
 
       <div class="hero-card">
         <div>
-          <p class="eyebrow">Modalidad 1</p>
+          <p class="eyebrow">Ficha 1 · Practica por temas</p>
           <h1 id="titulo-config">Tests por temas</h1>
-          <p>Elige uno o varios temas, la procedencia y la cantidad. Puedes practicar en modo guiado, con corrección y explicación tras cada pregunta, o en modo examen, sin ver la respuesta hasta finalizar.</p>
+          <p>Elige tus temas y el tipo de test. Tú decides si quieres aprender paso a paso o practicar como en el examen.</p>
         </div>
         <div class="hero-pill" aria-live="polite">
           <strong id="hero-total">—</strong>
@@ -68,17 +69,17 @@
 
       <form class="panel" id="form-config" novalidate>
         <h2>Prepara tu test</h2>
-        <p class="hint" id="hint-catalogo">Solo entran preguntas aprobadas editorialmente, publicables y no bloqueadas. La selección no repite preguntas dentro de la sesión.</p>
+        <p class="hint" id="hint-catalogo">Sigue los cuatro pasos. No se repiten preguntas en el mismo test.</p>
 
         <div class="section-label">
-          <h3>Temas</h3>
+          <h3><span class="ficha-step">1</span> Elige los temas</h3>
           <span id="temas-contador">0 seleccionados</span>
         </div>
         <div class="temas-grid" id="temas-grid" role="group" aria-label="Selecciona uno o varios temas"></div>
 
         <div class="section-label">
-          <h3>Procedencia</h3>
-          <span>Se conserva en sesión, intento y progreso</span>
+          <h3><span class="ficha-step">2</span> Tipo de preguntas</h3>
+          <span>Escoge el origen de las preguntas</span>
         </div>
         <div class="segmented" role="radiogroup" aria-label="Procedencia">
           <label><input type="radio" name="procedencia" value="REALES"><span>Reales <small>examen oficial</small></span></label>
@@ -87,14 +88,14 @@
         </div>
 
         <div class="section-label">
-          <h3>Cantidad</h3>
-          <span>Solo se habilita si hay preguntas suficientes</span>
+          <h3><span class="ficha-step">3</span> Número de preguntas</h3>
+          <span>Según los temas que selecciones</span>
         </div>
         <div class="segmented" id="cantidades" role="radiogroup" aria-label="Cantidad de preguntas"></div>
 
         <div class="section-label">
-          <h3>Modo</h3>
-          <span>La clave nunca viaja al cliente en modo examen</span>
+          <h3><span class="ficha-step">4</span> Cómo quieres practicar</h3>
+          <span>Elige cuándo ver la corrección</span>
         </div>
         <div class="modo-grid">
           <div class="modo-card">

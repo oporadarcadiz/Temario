@@ -22,9 +22,10 @@
     @media(max-width:420px){.cabecera-aula-inner{width:calc(100% - 24px);gap:8px}.cabecera-aula-brand{font-size:14px;gap:7px}.cabecera-aula-brand small{font-size:.59rem;letter-spacing:0}.cabecera-aula-volver{font-size:12px;padding:8px}}
   </style>
   <link rel="stylesheet" href="../aula2-ux-20261223.css">
+  <link rel="stylesheet" href="../fichas-ux-20261223.css">
   <script src="../aula2-ux-20261223.js" defer></script>
 </head>
-<body class="a2-ux-module">
+<body class="a2-ux-module ficha-ux ficha-4">
   <header class="cabecera-aula">
     <div class="cabecera-aula-inner">
       <a class="cabecera-aula-brand" href="../" aria-label="Volver a Mi Aula">
@@ -36,11 +37,11 @@
   </header><aside class="a2-module-access"><p>Para empezar a practicar, necesitas tener acceso al Libro Test confirmado.</p><a class="primary-ux" href="../solicitud-acceso.html">Entrar / solicitar acceso →</a></aside>
   <section class="hero" aria-labelledby="f4-titulo">
     <div class="hero-inner">
-      <p class="eyebrow">Modalidad 4 · Repaso</p>
+      <p class="eyebrow">Ficha 4 · Aprende de tus errores</p>
       <h1 id="f4-titulo">Mis errores</h1>
-      <p class="lead">Aquí ves solo los errores reales que has generado en tus tests. Cuando vuelves a acertar una pregunta, pasa a superada pero conserva su historial.</p>
+      <p class="lead">Cada error es una oportunidad de mejorar. Repasa las preguntas pendientes y supera tus fallos sin perder el historial.</p>
       <div class="hero-meta">
-        <span class="pill" id="meta-usuario">Sesión: comprobando…</span>
+        <span class="pill" id="meta-usuario">Comprobando acceso…</span>
         <span class="pill pill-soft" id="meta-sync">Comprobando tu progreso</span>
       </div>
     </div>
@@ -51,7 +52,7 @@
       <div class="panel-head">
         <div>
           <p class="panel-kicker">Tu resumen</p>
-          <h2>Tu situación ahora mismo</h2>
+          <h2>Así va tu repaso</h2>
         </div>
         <button class="btn btn-secondary" id="btn-refrescar" type="button">Actualizar</button>
       </div>
@@ -68,7 +69,7 @@
       <div class="panel-head">
         <div>
           <p class="panel-kicker">Filtros</p>
-          <h2>Encuentra lo que quieres repasar</h2>
+          <h2>Filtra tus errores</h2>
         </div>
       </div>
       <div class="filters">
@@ -110,7 +111,7 @@
           <p class="muted" id="listado-sub">Preguntas cuya última respuesta fue incorrecta o en blanco.</p>
         </div>
         <div class="panel-actions">
-          <button class="btn btn-primary" id="btn-repasar" type="button">Repasar pendientes filtrados</button>
+          <button class="btn btn-primary" id="btn-repasar" type="button">Repasar selección</button>
         </div>
       </div>
       <div id="lista-errores" class="error-list" aria-live="polite"></div>
@@ -120,8 +121,8 @@
       <div class="panel-head">
         <div>
           <p class="panel-kicker">Evolución</p>
-          <h2>Estadísticas por tema</h2>
-          <p class="muted">Datos reales acumulados por tema (aciertos, errores y pendientes de repaso).</p>
+          <h2>Tu evolución por tema</h2>
+          <p class="muted">Detecta qué temas necesitas reforzar.</p>
         </div>
       </div>
       <div id="tema-stats" class="tema-stats"></div>

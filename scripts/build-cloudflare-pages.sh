@@ -39,7 +39,7 @@ cp web/aulas/tema-1/index.html "$OUT/aulas/tema-1/index.html"
 
 # Aula 2: portada aprobada y seis fichas operativas.
 cp web/aulas/subalterno/index.html "$OUT/aulas/subalterno/index.html"
-for name in aula2-client.js aula2-theme.css aula2-ux-20261223.css aula2-ux-20261223.js catalogo-publico.json solicitud-acceso.html revision-solicitudes.html revision-solicitudes.js; do
+for name in aula2-client.js aula2-theme.css aula2-ux-20261223.css aula2-ux-20261223.js fichas-ux-20261223.css catalogo-publico.json solicitud-acceso.html revision-solicitudes.html revision-solicitudes.js; do
   test -f "web/aulas/subalterno/$name"
   cp "web/aulas/subalterno/$name" "$OUT/aulas/subalterno/$name"
 done
