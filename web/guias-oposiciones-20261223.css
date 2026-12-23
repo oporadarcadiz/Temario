@@ -1,0 +1,39 @@
+/* Guías públicas · Radar Atlántico · estilos limitados al nuevo contenido. */
+.guide-discover{display:flex;flex-wrap:wrap;gap:8px 15px;align-items:center;margin-top:12px;margin-bottom:12px;padding:10px 12px;border:1px solid #d6e5ec;border-radius:10px;background:#fff;color:#0b2942;font-size:.87rem}
+.guide-discover strong{font-weight:850}.guide-discover a{color:#075f6e;font-weight:750;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+body.guide-page{background:#f5fafc;color:#1c3548}
+.guide-page .guide-wrap{width:min(980px,calc(100% - 32px));margin:0 auto;padding:10px 0 25px}
+.guide-crumb{font-size:.77rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:9px 0 13px;color:#466176}
+.guide-page a:not(.wordmark):not(.guide-primary):not(.guide-secondary){text-underline-offset:3px}
+.guide-page .guide-wrap a:not(.guide-primary):not(.guide-secondary){color:#075f6e}
+.guide-hero,.guide-panel,.guide-callout{padding:18px 22px;background:#fff;border:1px solid #d3e2e8;border-radius:14px;box-shadow:0 2px 8px #0b294209;margin-bottom:12px}
+.guide-hero{border-top:5px solid #0b8094;background:linear-gradient(180deg,#edf7f8,#fff)}
+.guide-hero .eyebrow,.guide-kicker{text-transform:uppercase;letter-spacing:.09em;color:#075f6e;font-size:.76rem;font-weight:850;margin:0 0 8px;line-height:1.35}
+.guide-hero h1{font-size:clamp(1.7rem,4.3vw,2.7rem);line-height:1.12;letter-spacing:-.03em;color:#0b2942;margin:5px 0 10px}
+.guide-intro{font-size:1.03rem;max-width:76ch;line-height:1.5;margin:0 0 13px}
+.guide-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.guide-metric{min-width:0;padding:12px 10px;background:#fff;border:1px solid #cce2e5;border-radius:10px}
+.guide-metric strong{display:block;color:#0b2942;font-size:clamp(1rem,3vw,1.55rem);line-height:1.2;font-weight:850}
+.guide-metric span{display:block;margin-top:5px;font-size:.78rem;color:#466176;line-height:1.3}
+.guide-date{font-size:.78rem;color:#466176;line-height:1.4;margin:12px 0 0}
+.guide-panel h2,.guide-callout h2{color:#0b2942;font-size:clamp(1.2rem,2.8vw,1.55rem);line-height:1.22;margin:0 0 9px}
+.guide-panel p,.guide-callout p{line-height:1.55;margin:.4rem 0 .65rem}
+.guide-panel ol,.guide-panel ul{padding-left:22px;margin:8px 0 10px;line-height:1.55}
+.guide-panel li+li{margin-top:5px}
+.guide-callout{background:#fff8e4;border-color:#e4c87d;border-left:5px solid #c58f23}
+.guide-callout .guide-kicker{color:#835709}
+.guide-actions{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:10px 0 4px}
+.guide-actions>a{font-weight:750;font-size:.89rem}
+.guide-primary,.guide-secondary{display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:11px 15px;min-height:44px;border-radius:10px;text-decoration:none;line-height:1.25;color:#0b2942;background:#f2b544;border:1px solid #d9a238;max-width:100%}
+.guide-secondary{background:#e5f4f4;color:#075f6e;border-color:#9bd2d5}
+.guide-primary:hover{background:#ffcf74}.guide-secondary:hover{background:#d3eff0}
+.guide-faq{border-top:1px solid #dce5eb;padding:11px 0 3px}
+.guide-faq h3{color:#0b2942;font-size:1rem;margin:0 0 4px;line-height:1.35;font-weight:850}
+.guide-table-wrap{overflow:auto;margin:9px 0}.guide-table{border-collapse:collapse;width:100%;font-size:.89rem;min-width:440px}
+.guide-table th,.guide-table td{text-align:left;padding:8px 9px;border-bottom:1px solid #d4e4eb;vertical-align:top}
+.guide-table thead th{background:#e8f4f6;color:#0b2942;font-weight:800}
+.guide-study{border-top:4px solid #f2b544}
+.guide-related{display:flex;flex-wrap:wrap;gap:12px 20px;font-weight:750;font-size:.85rem;padding:8px 0}
+.guide-footer{text-align:center;background:#eaf4f7;color:#466176;padding:15px;font-size:.82rem}
+.guide-page a:focus-visible{outline:3px solid #0b8094;outline-offset:3px}
+@media(max-width:600px){.guide-page .guide-wrap{width:calc(100% - 24px);padding-top:6px}.guide-hero,.guide-panel,.guide-callout{padding:14px;margin-bottom:9px}.guide-hero h1{font-size:1.8rem}.guide-intro{font-size:.93rem}.guide-metric{padding:8px 7px}.guide-metric strong{font-size:1.05rem}.guide-metric span{font-size:.72rem}.guide-actions .guide-primary,.guide-actions .guide-secondary{flex:1 1 190px}.guide-discover{margin-top:8px;gap:6px 12px;padding:9px}.guide-discover strong{width:100%}}

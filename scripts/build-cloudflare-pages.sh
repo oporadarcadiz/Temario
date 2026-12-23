@@ -7,7 +7,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/assets" "$OUT/aulas/tema-1" "$OUT/aulas/subalterno" "$OUT/functions"
 
 # Páginas públicas del radar y de las muestras gratuitas.
-for name in index.html convocatorias.html convocatoria.html estudiar.html ruta.html cuenta.html planes.html tema1-venta.html condiciones.html privacidad.html; do
+for name in index.html convocatorias.html convocatoria.html estudiar.html ruta.html cuenta.html planes.html tema1-venta.html condiciones.html privacidad.html oposiciones-subalterno-cadiz.html oposiciones-auxiliar-administrativo-diputacion-cadiz.html; do
   test -f "web/$name"
   cp "web/$name" "$OUT/$name"
 done
@@ -25,7 +25,7 @@ done
 # Alias versionado: evita servir el calendario anterior desde una caché de producción.
 cp web/calendar.js "$OUT/calendar-20261223.js"
 cp web/convocatoria.js "$OUT/convocatoria-seo2-20261223.js"
-for name in styles.css radar-atlantico.css convocatorias-compact.css; do
+for name in styles.css radar-atlantico.css convocatorias-compact.css guias-oposiciones-20261223.css; do
   test -f "web/$name"
   cp "web/$name" "$OUT/$name"
 done
