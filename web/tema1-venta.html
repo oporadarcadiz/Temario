@@ -26,6 +26,7 @@
   .producto-body .meta{margin:0;color:#5a7082;font-size:.84rem}
   .producto-actions{margin-top:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .btn-amazon{display:inline-flex;align-items:center;gap:8px;background:#F2B544;color:#0B2942;padding:11px 18px;border-radius:10px;font:800 .96rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;border:1px solid #d9a238;white-space:nowrap}
+  .btn-muestra{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#E3F3F4;color:#075F6E;border:1px solid #0B8094;padding:11px 16px;border-radius:10px;font:800 .91rem/1.2 system-ui,sans-serif;text-decoration:none;min-height:44px;max-width:100%}.btn-muestra:hover{background:#D2ECEF}.muestra-note{font-size:.77rem;line-height:1.35;color:#466176;margin:2px 0 0}.btn-muestra:focus-visible{outline:3px solid #0B8094;outline-offset:3px}
   .btn-amazon:hover{filter:brightness(.98);text-decoration:none}
   .btn-amazon:focus-visible,.producto-card .cover a:focus-visible{outline:3px solid #0B8094;outline-offset:3px}
   .badge-construccion{display:inline-flex;align-items:center;gap:6px;background:#eef4f7;color:#52697b;padding:8px 12px;border-radius:999px;font:700 .82rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid #d7e4ea}
@@ -61,8 +62,22 @@
   .masthead .wordmark{align-items:center;min-width:0}.masthead .wordmark img{order:-1;flex-shrink:0}
   .masthead nav{flex-wrap:wrap;justify-content:flex-end;min-width:0}
   @media(max-width:900px){.masthead nav{justify-content:flex-start;gap:6px 16px}.masthead nav a{display:inline-flex!important;white-space:nowrap;min-height:36px;align-items:center}}
-  @media(max-width:420px){.producto-card{flex-direction:row;gap:10px;padding:12px;align-items:center}.producto-card .cover{width:84px;flex-basis:84px}.producto-card .cover img,.producto-card .cover .cover-placeholder{width:84px}.producto-card .cover .cover-placeholder{height:112px}.btn-amazon{padding:10px 12px;font-size:.88rem}.metodo-card{padding:16px}.temario-page .lead{max-width:100%}}
+  @media(max-width:420px){.producto-card{flex-direction:row;gap:10px;padding:12px;align-items:center}.producto-card .cover{width:84px;flex-basis:84px}.producto-card .cover img,.producto-card .cover .cover-placeholder{width:84px}.producto-card .cover .cover-placeholder{height:112px}.btn-amazon,.btn-muestra{padding:9px 10px;font-size:.85rem}.metodo-card{padding:16px}.temario-page .lead{max-width:100%}}
   @media(max-width:360px){.producto-card{flex-direction:column;align-items:flex-start}.producto-card .cover{flex-basis:auto}.producto-body{width:100%}}
+  .masthead{margin-inline:auto;width:min(1240px,calc(100% - 48px));min-height:64px;gap:15px}
+  .masthead .wordmark img{width:38px!important;height:38px!important;object-fit:cover!important; margin-right:8px!important}
+  .masthead nav{gap:20px;align-items:center}
+  .temario-page{padding-top:18px}
+  .btn-muestra{justify-content:space-between;cursor:pointer}.muestra-form{margin:0;max-width:100%}.muestra-form button{max-width:100%;text-align:left}
+  @media(max-width:750px){
+    .masthead{width:calc(100% - 30px);min-height:0;padding:7px 0 5px;gap:4px}
+    .masthead .wordmark img{width:32px!important;height:32px!important}
+    .masthead nav{justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+    .masthead nav a{font-size:.77rem;min-height:30px;padding:5px 0}
+    .masthead nav .nav-account{padding:6px 10px}
+    .temario-page{width:calc(100% - 30px);padding-top:13px}
+    .temario-page .lead{font-size:.89rem;line-height:1.45;margin-bottom:12px}
+  }
 </style>
 </head>
 <body class="radar-atlantico">
@@ -82,10 +97,12 @@
       </div>
       <div class="producto-body">
         <h2>Libro Test de Subalterno y Conserje</h2>
-        <p class="desc">1.150 preguntas tipo test de oposiciones.</p>
+        <p class="desc">1.150 preguntas tipo test de oposiciones.</p><p class="meta">Con aula virtual para compradores autorizados.</p>
         <div class="producto-actions">
           <a class="btn-amazon" href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer">Comprar en Amazon <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <form class="muestra-form" method="post" action="/descargar-muestra"><button type="submit" class="btn-muestra"><span>Descargar muestra gratuita</span><span aria-hidden="true">↓</span></button></form>
         </div>
+        <p class="muestra-note">PDF gratuito · Sin registro ni correo. Solo contamos las descargas.</p>
       </div>
     </article>
 
