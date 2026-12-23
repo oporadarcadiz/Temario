@@ -86,9 +86,9 @@
  }
  async function init(){
   if(!(id&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(id))&&!(slug&&/^[a-z0-9][a-z0-9-]{0,160}$/.test(slug))){noIndexDetalle();message.textContent='El enlace no contiene un identificador válido de convocatoria.';return}
-  try{const data=await window.OpoData.loadOpportunities();const r=data.opportunities.find(x=>id?x.id===id:x.slug===slug);if(!r||r.published!==true||!r.title||!r.organism||!safeUrl(r.url)||r.approved===false||(r.publicationStatus!=null&&!['published','approved','publicada','validada','aprobado'].includes(String(r.publicationStatus).toLowerCase()))){if(data.source!=='respaldo')noIndexDetalle();message.textContent=data.source==='respaldo'?'No se ha podido consultar Supabase. La copia local puede estar desactualizada y no incluir este expediente. Inténtalo de nuevo más tarde.':'No se encuentra este expediente entre las convocatorias publicadas. Puedes volver al listado.';return}document.title=r.title+' · OpoRadarCádiz';
+  try{const data=await window.OpoData.loadOpportunities();const r=data.opportunities.find(x=>id?x.id===id:x.slug===slug);if(!r||r.published!==true||!r.title||!r.organism||!safeUrl(r.url)||r.approved===false||(r.publicationStatus!=null&&!['published','approved','publicada','validada','aprobado'].includes(String(r.publicationStatus).toLowerCase()))){if(data.source!=='respaldo')noIndexDetalle();message.textContent=data.source==='respaldo'?'No se ha podido consultar Supabase. La copia local puede estar desactualizada y no incluir este expediente. Inténtalo de nuevo más tarde.':'No se encuentra este expediente entre las convocatorias publicadas. Puedes volver al listado.';return}document.title=r.title+' · '+r.organism+' | OpoRadarCádiz';
    // SEO: only describe a published, validated record after the existing access checks.
-   const canonical=new URL('https://oporadar-cadiz.pages.dev/convocatoria.html');
+   const canonical=new URL('https://oporadar-cadiz.pages.dev/convocatoria');
    canonical.searchParams.set('id',r.id);
    let canonicalLink=document.head.querySelector('link[rel="canonical"]');
    if(!canonicalLink){canonicalLink=document.createElement('link');canonicalLink.rel='canonical';document.head.append(canonicalLink);}
