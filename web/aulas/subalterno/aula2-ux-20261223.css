@@ -80,3 +80,4 @@ html[data-a2-ui-state=autorizado] .a2-ux-request #bloque-form{display:none!impor
 .a2-ux-module .page[data-a2-progress-ready="false"] #stats,.a2-ux-module .page[data-a2-progress-ready="false"] > section:not(:first-child){display:none!important}
 .a2-ux-home .card-top{position:static;z-index:auto;width:100%}
 .a2-ux-home .card .number{z-index:0}
+.a2-ux-home #aula2-login-slot #aula2-acceso .a2-reopen{width:auto!important;min-height:36px;margin-top:3px!important;padding:7px 12px!important;font-size:.81rem!important}
