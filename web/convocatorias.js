@@ -8,22 +8,24 @@
   const storageKey='oporadar:radar:saved:v1';
   const requestedPhase=window.location?.hash?.slice(1);
   const pageStep=8;
-  let pageSize=pageStep,opportunities=[],phase=Object.hasOwn(labels,requestedPhase)?requestedPhase:'all',ready=false,onlySaved=false,archiveView=false;
+  let pageSize=pageStep,opportunities=[],phase=Object.hasOwn(labels,requestedPhase)?requestedPhase:'all',ready=false,onlySaved=false,archiveView=false,quickMode='all';
   const archiveControls=[...document.querySelectorAll('[data-archive]')];
+  const quickControls=[...document.querySelectorAll('[data-quick]')],quickNote=document.getElementById('quick-note');
   const fields={search:document.getElementById('radar-search'),place:document.getElementById('radar-place'),level:document.getElementById('radar-level'),deadline:document.getElementById('radar-deadline'),municipality:document.getElementById('radar-municipality'),category:document.getElementById('radar-category'),status:document.getElementById('radar-status'),sort:document.getElementById('radar-sort')};
   const radarFields=document.querySelector('.radar-fields');
   const legacyFavoriteNote=[...document.querySelectorAll('.opportunity-local-note')].find(note=>note.textContent.includes('Los favoritos estarán disponibles próximamente'));
   if(legacyFavoriteNote)legacyFavoriteNote.textContent='Pulsa el corazón de una ficha para seguirla. Inicia sesión para guardar tus convocatorias; los avisos por correo se activarán al conectar el servicio de suscripciones.';
   if(radarFields){
-    radarFields.hidden=true;
+    radarFields.hidden=true;radarFields.id='radar-advanced';
+    const note=document.getElementById('radar-qualification-note');if(note)note.hidden=true;
     const controls=document.createElement('div');controls.className='radar-disclosure';
-    controls.append(addText('p','radar-disclosure-copy','Buscar y filtrar convocatorias'));
-    for(const [symbol,label] of [['⌕','Abrir el buscador'],['＋','Mostrar los filtros']]){const button=document.createElement('button');button.type='button';button.className='radar-disclosure-button';button.textContent=symbol;button.setAttribute('aria-label',label);button.setAttribute('aria-expanded','false');button.addEventListener('click',()=>{const open=radarFields.hidden;radarFields.hidden=!open;button.setAttribute('aria-expanded',String(open));if(open)fields.search?.focus();});controls.append(button);}
-    radarFields.before(controls);
+    const button=document.createElement('button');button.type='button';button.className='radar-disclosure-button';
+    button.textContent='⌕  Buscar y filtrar';button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','radar-advanced');
+    button.addEventListener('click',()=>{const open=radarFields.hidden;radarFields.hidden=!open;if(note)note.hidden=!open;button.setAttribute('aria-expanded',String(open));button.textContent=open?'−  Ocultar filtros':'⌕  Buscar y filtrar';if(open)fields.search?.focus();});
+    controls.append(button);radarFields.before(controls);
   }
-  if(fields.sort?.value==='news')fields.sort.value='published';
   const fold=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  function matches(record){const text=fold(fields.search?.value),place=fields.place?.value,level=fields.level?.value,deadline=fields.deadline?.value;if(text&&!fold(record.organism+' '+record.title+' '+record.location+' '+(record.requirements||'')).includes(text))return false;if(place&&record.location!==place)return false;if(fields.municipality?.value&&record.location!==fields.municipality.value)return false;if(fields.category?.value&&record.qualificationFilter!==fields.category.value)return false;if(fields.status?.value&&effectiveState(record)!==fields.status.value)return false;if(level&&record.qualificationFilter!==level)return false;if(deadline&&deadline!=='all'){if(effectiveState(record)!=='open')return false;if(deadline==='soon'){const days=(Date.parse(record.applicationsEndOn)-Date.parse(today()))/86400000;if(!Number.isFinite(days)||days<0||days>7)return false;}}return true;}
+  function matches(record){if(quickMode==='tracking'&&!isTracking(record))return false;const text=fold(fields.search?.value),place=fields.place?.value,level=fields.level?.value,deadline=fields.deadline?.value;if(text&&!fold(record.organism+' '+record.title+' '+record.location+' '+(record.requirements||'')).includes(text))return false;if(place&&record.location!==place)return false;if(fields.municipality?.value&&record.location!==fields.municipality.value)return false;if(fields.category?.value&&record.qualificationFilter!==fields.category.value)return false;if(fields.status?.value&&effectiveState(record)!==fields.status.value)return false;if(level&&record.qualificationFilter!==level)return false;if(deadline&&deadline!=='all'){if(!isOpen(record))return false;if(deadline==='soon'&&!isSoon(record))return false;}return true;}
   const expanded=new Set();let saved=new Set();
   try { const ids=JSON.parse(localStorage.getItem(storageKey));if(Array.isArray(ids))saved=new Set(ids.filter(id=>typeof id==='string')); }catch{}
   const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -37,6 +39,14 @@
     // oficial más avanzada, sin crear una ficha nueva ni duplicar el ID.
     return window.OpoData.deriveState(record,date);
   }
+  function validISO(value){return /^\d{4}-\d{2}-\d{2}$/.test(value||'')&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;}
+  function isOpen(record,date=today()){return effectiveState(record,date)==='open'&&validISO(record.applicationsEndOn)&&record.applicationsEndOn>=date&&(!record.applicationsStartOn||(validISO(record.applicationsStartOn)&&record.applicationsStartOn<=date))&&!isArchived(record,date);}
+  function daysLeft(record,date=today()){return validISO(record.applicationsEndOn)?(Date.parse(record.applicationsEndOn)-Date.parse(date))/86400000:NaN;}
+  function isSoon(record,date=today()){return isOpen(record,date)&&daysLeft(record,date)<=7;}
+  function isTracking(record){return ['closed','lists','lists_final','exam','key','results','finished'].includes(effectiveState(record));}
+  function groupRank(record){return isSoon(record)?0:isOpen(record)?1:isTracking(record)?2:3;}
+  function activeQuick(){if(archiveView)return '';if(quickMode==='tracking')return 'tracking';if(fields.deadline?.value==='open')return 'open';if(fields.deadline?.value==='soon')return 'soon';return !fields.status?.value?'all':'';}
+
   // Excluir ofertas privadas ordinarias. También se admiten programas públicos
   // remunerados aunque los gestione una entidad colaboradora.
   function isEligibleOpportunity(record){
@@ -63,7 +73,7 @@
   function selectedRecords(){return opportunities.filter(o=>isArchived(o)===archiveView);}
   function dateLabel(iso){return new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Madrid'}).format(new Date(iso+'T12:00:00Z'));}
   function reviewAge(record,date=today()){return Math.floor((Date.parse(date+'T12:00:00Z')-Date.parse(record.reviewedOn+'T12:00:00Z'))/86400000);}
-  function countFor(key){const records=selectedRecords();return key==='all'?records.length:records.filter(o=>o.processType===key).length;}
+  function countFor(key){const records=selectedRecords().filter(o=>matches(o)&&(!onlySaved||saved.has(o.id)));return key==='all'?records.length:records.filter(o=>o.processType===key).length;}
   function addText(tag,className,value){const el=document.createElement(tag);el.className=className;el.textContent=value;return el;}
   function safeUrl(url){try{return new URL(url).protocol==='https:';}catch{return false;}}
   function officialLink(title,url){const a=document.createElement('a');a.textContent=title;a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
@@ -118,7 +128,8 @@
   }
   function lastChange(record){return verifiedEvents(record)[0]||{date:record.publishedOn,title:'Convocatoria publicada'};}
   function sorting(a,b){
-    const mode=fields.sort?.value||'published';
+    const mode=fields.sort?.value||'recommended';
+    if(mode==='recommended'){const rank=groupRank(a)-groupRank(b);if(rank)return rank;if(isOpen(a)&&isOpen(b))return a.applicationsEndOn.localeCompare(b.applicationsEndOn)||a.id.localeCompare(b.id);}
     if(mode==='published')return b.publishedOn.localeCompare(a.publishedOn)||a.id.localeCompare(b.id);
     if(mode==='modified')return lastChange(b).date.localeCompare(lastChange(a).date)||a.id.localeCompare(b.id);
     if(mode==='deadline')return (a.applicationsEndOn||'9999-12-31').localeCompare(b.applicationsEndOn||'9999-12-31')||a.id.localeCompare(b.id);
@@ -134,11 +145,17 @@
     const reference=record.expediente_oficial||record.source_reference||record.reference||record.convocationNumber||record.id;
     const count=isTemporaryRoster(record)?'Listado de '+record.rosterCapacity+' aspirantes · contrataciones según necesidad':record.places==null?'Plazas sin determinar':record.places+' '+(Number(record.places)===1?'plaza':'plazas');
     const meta=addText('p','opportunity-card-reference','Ref. '+reference+' · '+count);
-    const state=effectiveState(record);
+    let state=effectiveState(record);
+    if(state==='open'&&!isOpen(record))state='review';
     const cancellation=verifiedCancellation(record);
+    const archived=isArchived(record),soon=isSoon(record),open=isOpen(record);
+    card.dataset.state=archived?'archived':state;
+    card.dataset.urgency=soon?'soon':(!archived&&isTracking(record)?'tracking':'other');
     if(cancellation)card.classList.add('opportunity-row-cancelled');
-    const status=addText('p','opportunity-card-status',cancellation?stateLabel('cancelled'):isArchived(record)?'Archivada':stateLabel(state));
+    const status=addText('p','opportunity-card-status',cancellation?stateLabel('cancelled'):archived?'Archivada':soon?'Cierra pronto':open?'Inscripción abierta':stateLabel(state));
     link.append(head,meta,status);
+    if(open){const n=daysLeft(record);link.append(addText('p','opportunity-card-date','Hasta '+dateLabel(record.applicationsEndOn)+(n===0?' · Hoy':n===1?' · Mañana':soon?' · '+n+' días':'')));}
+    else if(!archived&&isTracking(record)){const latest=lastChange(record);if(validISO(latest.date))link.append(addText('p','opportunity-card-date','Último anuncio: '+dateLabel(latest.date)));}
     const heart=document.createElement('button');heart.type='button';heart.className='opportunity-card-heart';heart.style.setProperty('pointer-events','auto','important');heart.style.zIndex='3';const followed=saved.has(record.id);heart.textContent=followed?'♥':'♡';heart.classList.toggle('is-following',followed);heart.setAttribute('aria-pressed',String(followed));heart.setAttribute('aria-label','Seguir '+record.title);heart.title=followed?'Dejar de seguir esta convocatoria':'Seguir esta convocatoria';heart.addEventListener('click',async event=>{event.preventDefault();event.stopPropagation();await window.OpoAccountReady;const account=window.OpoAccount?.get?.();if(!account){followNotice(record);return;}const wasFollowing=saved.has(record.id);if(wasFollowing)saved.delete(record.id);else saved.add(record.id);const persisted=await save();heart.textContent=wasFollowing?'♡':'♥';heart.classList.toggle('is-following',!wasFollowing);heart.setAttribute('aria-pressed',String(!wasFollowing));heart.setAttribute('aria-label',(wasFollowing?'Seguir ':'Dejar de seguir ')+record.title);heart.title=wasFollowing?'Seguir esta convocatoria':'Dejar de seguir esta convocatoria';followNotice(record,persisted?(wasFollowing?'unfollow':'follow'):'local');});
     card.append(link,heart);
     if(cancellation){
@@ -155,23 +172,25 @@
   }
   function render(){
     if(!ready)return;
+    quickControls.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quick===activeQuick())));
+    if(quickNote)quickNote.textContent=activeQuick()==='open'?'Solo procesos con inscripción vigente según las fechas registradas. Consulta el documento oficial.':activeQuick()==='soon'?'Inscripciones que finalizan hoy o en los próximos siete días.':activeQuick()==='tracking'?'Plazos cerrados, listas, exámenes y resultados: no son nuevas inscripciones.':'Las inscripciones abiertas y las que cierran en 7 días se distinguen de los procesos ya iniciados.';
     archiveControls.forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.archive==='archived')===archiveView)));
     document.querySelectorAll('[data-phase]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.phase===phase)));
     document.querySelectorAll('[data-count]').forEach(el=>el.textContent=countFor(el.dataset.count));
     savedFilter.setAttribute('aria-pressed',String(onlySaved));savedCount.textContent=selectedRecords().filter(o=>saved.has(o.id)).length;
     const visible=selectedRecords().filter(o=>(phase==='all'||o.processType===phase)&&(!onlySaved||saved.has(o.id))&&matches(o)).sort(sorting);
-    summary.textContent=archiveView?(visible.length?`${visible.length} ${visible.length===1?'convocatoria archivada':'convocatorias archivadas'}`:'No hay convocatorias archivadas todavía'):`${visible.length} ${visible.length===1?'convocatoria revisada':'convocatorias revisadas'}`;
+    summary.textContent=archiveView?(visible.length?`${visible.length} ${visible.length===1?'convocatoria archivada':'convocatorias archivadas'}`:'No hay convocatorias archivadas todavía'):`${visible.length} ${visible.length===1?'oportunidad':'oportunidades'}${activeQuick()==='open'?' con inscripción abierta':activeQuick()==='soon'?' que cierran pronto':activeQuick()==='tracking'?' en seguimiento':''}`;
     results.replaceChildren();
     const more=document.getElementById('opportunity-more');if(more)more.hidden=true;
-    if(!visible.length){const empty=document.createElement('div');empty.className='opportunity-empty';const heading=onlySaved?'Aún no sigues procesos en esta selección':archiveView?'Aún no hay convocatorias archivadas':`Sin procesos verificados en «${labels[phase]}»`;const copy=onlySaved?'Pulsa «Seguir» en una convocatoria. Inicia sesión para conservarla en tu cuenta.':archiveView?'Aquí aparecerán dos semanas después de que se publique un resultado definitivo o cuando verifiquemos el cierre oficial. El fin del plazo de solicitudes no archiva una convocatoria.':'Consulta «Todos» para ver los procesos registrados. Se incorporarán nuevos procesos tras verificar sus documentos oficiales.';empty.append(addText('h3','',heading),addText('p','',copy));results.append(empty);return;}
-    if(!archiveView&&!onlySaved&&phase==='all'&&!fields.search?.value&&!fields.place?.value&&!fields.level?.value&&!fields.deadline?.value&&!fields.municipality?.value&&!fields.category?.value&&!fields.status?.value){results.append(newsletterCard());}
-    visible.slice(0,pageSize).forEach(record=>results.append(renderRow(record)));if(more){more.hidden=visible.length<=pageSize;more.textContent='Cargar más convocatorias ('+Math.max(0,visible.length-pageSize)+' restantes)';}
+    if(!visible.length){const empty=document.createElement('div');empty.className='opportunity-empty';const heading=activeQuick()==='open'?'No hay inscripciones abiertas que coincidan':activeQuick()==='soon'?'No hay plazos próximos a terminar que coincidan':onlySaved?'Aún no sigues procesos en esta selección':archiveView?'Aún no hay convocatorias archivadas':`Sin procesos verificados en «${labels[phase]}»`;const copy=['open','soon'].includes(activeQuick())?'Prueba otros filtros o selecciona «Todas» para ver procesos en otras fases.':onlySaved?'Pulsa «Seguir» en una convocatoria. Inicia sesión para conservarla en tu cuenta.':archiveView?'Aquí aparecerán dos semanas después de que se publique un resultado definitivo o cuando verifiquemos el cierre oficial. El fin del plazo de solicitudes no archiva una convocatoria.':'Consulta «Todos» para ver los procesos registrados. Se incorporarán nuevos procesos tras verificar sus documentos oficiales.';empty.append(addText('h3','',heading),addText('p','',copy));results.append(empty);return;}
+    visible.slice(0,pageSize).forEach(record=>results.append(renderRow(record)));if(!archiveView&&!onlySaved&&activeQuick()==='all'&&phase==='all'&&!fields.search?.value&&!fields.place?.value&&!fields.level?.value&&!fields.municipality?.value&&!fields.category?.value&&!fields.status?.value)results.append(newsletterCard());if(more){more.hidden=visible.length<=pageSize;more.textContent='Cargar más convocatorias ('+Math.max(0,visible.length-pageSize)+' restantes)';}
   }
-  document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{if(!ready)return;phase=button.dataset.phase;render();if(button.classList.contains('stage-select'))document.getElementById('convocatorias').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}));
+  document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{if(!ready)return;phase=button.dataset.phase;pageSize=pageStep;render();if(button.classList.contains('stage-select'))document.getElementById('convocatorias').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}));
   savedFilter.disabled=false;savedFilter.removeAttribute('aria-disabled');savedFilter.title='Ver mis convocatorias seguidas';savedFilter.setAttribute('aria-label','Ver mis convocatorias seguidas');savedFilter.firstChild.nodeValue='♡ Mis convocatorias ';
   savedFilter.addEventListener('click',async()=>{await window.OpoAccountReady;if(!window.OpoAccount?.get?.()){location.href='/cuenta.html';return;}onlySaved=!onlySaved;render();});
-  archiveControls.forEach(button=>button.addEventListener('click',()=>{archiveView=button.dataset.archive==='archived';render();}));
-  Object.values(fields).filter(Boolean).forEach(el=>el.addEventListener('input',()=>{pageSize=pageStep;render();}));document.getElementById('opportunity-more')?.addEventListener('click',()=>{pageSize+=pageStep;render();});
+  quickControls.forEach(button=>button.addEventListener('click',()=>{if(!ready)return;quickMode=button.dataset.quick;archiveView=false;pageSize=pageStep;if(fields.deadline)fields.deadline.value=quickMode==='open'?'open':quickMode==='soon'?'soon':'all';if(fields.status)fields.status.value='';render();}));
+  archiveControls.forEach(button=>button.addEventListener('click',()=>{archiveView=button.dataset.archive==='archived';quickMode='all';pageSize=pageStep;if(fields.deadline)fields.deadline.value='all';if(fields.status)fields.status.value='';render();}));
+  Object.values(fields).filter(Boolean).forEach(el=>el.addEventListener('input',()=>{if(el===fields.deadline||el===fields.status)quickMode='all';pageSize=pageStep;render();}));document.getElementById('opportunity-more')?.addEventListener('click',()=>{pageSize+=pageStep;render();});
   async function load(){try{await window.OpoAccountReady;try{saved=new Set(JSON.parse(localStorage.getItem(storageKey)||'[]'));}catch{saved=new Set();}const data=await window.OpoData.loadOpportunities();const seen=new Set();opportunities=data.opportunities.filter(o=>{if(!o.id||seen.has(o.id)||o.published!==true||(o.publicationStatus!=null&&!['published','approved','publicada','validada','aprobado'].includes(String(o.publicationStatus).toLowerCase()))||o.approved===false||!isEligibleOpportunity(o)||!o.title||!(o.opportunityType==='temporary_roster'?isTemporaryRoster(o):(Number.isInteger(o.places)&&o.places>=1||o.processType==='pool'&&o.places==null))||!/^\d{4}-\d{2}-\d{2}$/.test(o.publishedOn)||!/^\d{4}-\d{2}-\d{2}$/.test(o.boePublishedOn)||!/^\d{4}-\d{2}-\d{2}$/.test(o.reviewedOn))return false;try{if(new URL(o.url).protocol!=='https:'||new URL(o.boeUrl).protocol!=='https:')return false;}catch{return false;}seen.add(o.id);return true;});if(opportunities.some(o=>o.id===requestedPhase)){onlySaved=false;archiveView=isArchived(opportunities.find(o=>o.id===requestedPhase));}ready=true;
     const towns=[...new Set(opportunities.map(o=>o.location).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));const municipal=fields.municipality;if(municipal)for(const town of towns){const option=document.createElement('option');option.value=town;option.textContent=town;municipal.append(option);}
     revision.textContent=`Selección publicada (última revisión de la base: ${dateLabel(data.reviewedOn)}). Las fechas de consulta no se consideran novedades.${data.notice?' '+data.notice:''}`;render();if(opportunities.some(o=>o.id===requestedPhase))document.getElementById(requestedPhase)?.scrollIntoView({block:'start'});}catch{summary.textContent='No se han podido cargar las convocatorias.';results.replaceChildren(addText('p','opportunity-empty','Recarga la página para volver a intentarlo.'));}}
