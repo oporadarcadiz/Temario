@@ -31,7 +31,7 @@ for name in styles.css radar-atlantico.css convocatorias-compact.css guias-oposi
 done
 
 # Recursos públicos mínimos; las preguntas prémium se entregan desde Supabase.
-for name in content-sources.json convocatorias.json favicon.svg identidad-oporadar.jpg marca-faro-dorado.jpg preguntas.json subalterno.json libro-test-subalterno-portada.jpg; do
+for name in content-sources.json convocatorias.json favicon.svg identidad-oporadar.jpg marca-faro-dorado.jpg preguntas.json subalterno.json libro-test-subalterno-portada.jpg libro-test-muestra-indice.webp libro-test-muestra-preguntas.webp; do
   test -f "web/assets/$name"
   cp "web/assets/$name" "$OUT/assets/$name"
 done
