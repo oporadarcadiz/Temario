@@ -1,11 +1,8 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#F5FAFC">
-<meta name="description" content="Descubre el método progresivo de OpoRadarCádiz para estudiar la Constitución Española: comprender, localizar, memorizar y practicar. Tema 1 Visual en preparación.">
-<title>Mi método · Tema 1 Visual | OpoRadarCádiz</title>
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0B2942">
+<title>Temario · OpoRadar CADIZ</title>
+<meta name="description" content="Temario y materiales de OpoRadarCádiz. Libro Test de Subalterno y Conserje disponible en Amazon. Tema 1 de la Constitución Española en preparación.">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/radar-atlantico.css">
@@ -13,179 +10,124 @@
 <script src="/supabase-config.js" defer></script>
 <script src="/supabase-account.js" defer></script>
 <style>
-body.radar-atlantico.temario-page{background:#F5FAFC;color:#1C3548}
-.temario-page .tm-main{width:min(1080px,calc(100% - 64px));margin:0 auto;padding:52px 0 80px}
-.temario-page .tm-overline{font-size:.72rem;line-height:1.5;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#075F6E}
-.temario-page .tm-intro{max-width:790px;margin-bottom:26px}
-.temario-page .tm-intro h1{font:500 clamp(2.6rem,5.4vw,4.8rem)/1.09 var(--display,Georgia,serif);letter-spacing:-.048em;color:#0B2942;margin:15px 0 19px}
-.temario-page .tm-intro h1 em{color:#0B8094;font-style:italic}
-.temario-page .tm-lead{font-size:clamp(1.05rem,1.7vw,1.2rem);color:#3E5D6F;line-height:1.8;max-width:70ch}
-.temario-page .tm-intro-note{margin-top:14px;color:#466176;font-size:.95rem;line-height:1.65}
-.temario-page .tm-rule{border:0;background:#D2E1E6;height:1px;margin:36px 0}
-.temario-page .tm-section-title{font:500 clamp(1.8rem,2.9vw,2.7rem)/1.17 var(--display,Georgia,serif);color:#0B2942;letter-spacing:-.025em;margin:8px 0 10px}
-.temario-page .tm-section-desc{max-width:74ch;font-size:.98rem;color:#466176;line-height:1.7;margin-bottom:20px}
-.temario-page .tm-method{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;list-style:none;padding:0;margin:22px 0 0;border-top:2px solid #0B8094;border-bottom:1px solid #CADDE2}
-.temario-page .tm-method li{padding:20px 18px 20px 0;margin:0;min-width:0}
-.temario-page .tm-method li+li{padding-left:18px;border-left:1px solid #CADDE2}
-.temario-page .tm-method-index{display:block;font-size:.72rem;letter-spacing:.12em;color:#075F6E;font-weight:800;margin-bottom:8px}
-.temario-page .tm-method h2{font-family:var(--sans,'DM Sans',sans-serif);font-size:1.025rem;line-height:1.35;color:#0B2942;margin:0 0 9px;font-weight:800}
-.temario-page .tm-method p{font-size:.88rem;line-height:1.65;color:#466176;margin:0}
-.temario-page .tm-bridge-line{margin:24px 0 0;font-weight:700;font-size:1rem;color:#075F6E}
-.temario-page .tm-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:20px}
-.temario-page .tm-mini{border:1px solid #D3E1E6;background:#fff;border-radius:12px;padding:15px 17px;min-height:100px;box-shadow:0 2px 8px #0B294207}
-.temario-page .tm-mini-head{display:flex;align-items:center;gap:9px;margin-bottom:7px}
-.temario-page .tm-mini-num{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;background:#DDF1F4;color:#075F6E;font-size:.73rem;font-weight:850}
-.temario-page .tm-mini h3{font:800 .92rem/1.3 var(--sans,'DM Sans',sans-serif);color:#0B2942;margin:0}
-.temario-page .tm-mini p{font-size:.85rem;line-height:1.55;color:#466176;margin:0}
-.temario-page .tm-bonus{margin-top:14px;padding:14px 17px;border:1px solid #BBD4DD;border-radius:12px;background:#EAF5F8;color:#31536A;font-size:.9rem;line-height:1.7}
-.temario-page .tm-bonus strong{color:#0B2942}
-.temario-page .tm-product{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:25px;border:1px solid #BBD4DD;background:linear-gradient(112deg,#EAF5F8,#FFFFFF);border-radius:17px;padding:26px;margin-top:25px}
-.temario-page .tm-cover{width:112px;aspect-ratio:3/4.2;padding:12px 9px;background:#0B2942;color:#F2B544;border-left:7px solid #D2A044;box-shadow:9px 9px 0 #C9DBE3;display:flex;flex-direction:column;justify-content:space-between;text-align:center;transform:rotate(-3deg);border-radius:3px 7px 7px 3px}
-.temario-page .tm-cover small{font-size:.55rem;font-weight:800;letter-spacing:.09em;color:#D4E8ED}
-.temario-page .tm-cover strong{font:600 1rem/1.13 var(--display,Georgia,serif);color:#fff}
-.temario-page .tm-product h2{font:500 clamp(1.5rem,2.9vw,2.1rem)/1.22 var(--display,Georgia,serif);color:#0B2942;margin:8px 0}
-.temario-page .tm-product p{color:#466176;font-size:.92rem;line-height:1.68}
-.temario-page .tm-status{display:inline-flex;align-items:center;gap:8px;color:#075F6E;background:#DDF0F4;padding:6px 10px;border-radius:7px;font-size:.79rem;font-weight:800}
-.temario-page .tm-status:before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#0B8094}
-.temario-page .tm-book-note{margin-top:12px;font-size:.81rem!important}
-.temario-page .tm-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:18px}
-.temario-page .tm-btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;min-height:43px;border:1.5px solid #0B8094;border-radius:9px;background:#0B8094;color:white;font-weight:800;font-size:.88rem;text-decoration:none;line-height:1.3}
-.temario-page .tm-btn:hover{background:#075F6E;color:white}
-.temario-page .tm-btn-outlined{background:transparent;color:#075F6E}
-.temario-page .tm-btn-outlined:hover{background:#DDF0F4;color:#075F6E}
-.temario-page .tm-access{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:start;padding-top:8px}
-.temario-page .tm-access h2{font:500 clamp(1.55rem,2.6vw,2.2rem)/1.2 var(--display,Georgia,serif);color:#0B2942;margin:8px 0 13px}
-.temario-page .tm-access p{font-size:.92rem;color:#466176;line-height:1.75}
-.temario-page .tm-steps{list-style:none;padding:0;margin:0}
-.temario-page .tm-steps li{display:flex;gap:12px;font-size:.87rem;line-height:1.6;padding:9px 0;border-bottom:1px solid #D2E1E6;color:#466176}
-.temario-page .tm-steps li:first-child{padding-top:0}
-.temario-page .tm-steps b{color:#075F6E;flex-shrink:0}
-.temario-page .tm-faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
-.temario-page .tm-faq details{border:1px solid #D2E1E6;border-radius:10px;background:white;padding:13px 15px}
-.temario-page .tm-faq summary{font-weight:800;color:#0B2942;font-size:.89rem;cursor:pointer}
-.temario-page .tm-faq p{font-size:.85rem;line-height:1.65;color:#466176;padding-top:10px}
-.temario-page .tm-end{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-top:36px;background:#0B2942;border-radius:16px;padding:22px 25px}
-.temario-page .tm-end h2{font:500 1.5rem/1.25 var(--display,Georgia,serif);color:#fff;margin-bottom:6px}
-.temario-page .tm-end p{color:#C7DBE5;font-size:.88rem;line-height:1.55}
-.temario-page .tm-end .tm-btn{background:#F2B544;color:#0B2942;border-color:#F2B544;flex-shrink:0}
-.temario-page .tm-end .tm-btn:hover{background:#FFD36B}
-.temario-page .tm-footer{width:min(1080px,calc(100% - 64px));margin:0 auto;padding:24px 0 30px;border-top:1px solid #D2E1E6;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;color:#466176;font-size:.83rem}
-.temario-page .tm-footer a{color:#075F6E}
-@media(max-width:850px){.temario-page .tm-method{grid-template-columns:repeat(2,minmax(0,1fr));border-top:0}.temario-page .tm-method li{padding:16px!important;border-left:0!important;border-top:2px solid #0B8094}.temario-page .tm-method li:nth-child(odd){padding-left:0!important}.temario-page .tm-method li:nth-child(even){border-left:1px solid #CADDE2!important}.temario-page .tm-mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.temario-page .tm-access{grid-template-columns:1fr}}
-@media(max-width:600px){.temario-page .tm-main,.temario-page .tm-footer{width:calc(100% - 38px)}.temario-page .tm-main{padding:35px 0 54px}.temario-page .tm-intro h1{font-size:clamp(2.35rem,11vw,3.7rem)}.temario-page .tm-method{grid-template-columns:1fr}.temario-page .tm-method li{padding:14px 0!important;border-left:0!important}.temario-page .tm-method li:nth-child(even){border-left:0!important}.temario-page .tm-mini-grid{grid-template-columns:1fr 1fr;gap:9px}.temario-page .tm-mini{padding:12px;min-height:0}.temario-page .tm-mini-head{align-items:flex-start;gap:7px}.temario-page .tm-mini h3{font-size:.84rem}.temario-page .tm-mini p{font-size:.8rem}.temario-page .tm-product{grid-template-columns:75px minmax(0,1fr);gap:16px;padding:17px}.temario-page .tm-cover{width:70px;padding:8px 4px}.temario-page .tm-cover strong{font-size:.64rem}.temario-page .tm-cover small{font-size:.42rem}.temario-page .tm-actions{flex-direction:column;align-items:stretch}.temario-page .tm-faq{grid-template-columns:1fr}.temario-page .tm-end{align-items:flex-start;flex-direction:column}.temario-page .tm-end .tm-btn{width:100%}}
-@media(prefers-reduced-motion:reduce){.temario-page *{scroll-behavior:auto!important}}
+  .temario-page{padding:28px 0 40px}
+  .temario-page .eyebrow{display:inline-block;font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#0B8094;margin:0 0 8px}
+  .temario-page h1{margin:0 0 8px;font-size:clamp(1.8rem,4.2vw,3rem);line-height:1.1;letter-spacing:-.03em;color:#0B2942}
+  .temario-page .lead{margin:0 0 22px;color:#425d70;max-width:52ch;font-size:1rem}
+  .catalogo{display:flex;flex-direction:column;gap:14px;max-width:860px}
+  .producto-card{display:flex;align-items:stretch;gap:18px;background:#F5FAFC;border:1px solid #d7e4ea;border-radius:16px;padding:14px 18px;min-height:150px;box-shadow:0 1px 2px rgba(11,41,66,.04)}
+  .producto-card .cover{flex:0 0 96px;width:96px;display:flex;align-items:center;justify-content:center}
+  .producto-card .cover a,.producto-card .cover .cover-static{display:block;line-height:0;border-radius:6px}
+  .producto-card .cover img{display:block;width:96px;height:auto;max-height:170px;object-fit:contain;border-radius:6px;border:1px solid #d9e3e8;background:#fff}
+  .producto-card .cover .cover-placeholder{width:96px;height:128px;border-radius:6px;border:1px solid #d9e3e8;background:linear-gradient(160deg,#173a57,#0B2942);display:flex;align-items:center;justify-content:center;color:#d8e6ef;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-align:center;padding:10px}
+  .producto-body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:4px 0}
+  .producto-body h2{margin:0;font-size:1.28rem;line-height:1.2;color:#0B2942;letter-spacing:-.01em}
+  .producto-body .desc{margin:0;color:#425d70;font-size:.98rem;line-height:1.45}
+  .producto-body .meta{margin:0;color:#5a7082;font-size:.84rem}
+  .producto-actions{margin-top:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn-amazon{display:inline-flex;align-items:center;gap:8px;background:#F2B544;color:#0B2942;padding:11px 18px;border-radius:10px;font:800 .96rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;border:1px solid #d9a238;white-space:nowrap}
+  .btn-amazon:hover{filter:brightness(.98);text-decoration:none}
+  .btn-amazon:focus-visible,.producto-card .cover a:focus-visible{outline:3px solid #0B8094;outline-offset:3px}
+  .badge-construccion{display:inline-flex;align-items:center;gap:6px;background:#eef4f7;color:#52697b;padding:8px 12px;border-radius:999px;font:700 .82rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid #d7e4ea}
+  .producto-card.is-soon .cover img,.producto-card.is-soon .cover-placeholder{opacity:.88}
+  .producto-card.is-soon .producto-body h2{color:#183a54}
+  .nota-catalogo{margin:18px 0 0;color:#5a7082;font-size:.84rem;max-width:860px}
+  .metodo{margin-top:34px;max-width:860px}
+  .metodo h2{margin:0 0 14px;font-size:clamp(1.45rem,3vw,2rem);line-height:1.2;color:#0B2942;letter-spacing:-.02em}
+  .metodo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .metodo-card{background:#fff;border:1px solid #d7e4ea;border-radius:14px;padding:20px}
+  .metodo-card .eyebrow{margin-bottom:6px}
+  .metodo-card h3{margin:0 0 8px;font-size:1.08rem;color:#0B2942}
+  .metodo-card p{margin:0;color:#52697b;font-size:.94rem;line-height:1.55}
+  @media (max-width:700px){
+    .producto-card{gap:14px;padding:14px;min-height:0;align-items:flex-start}
+    .producto-card .cover{flex-basis:84px;width:84px}
+    .producto-card .cover img,.producto-card .cover .cover-placeholder{width:84px}
+    .producto-card .cover .cover-placeholder{height:112px}
+    .producto-body h2{font-size:1.12rem}
+    .metodo-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:420px){
+    .producto-card{flex-direction:column;align-items:flex-start}
+    .producto-card .cover{flex-basis:auto;width:100px}
+    .producto-card .cover img,.producto-card .cover .cover-placeholder{width:100px}
+  }
+
+  .temario-page{width:min(1080px,calc(100% - 38px));max-width:100%;margin-inline:auto}
+  .catalogo,.metodo,.nota-catalogo{width:min(860px,100%);min-width:0}
+  .producto-card,.producto-body,.metodo-card{max-width:100%;min-width:0;overflow-wrap:anywhere}
+  .producto-card .cover .cover-placeholder{flex-direction:column;justify-content:center;line-height:1.35;font-size:.57rem;letter-spacing:.01em;padding:5px}
+  .btn-amazon{max-width:100%;white-space:normal;min-height:44px}
+  .masthead .wordmark{align-items:center;min-width:0}.masthead .wordmark img{order:-1;flex-shrink:0}
+  .masthead nav{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+  @media(max-width:900px){.masthead nav{justify-content:flex-start;gap:6px 16px}.masthead nav a{display:inline-flex!important;white-space:nowrap;min-height:36px;align-items:center}}
+  @media(max-width:420px){.producto-card{flex-direction:row;gap:10px;padding:12px;align-items:center}.producto-card .cover{width:84px;flex-basis:84px}.producto-card .cover img,.producto-card .cover .cover-placeholder{width:84px}.producto-card .cover .cover-placeholder{height:112px}.btn-amazon{padding:10px 12px;font-size:.88rem}.metodo-card{padding:16px}.temario-page .lead{max-width:100%}}
+  @media(max-width:360px){.producto-card{flex-direction:column;align-items:flex-start}.producto-card .cover{flex-basis:auto}.producto-body{width:100%}}
 </style>
-<link rel="canonical" href="https://temario-dvd.pages.dev/tema1-venta.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="OpoRadarCádiz">
-<meta property="og:title" content="Mi método · Tema 1 Visual | OpoRadarCádiz">
-<meta property="og:description" content="Descubre el método progresivo de OpoRadarCádiz para estudiar la Constitución Española: comprender, localizar, memorizar y practicar. Tema 1 Visual en preparación.">
-<meta property="og:url" content="https://temario-dvd.pages.dev/tema1-venta.html">
-<meta property="og:image" content="https://temario-dvd.pages.dev/assets/marca-faro-dorado.jpg">
-<meta property="og:locale" content="es_ES">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Mi método · Tema 1 Visual | OpoRadarCádiz">
-<meta name="twitter:description" content="Descubre el método progresivo de OpoRadarCádiz para estudiar la Constitución Española: comprender, localizar, memorizar y practicar. Tema 1 Visual en preparación.">
-<meta name="twitter:image" content="https://temario-dvd.pages.dev/assets/marca-faro-dorado.jpg">
 </head>
-<body class="radar-atlantico temario-page">
+<body class="radar-atlantico">
 <a class="skip" href="#contenido">Ir al contenido</a>
-<header class="masthead">
-<a class="wordmark" href="/">Opo<b>Radar</b><small>CADIZ</small></a>
-<nav aria-label="Navegación principal">
-<a href="/convocatorias.html">Convocatorias</a>
-<a href="/tema1-venta.html" aria-current="page">Temarios</a>
-<a href="/ruta.html">Planificador</a>
-<a href="/cuenta.html">Mi cuenta</a>
-</nav>
-</header>
-<main id="contenido" class="tm-main">
-<section class="tm-intro" aria-labelledby="metodo-title">
-<p class="tm-overline">Mi método de estudio · 4 niveles, 4 vueltas a cada tema</p>
-<h1 id="metodo-title">No vayas al examen<br><em>en blanco.</em></h1>
-<p class="tm-lead">Estudia cada tema en cuatro niveles. Empiezas con una idea general y vuelves sobre él para comprenderlo, relacionarlo, memorizarlo y practicar.</p>
-<p class="tm-intro-note">Cuatro vueltas al mismo tema, cada una con un objetivo: <strong>afianzar lo aprendido y llegar mejor preparado a tu oposición.</strong></p>
-</section>
+<header class="masthead"><a class="wordmark" href="/" aria-label="OpoRadarCádiz, inicio"><img src="/assets/marca-faro-dorado.jpg" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;border-radius:6px;margin-right:8px">Opo<b>Radar</b><small>CADIZ</small></a><nav aria-label="Principal"><a href="/convocatorias.html">Convocatorias</a><a href="/estudiar.html">Estudiar</a><a href="/tema1-venta.html" aria-current="page">Temario</a><a href="/planes.html">Planes</a><a href="/ruta.html">Planificador</a><a href="/cuenta.html">Mi cuenta</a></nav></header>
+<main id="contenido" class="wrap temario-page">
+  <p class="eyebrow">Temario y materiales</p>
+  <h1>Temario</h1>
+  <p class="lead">Materiales de estudio de OpoRadarCádiz, con acceso directo a la compra oficial en Amazon cuando estén disponibles.</p>
 
-<section aria-label="Los cuatro niveles de mi método">
-<ol class="tm-method">
-<li><span class="tm-method-index">NIVEL 01 · PRIMERA VUELTA</span><h2>Activación mental</h2><p>Consigue una visión general y comprende las ideas esenciales con esquemas y ejercicios breves.</p></li>
-<li><span class="tm-method-index">NIVEL 02 · SEGUNDA VUELTA</span><h2>Entrenando el ojo clínico</h2><p>Vuelve al tema para localizar artículos, relacionar conceptos y distinguir los detalles.</p></li>
-<li><span class="tm-method-index">NIVEL 03 · TERCERA VUELTA</span><h2>Dominio del lenguaje</h2><p>Afianza lo anterior y aprende la terminología y las formulaciones habituales del examen.</p></li>
-<li><span class="tm-method-index">NIVEL 04 · CUARTA VUELTA</span><h2>Test online</h2><p>Pon a prueba lo aprendido con preguntas tipo test. Los recursos online se abren según su modalidad de acceso.</p></li>
-</ol>
-<p class="tm-bridge-line">En cada vuelta reconoces más, dudas menos y refuerzas lo que necesitas para el examen.</p>
-<p class="tm-book-note"><strong>Aclaración:</strong> el libro físico tiene tres niveles; la cuarta vuelta es práctica online.</p>
-</section>
+  <div class="catalogo" aria-label="Productos de temario">
+    <article class="producto-card">
+      <div class="cover">
+        <a href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer" aria-label="Abrir la página de compra en Amazon del Libro Test de Subalterno y Conserje">
+          <img src="/assets/libro-test-subalterno-portada.jpg" alt="Portada del libro «Libro Test de Subalterno y Conserje» de OpoRadarCádiz, con 1.150 preguntas tipo test de oposiciones" width="480" height="644" loading="eager" decoding="async">
+        </a>
+      </div>
+      <div class="producto-body">
+        <h2>Libro Test de Subalterno y Conserje</h2>
+        <p class="desc">1.150 preguntas tipo test de oposiciones.</p>
+        <div class="producto-actions">
+          <a class="btn-amazon" href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer">Comprar en Amazon <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+      </div>
+    </article>
 
-<hr class="tm-rule">
+    <article class="producto-card is-soon" aria-label="Tema 1 Constitución Española, en construcción">
+      <div class="cover">
+        <div class="cover-static" aria-hidden="true">
+          <div class="cover-placeholder">TEMA 1<br>CONSTITUCIÓN</div>
+        </div>
+      </div>
+      <div class="producto-body">
+        <h2>Tema 1 · Constitución Española</h2>
+        <p class="desc">Próximamente disponible</p>
+        <div class="producto-actions">
+          <span class="badge-construccion" aria-label="En construcción"><span aria-hidden="true">🚧</span> En construcción</span>
+        </div>
+      </div>
+    </article>
+  </div>
 
-<section aria-labelledby="dentro">
-<p class="tm-overline">Ahora sí, conoce el Tema 1</p>
-<h2 id="dentro" class="tm-section-title">Todo encaja, pieza a pieza.</h2>
-<p class="tm-section-desc">El libro lleva este método a la Constitución Española. Estos son algunos de sus elementos, explicados en pequeñas dosis:</p>
-<div class="tm-mini-grid">
-<article class="tm-mini"><div class="tm-mini-head"><span class="tm-mini-num">01</span><h3>Nivel 1 · Visual</h3></div><p>La base explicada con esquemas y palabras claras.</p></article>
-<article class="tm-mini"><div class="tm-mini-head"><span class="tm-mini-num">02</span><h3>Nivel 2 · Navegación</h3></div><p>Artículos, estructura y conceptos relacionados.</p></article>
-<article class="tm-mini"><div class="tm-mini-head"><span class="tm-mini-num">03</span><h3>Nivel 3 · Precisión</h3></div><p>Vocabulario y formulaciones propias del examen.</p></article>
-<article class="tm-mini"><div class="tm-mini-head"><span class="tm-mini-num">04</span><h3>Ejercicios breves</h3></div><p>Pequeñas actividades para recordar y comprobar.</p></article>
-<article class="tm-mini"><div class="tm-mini-head"><span class="tm-mini-num">05</span><h3>Saber Más</h3></div><p>Ampliación prevista en papel, pendiente de aprobación editorial.</p></article>
-<article class="tm-mini"><div class="tm-mini-head"><span class="tm-mini-num">06</span><h3>QR y práctica online</h3></div><p>Preguntas y apoyo digital vinculados al tema, sujetos a acceso y revisión.</p></article>
-</div>
-<p class="tm-bonus"><strong>Y para afianzar cada vuelta:</strong> preguntas reales de exámenes anteriores y juegos de repaso. <strong>Próximamente:</strong> nuevos pódcast y vídeos educativos. Los recursos complementarios se ofrecen según su disponibilidad y las condiciones de acceso.</p>
-</section>
+  <p class="nota-catalogo">La compra se realiza en Amazon. OpoRadarCádiz no gestiona pagos en esta web.</p>
 
-<section id="libro" class="tm-product" aria-labelledby="libro-title">
-<div class="tm-cover" role="img" aria-label="Representación ilustrativa, no definitiva, del libro Tema 1 Visual"><small>OPORADARCÁDIZ</small><strong>CONSTITUCIÓN ESPAÑOLA</strong><small>TEMA 1 · VISUAL</small></div>
-<div>
-<span class="tm-status">Libro en preparación</span>
-<h2 id="libro-title">Tema 1 Visual · Constitución Española</h2>
-<p>Un libro físico para seguir el método en orden, sin saltar directamente a memorizar. La edición está prevista en papel mediante Amazon KDP.</p>
-<p class="tm-book-note"><strong>Precio y fecha todavía sin confirmar.</strong> No se admiten compras ni pagos en esta web. La venta depende de la revisión editorial y de las pruebas de impresión.</p>
-<div class="tm-actions">
-<a class="tm-btn" href="/estudiar.html#practica">Probar preguntas gratuitas</a>
-<a class="tm-btn tm-btn-outlined" href="/cuenta.html">Crear una cuenta gratis</a>
-</div>
-</div>
-</section>
-
-<hr class="tm-rule">
-
-<section class="tm-access" aria-labelledby="extras-title">
-<div>
-<p class="tm-overline">Después del libro</p>
-<h2 id="extras-title">El papel te guía. El aula te ayuda a practicar.</h2>
-<p>El Aula OpoRadar ofrece materiales complementarios protegidos, como juegos, tests y recursos audiovisuales, según su disponibilidad. Tener una cuenta gratuita no da acceso a ese contenido privado.</p>
-</div>
-<div>
-<p class="tm-overline" style="margin-bottom:12px">Cuando la venta esté autorizada</p>
-<ol class="tm-steps">
-<li><b>01</b><span>Compra el libro físico en el enlace oficial de Amazon, cuando se publique.</span></li>
-<li><b>02</b><span>Entra en tu cuenta y solicita la verificación de compra cuando el proceso esté habilitado.</span></li>
-<li><b>03</b><span>Tras la comprobación y aprobación, accede a los complementos autorizados. Introducir un número de pedido no desbloquea nada por sí solo.</span></li>
-</ol>
-</div>
-</section>
-
-<section aria-labelledby="dudas-title" style="margin-top:42px">
-<p class="tm-overline">Preguntas frecuentes</p>
-<h2 id="dudas-title" class="tm-section-title">Sin letra pequeña.</h2>
-<div class="tm-faq">
-<details><summary>¿Puedo comprar ya el libro?</summary><p>No. Todavía no hay precio ni fecha de lanzamiento aprobados. Se anunciará cuando se completen las revisiones correspondientes.</p></details>
-<details><summary>¿Qué parte puedo probar gratis?</summary><p>La muestra pública de preguntas disponible en Estudiar. Es independiente del libro y del Aula privada de compradores.</p></details>
-<details><summary>¿Incluye PDF o Kindle?</summary><p>La edición prevista se distribuirá solo en papel. No se ofrece PDF descargable, eBook ni Kindle del libro desde esta web.</p></details>
-<details><summary>¿Registrarme desbloquea los juegos privados?</summary><p>No. La cuenta gratuita sirve para guardar preferencias y progreso. El acceso protegido requiere verificación y autorización de compra.</p></details>
-</div>
-</section>
-
-<section class="tm-end" aria-labelledby="end-title">
-<div><h2 id="end-title">Prueba primero. Decide después.</h2><p>Empieza con las preguntas gratuitas del radar mientras preparamos la edición del Tema 1.</p></div>
-<a class="tm-btn" href="/estudiar.html#practica">Empezar gratis</a>
-</section>
+  <section class="metodo" aria-labelledby="metodo-title">
+    <p class="eyebrow">Método OpoRadar</p>
+    <h2 id="metodo-title">Un método visual para estudiar con criterio</h2>
+    <div class="metodo-grid">
+      <article class="metodo-card">
+        <p class="eyebrow">Nivel 1</p>
+        <h3>Comprende</h3>
+        <p>Esquemas y conceptos clave para construir una base clara antes de memorizar.</p>
+      </article>
+      <article class="metodo-card">
+        <p class="eyebrow">Nivel 2</p>
+        <h3>Localiza</h3>
+        <p>Relaciona artículos, ideas y datos importantes para saber dónde está cada cosa.</p>
+      </article>
+      <article class="metodo-card">
+        <p class="eyebrow">Nivel 3</p>
+        <h3>Precisa</h3>
+        <p>Afina enunciados y terminología con la exactitud que exige un examen.</p>
+      </article>
+    </div>
+  </section>
 </main>
-<footer class="tm-footer">
-<span>© OpoRadarCádiz · Tema 1 Visual</span>
-<span><a href="/privacidad.html">Privacidad</a> · <a href="/condiciones.html">Condiciones</a> · <a href="mailto:oporadarcadiz@gmail.com">Contacto</a></span>
-</footer>
-</body>
-</html>
+<footer class="wrap" style="padding:28px 0 36px;color:#5a7082;font-size:.86rem">OpoRadarCádiz · <a href="/">Inicio</a> · <a href="/privacidad.html">Privacidad</a> · <a href="/condiciones.html">Condiciones</a></footer>
+</body></html>
