@@ -24,6 +24,7 @@ for name in account-events.js account-login.js account-page.js account-sync.js a
 done
 # Alias versionado: evita servir el calendario anterior desde una caché de producción.
 cp web/calendar.js "$OUT/calendar-20261223.js"
+cp web/convocatoria.js "$OUT/convocatoria-seo-20261223.js"
 for name in styles.css radar-atlantico.css convocatorias-compact.css; do
   test -f "web/$name"
   cp "web/$name" "$OUT/$name"

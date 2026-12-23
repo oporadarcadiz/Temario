@@ -10,4 +10,4 @@ Disallow: /migrations/
 Disallow: /tests/
 Disallow: /admin/
 
-Sitemap: https://temario-dvd.pages.dev/sitemap.xml
+Sitemap: https://oporadar-cadiz.pages.dev/sitemap.xml

@@ -81,8 +81,23 @@
   const stageSection=el('section','detail-block');stageSection.append(el('h2','','Fases del proceso'));const stageList=el('div','detail-phase-list');for(const [key,label] of stages){const item=r.milestones?.[key];const box=el('div','detail-phase');box.append(el('strong','',label),el('span','',item&&visibleEvent(item)&&validDate(item.publishedOn)&&safeUrl(item.url)?'Publicado: '+niceDate(item.publishedOn):'Pendiente de publicación'));stageList.append(box)}stageSection.append(stageList);mount.append(stageSection);
   const notice=el('section','detail-block');notice.append(el('p','detail-notice','Consulta siempre el expediente oficial antes de presentar una solicitud.'));mount.append(notice);
  }
+ function noIndexDetalle(){
+  let tag=document.head.querySelector('meta[name="robots"]');if(!tag){tag=document.createElement('meta');tag.name='robots';document.head.append(tag);}tag.content='noindex,follow';
+ }
  async function init(){
-  if(!(id&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(id))&&!(slug&&/^[a-z0-9][a-z0-9-]{0,160}$/.test(slug))){message.textContent='El enlace no contiene un identificador válido de convocatoria.';return}
-  try{const data=await window.OpoData.loadOpportunities();const r=data.opportunities.find(x=>id?x.id===id:x.slug===slug);if(!r||r.published!==true||!r.title||!r.organism||!safeUrl(r.url)||r.approved===false||(r.publicationStatus!=null&&!['published','approved','publicada','validada','aprobado'].includes(String(r.publicationStatus).toLowerCase()))){message.textContent=data.source==='respaldo'?'No se ha podido consultar Supabase. La copia local puede estar desactualizada y no incluir este expediente. Inténtalo de nuevo más tarde.':'No se encuentra este expediente entre las convocatorias publicadas. Puedes volver al listado.';return}document.title=r.title+' · OpoRadarCádiz';show(r);if(data.source==='respaldo')mount.prepend(el('p','detail-notice','Aviso: se muestra la copia local de respaldo porque Supabase no está disponible. Comprueba siempre el expediente oficial.'))}catch{message.textContent='No ha sido posible cargar la ficha. Vuelve al listado e inténtalo de nuevo.'}
+  if(!(id&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(id))&&!(slug&&/^[a-z0-9][a-z0-9-]{0,160}$/.test(slug))){noIndexDetalle();message.textContent='El enlace no contiene un identificador válido de convocatoria.';return}
+  try{const data=await window.OpoData.loadOpportunities();const r=data.opportunities.find(x=>id?x.id===id:x.slug===slug);if(!r||r.published!==true||!r.title||!r.organism||!safeUrl(r.url)||r.approved===false||(r.publicationStatus!=null&&!['published','approved','publicada','validada','aprobado'].includes(String(r.publicationStatus).toLowerCase()))){if(data.source!=='respaldo')noIndexDetalle();message.textContent=data.source==='respaldo'?'No se ha podido consultar Supabase. La copia local puede estar desactualizada y no incluir este expediente. Inténtalo de nuevo más tarde.':'No se encuentra este expediente entre las convocatorias publicadas. Puedes volver al listado.';return}document.title=r.title+' · OpoRadarCádiz';
+   // SEO: only describe a published, validated record after the existing access checks.
+   const canonical=new URL('https://oporadar-cadiz.pages.dev/convocatoria.html');
+   canonical.searchParams.set('id',r.id);
+   let canonicalLink=document.head.querySelector('link[rel="canonical"]');
+   if(!canonicalLink){canonicalLink=document.createElement('link');canonicalLink.rel='canonical';document.head.append(canonicalLink);}
+   canonicalLink.href=canonical.href;
+   const description=(r.title+' · '+r.organism+'. Consulta plazos, anuncios y documentos oficiales en OpoRadarCádiz.').slice(0,200);
+   const setMeta=(attribute,name,value)=>{let item=document.head.querySelector('meta['+attribute+'="'+name+'"]');if(!item){item=document.createElement('meta');item.setAttribute(attribute,name);document.head.append(item);}item.content=value;};
+   setMeta('name','description',description);
+   setMeta('property','og:title',document.title);setMeta('property','og:description',description);setMeta('property','og:url',canonical.href);
+   setMeta('name','twitter:title',document.title);setMeta('name','twitter:description',description);
+   show(r);if(data.source==='respaldo')mount.prepend(el('p','detail-notice','Aviso: se muestra la copia local de respaldo porque Supabase no está disponible. Comprueba siempre el expediente oficial.'))}catch{message.textContent='No ha sido posible cargar la ficha. Vuelve al listado e inténtalo de nuevo.'}
  }init();
 })();
