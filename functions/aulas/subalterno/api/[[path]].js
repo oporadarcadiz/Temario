@@ -659,6 +659,34 @@ async function handle(ctx) {
   }
 
   // Panel de administración (solo administradoras registradas).
+  // Métricas agregadas y de solo lectura; el acceso requiere la misma guarda del panel.
+  if (p === '/admin/muestra-descargas') {
+    if(method !== 'GET') throw err(405,'OPERACION_NO_VALIDA','Operación no disponible.');
+    await requireAdmin(ctx, req);
+    const fecha = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'})
+      .formatToParts(new Date()).reduce((acc,part) => ({...acc,[part.type]:part.value}),{});
+    const hoy = fecha.year+'-'+fecha.month+'-'+fecha.day;
+    const inicio7 = new Date(Date.parse(hoy+'T00:00:00Z')-6*86400000).toISOString().slice(0,10);
+    let hoyTotal=0, semana=0, total=0, cursor=null;
+    for (;;) {
+      const rows=await sb(ctx,'GET','muestra_libro_descargas_diarias',{
+        query:'?select=dia,descargas&order=dia.desc&limit=500'+(cursor?'&dia=lt.'+encodeURIComponent(cursor):'')
+      });
+      if(!Array.isArray(rows)) throw err(502,'ESTADISTICAS_NO_DISPONIBLES','No se han podido consultar las descargas.');
+      if(!rows.length)break;
+      for(const row of rows){
+        const n=Number(row.descargas);
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(row.dia)||!Number.isSafeInteger(n)||n<0||(cursor&&row.dia>=cursor))
+          throw err(502,'ESTADISTICAS_NO_DISPONIBLES','No se han podido consultar las descargas.');
+        total+=n;
+        if(row.dia===hoy)hoyTotal+=n;
+        if(row.dia>=inicio7&&row.dia<=hoy)semana+=n;
+      }
+      const ultimo=rows[rows.length-1].dia;
+      cursor=ultimo;
+    }
+    return ok({hoy:hoyTotal,ultimos7dias:semana,total});
+  }
   if (p === '/admin/resumen' && method === 'GET') {
     const admin = await requireAdmin(ctx, req);
     const rows = await sb(ctx, 'GET', 'aula2_solicitud_acceso', { query: '?select=id,estado' });

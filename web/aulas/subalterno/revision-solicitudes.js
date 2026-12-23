@@ -14,7 +14,30 @@
     if(!r.ok){const d=await r.json().catch(()=>({}));throw Object.assign(new Error(d.error?.message||'No se pudo completar la operación.'),{status:r.status});}
     return r;
   }
-  function closePanel(error){$('panel').hidden=true;$('solicitudes').replaceChildren();$('login').hidden=false;msg(error.message,true);}
+  let consultaMuestra=0;
+  function ocultarEstadisticas(){
+    ++consultaMuestra;
+    $('muestra-estadisticas').hidden=true;$('muestra-cifras').hidden=true;
+    for(const id of ['muestra-hoy','muestra-semana','muestra-total'])$(id).textContent='—';
+  }
+  async function cargarEstadisticas(){
+    ocultarEstadisticas();const consulta=consultaMuestra;
+    $('muestra-estadisticas').hidden=false;$('muestra-estado').textContent='Cargando estadísticas…';
+    try{
+      const r=await req('/admin/muestra-descargas');const d=await r.json();
+      if(consulta!==consultaMuestra||$('panel').hidden)return;
+      if(![d.hoy,d.ultimos7dias,d.total].every(n=>Number.isSafeInteger(n)&&n>=0))throw new Error('Estadísticas no disponibles.');
+      $('muestra-hoy').textContent=d.hoy.toLocaleString('es-ES');
+      $('muestra-semana').textContent=d.ultimos7dias.toLocaleString('es-ES');
+      $('muestra-total').textContent=d.total.toLocaleString('es-ES');
+      $('muestra-cifras').hidden=false;$('muestra-estado').textContent='Descargas, no personas únicas. Se actualiza al pulsar Actualizar.';
+    }catch(e){
+      if(consulta!==consultaMuestra)return;
+      if(e.status===401||e.status===403){ocultarEstadisticas();return;}
+      $('muestra-estado').textContent='Estadísticas no disponibles. Puedes seguir revisando solicitudes.';
+    }
+  }
+  function closePanel(error){ocultarEstadisticas();$('panel').hidden=true;$('solicitudes').replaceChildren();$('login').hidden=false;msg(error.message,true);}
   async function revisar(s,action,nota,button){
     const texto=action==='autorizar'?'¿Confirmas que has revisado el justificante y autorizas esta solicitud?':s.estado==='AUTORIZADA'?'¿Confirmas la revocación del acceso de este comprador?':'¿Confirmas que rechazas esta solicitud?';
     if(!window.confirm(texto))return;
@@ -57,7 +80,7 @@
     try{
       await req('/admin/resumen');const r=await req('/admin/solicitudes?estado='+encodeURIComponent($('filtro').value));
       const d=await r.json();mostrar(Array.isArray(d.solicitudes)?d.solicitudes:[]);
-      $('login').hidden=true;$('panel').hidden=false;msg('Solicitudes actualizadas.');
+      $('login').hidden=true;$('panel').hidden=false;msg('Solicitudes actualizadas.');cargarEstadisticas();
     }catch(e){closePanel(e);}
   }
   $('actualizar').addEventListener('click',cargar);$('filtro').addEventListener('change',cargar);
