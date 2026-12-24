@@ -52,6 +52,7 @@
     alert.append(official('Consultar anulación en el BOP de Cádiz',cancellation.url));
     mount.append(alert);
   }
+  if(window.OpoPhase) mount.append(window.OpoPhase.render(r,state,el,official));
   mount.append(followBlock(r));
   const news=el('section','detail-block');news.append(el('h2','','Última novedad confirmada'));if(history.length){const latest=history[0];news.append(el('p','',latest.title),el('p','detail-muted',niceDate(latest.date)),official('Ver anuncio oficial',latest.url))}else news.append(el('p','detail-muted','Aún no se ha registrado un anuncio verificable.'));mount.append(news);
   const essentials=el('section','detail-block');essentials.append(el('h2','','Datos del proceso'));
@@ -77,8 +78,6 @@
   ];const unique=new Set();for(const [text,url] of officialDocs)if(safeUrl(url)&&!unique.has(url)){unique.add(url);docs.append(el('p','',null));docs.lastChild.append(official(text,url))}if(unique.size===0)docs.append(el('p','detail-muted','No hay enlaces oficiales comprobados.'));mount.append(docs);
   const detail=el('section','detail-block');detail.append(el('h2','','Historial de anuncios oficiales'));if(!history.length)detail.append(el('p','detail-empty','Todavía no hay novedades confirmadas.'));
   else{const list=el('ol','detail-events');for(const event of history){const row=el('li','');const date=el('time','',niceDate(event.date));date.dateTime=event.date;row.append(date,el('p','detail-event-title',event.title),official('Consultar publicación',event.url));list.append(row)}detail.append(list)}mount.append(detail);
-  const stages=r.selectionSystem==='merit'?[['lists','Listas de admisión'],['results','Resultados']]:[['lists','Listas de admisión'],['exam','Examen'],['key','Plantilla'],['results','Resultados']];
-  const stageSection=el('section','detail-block');stageSection.append(el('h2','','Fases del proceso'));const stageList=el('div','detail-phase-list');for(const [key,label] of stages){const item=r.milestones?.[key];const box=el('div','detail-phase');box.append(el('strong','',label),el('span','',item&&visibleEvent(item)&&validDate(item.publishedOn)&&safeUrl(item.url)?'Publicado: '+niceDate(item.publishedOn):'Pendiente de publicación'));stageList.append(box)}stageSection.append(stageList);mount.append(stageSection);
   const notice=el('section','detail-block');notice.append(el('p','detail-notice','Consulta siempre el expediente oficial antes de presentar una solicitud.'));mount.append(notice);
  }
  function noIndexDetalle(){
