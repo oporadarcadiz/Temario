@@ -1,0 +1,17 @@
+{
+  "id": "/aulas/subalterno/",
+  "name": "OpoRadarCádiz · Aula 2 Subalterno",
+  "short_name": "Aula 2 Radar",
+  "description": "Tu aula de preparación de Subalterno y Conserje. Seis modalidades de práctica para compradores autorizados.",
+  "lang": "es",
+  "start_url": "/aulas/subalterno/",
+  "scope": "/aulas/subalterno/",
+  "display": "standalone",
+  "theme_color": "#10243A",
+  "background_color": "#F7FAFB",
+  "icons": [
+    {"src": "assets/aula2-app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/aula2-app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/aula2-app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

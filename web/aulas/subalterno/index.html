@@ -5,6 +5,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10243A">
+  <link rel="manifest" href="aula2-manifest-20261224.webmanifest">
+  <link rel="apple-touch-icon" href="assets/aula2-app-180.png" sizes="180x180">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Aula 2 Radar">
+  <script src="aula2-app-20261224.js" defer></script>
   <meta name="robots" content="noindex, nofollow">
   <title>Aula 2 · Subalterno Cádiz · OpoRadarCádiz</title>
   <style>
@@ -13,6 +18,26 @@
   </style>
   <link rel="stylesheet" href="aula2-ux-20261223.css">
   <script src="aula2-ux-20261223.js" defer></script>
+
+<style>
+.a2-app-install{border:1px solid #d5e0e6;border-radius:12px;background:#fff;margin-top:10px;padding:10px 12px;color:#10243a}
+.a2-app-install-head{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px}
+.a2-app-install-head img{border-radius:11px;width:46px;height:46px}
+.a2-app-install h2{font-size:.98rem;line-height:1.2;margin:0 0 3px;color:#10243a}
+.a2-app-install p,.a2-app-login-help p{font-size:.79rem;line-height:1.35;margin:0;color:#50677b}
+.a2-app-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 11px;background:#10243a;color:white;border:1px solid #10243a;border-radius:9px;font:750 .8rem/1.2 system-ui,sans-serif;cursor:pointer;text-align:center}
+.a2-app-button:focus-visible,.a2-app-install summary:focus-visible,.a2-app-login-help summary:focus-visible{outline:3px solid #0b8094;outline-offset:3px}
+.a2-app-button:disabled{opacity:.6;cursor:wait}
+.a2-app-install details{margin:8px 0 0;border-top:1px solid #e1e9ed;padding-top:7px}.a2-app-install summary,.a2-app-login-help summary{cursor:pointer;color:#245e75;font-size:.79rem;font-weight:750}
+.a2-app-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}
+.a2-app-steps>div{background:#f7fafb;border:1px solid #e0e8ec;border-radius:7px;padding:7px}.a2-app-steps strong{font-size:.82rem}
+.a2-app-login-help{margin-top:10px;padding:8px;border:1px solid #d5e0e6;border-radius:8px;background:#f7fafb}
+.a2-app-login-help label{display:block;font-size:.79rem;font-weight:700;margin:7px 0 3px}
+.a2-app-paste-row{display:flex;gap:7px;flex-wrap:wrap}.a2-app-paste-row input{min-width:0;flex:1;padding:8px;border:1px solid #cad7df;border-radius:8px;font:inherit;font-size:.8rem}
+.a2-app-login-help p{margin:4px 0}
+@media(max-width:520px){.a2-app-install{padding:9px}.a2-app-install-head{grid-template-columns:40px minmax(0,1fr);gap:7px}.a2-app-install-head img{width:40px;height:40px}.a2-app-install-head .a2-app-button{grid-column:2;justify-self:start;min-height:34px;padding:6px 12px;margin-top:2px}.a2-app-install h2{font-size:.91rem}.a2-app-install p{font-size:.76rem}.a2-app-steps{grid-template-columns:1fr}}
+@media(display-mode:standalone){#a2-app-install{display:none!important}}
+</style>
 </head>
 <body class="a2-ux-home">
   <header class="site-header"><div class="wrap header-inner">
@@ -31,6 +56,24 @@
    <div data-a2-when="confirmado"><div class="buyer-card"><div><h2>Correo confirmado</h2><p>Adjunta el justificante o consulta cómo va tu solicitud.</p></div><a class="primary-ux" href="solicitud-acceso.html">Completar o consultar solicitud →</a></div></div>
    <div data-a2-when="autorizado"><div class="secondary-links"><span class="pill" style="background:#e2f5e8;color:#215b38">✓ Acceso confirmado</span><a class="ux-link" href="solicitud-acceso.html">Consultar mi acceso</a></div></div>
    <div id="aula2-login-slot"></div>
+   <details id="a2-app-login-help" class="a2-app-login-help" hidden>
+     <summary>¿El enlace de correo se abre fuera de la app?</summary>
+     <p>Solicita un enlace nuevo. En el correo, mantén pulsado el enlace y cópialo sin abrirlo; pégalo aquí. Nunca lo compartas con otras personas.</p>
+     <label for="a2-paste-link">Enlace de acceso de OpoRadarCádiz</label>
+     <div class="a2-app-paste-row"><input id="a2-paste-link" type="password" maxlength="3000" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega el enlace de tu correo"><button id="a2-redeem-link" type="button" class="a2-app-button">Entrar en mi aula</button></div>
+     <p id="a2-paste-message" role="status" aria-live="polite"></p>
+   </details>
+ </section>
+
+ <section id="a2-app-install" class="a2-app-install" aria-labelledby="a2-app-install-title" hidden>
+   <div class="a2-app-install-head"><img src="assets/aula2-app-192.png" width="46" height="46" alt="">
+     <div><h2 id="a2-app-install-title">Llévate el aula en el móvil</h2><p id="a2-app-note">Un icono, seis modalidades. Entra cuando quieras sin escanear el QR.</p></div>
+     <button id="a2-install-button" type="button" class="a2-app-button" aria-controls="a2-install-details" aria-expanded="false">Añadir al móvil</button></div>
+   <details id="a2-install-details"><summary>Cómo añadir el icono</summary>
+     <div class="a2-app-steps"><div><strong>Android · Chrome</strong><p>Abre el menú ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p></div>
+       <div><strong>iPhone · Safari</strong><p>Pulsa Compartir, «Añadir a pantalla de inicio» y activa «Abrir como app web» si aparece.</p></div></div>
+     <p>Usa tu mismo correo autorizado. Si la sesión caduca, solicita un enlace nuevo. Necesitas conexión a internet para practicar: no se descargan las preguntas privadas para uso sin conexión.</p>
+   </details>
  </section>
  <div class="grid-title-row"><h2 id="grid-title">Las seis modalidades</h2><div data-a2-when="visitante"><p>Conócelas antes de empezar. Las preguntas requieren acceso confirmado.</p></div><div data-a2-when="confirmado"><p>Disponibles cuando se autorice tu compra.</p></div><div data-a2-when="autorizado"><p>Elige lo que quieras entrenar.</p></div></div>
     <section class="grid" aria-label="Modalidades de práctica">

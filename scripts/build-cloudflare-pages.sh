@@ -56,6 +56,13 @@ for name in aula2-client.js aula2-theme.css aula2-ux-20261223.css aula2-ux-20261
 done
 mkdir -p "$OUT/aulas/subalterno/assets"
 cp web/aulas/subalterno/assets/marca-faro-dorado.jpg "$OUT/aulas/subalterno/assets/marca-faro-dorado.jpg"
+# App web instalable; solo manifiesto, interfaz y logos públicos. Sin SW/cache privada.
+for name in aula2-manifest-20261224.webmanifest aula2-app-20261224.js; do
+  cp "web/aulas/subalterno/$name" "$OUT/aulas/subalterno/$name"
+done
+for name in aula2-app-192.png aula2-app-512.png aula2-app-maskable-512.png aula2-app-180.png; do
+  cp "web/aulas/subalterno/assets/$name" "$OUT/aulas/subalterno/assets/$name"
+done
 for dir in tests-por-temas tests-aleatorios simulacros mis-errores; do
   test -d "web/aulas/subalterno/$dir"
   mkdir -p "$OUT/aulas/subalterno/$dir"

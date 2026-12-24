@@ -21,3 +21,6 @@
 
 /*.txt
   Content-Type: text/plain; charset=utf-8
+
+/aulas/subalterno/aula2-manifest-20261224.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
