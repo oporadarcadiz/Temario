@@ -18,6 +18,7 @@ test('F5/F6: anonimato, token inválido, usuario sin permiso, acceso activo y ca
       return Response.json({id:token.split(' ')[1]});
     }
     assert.equal(h.get('Authorization'),'Bearer server-test-only');
+    if(u.pathname.endsWith('/rpc/aula2_consumir_limite'))return Response.json([{permitido:true,reintentar_en:0}]);
     if(u.pathname.endsWith('/aula2_autorizacion'))return Response.json([{estado:u.searchParams.get('user_id')==='eq.activa'?'ACTIVA':'SUSPENDIDA'}]);
     const modo=u.pathname.endsWith('/aula2_ficha5_contenido_preview')?'te-explicamos':u.pathname.endsWith('/aula2_ficha6_contenido_preview')?'normativa':null;
     assert.ok(modo,'No consultar el banco ni otra tabla');

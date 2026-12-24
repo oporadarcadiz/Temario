@@ -14,6 +14,7 @@ test('Fichas 2, 3 y 4: finalizan 10/20/40/60 con menos de 50 subpeticiones, sin 
     if(url.pathname==='/auth/v1/user')return json({id:init.headers.Authorization.slice(7)});
     const name=url.pathname.split('/').pop();
     if(name==='aula2_autorizacion')return json([{estado:'ACTIVA'}]);
+    if(name==='aula2_consumir_limite')return json([{permitido:true,reintentar_en:0}]);
     const rows=tables[name];assert.ok(rows, name);
     const matches=(row,key)=>{
       const value=p.get(key);

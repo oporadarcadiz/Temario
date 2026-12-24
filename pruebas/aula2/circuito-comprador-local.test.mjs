@@ -15,6 +15,7 @@ test('circuito comprador integral: API real del repo, SQL propuesta real en PGli
  insert into public.aula2_administrador values ('${A}');
  insert into public.aula2_autorizacion values ('${A}','ACTIVA','MANUAL',now());`);
  await db.exec(readFileSync(new URL('../../supabase/revision/20261222_aula2_guardas_justificantes_admin_PROPUESTA.sql',import.meta.url),'utf8'));
+ await db.exec(readFileSync(new URL('../../supabase/revision/20261224_aula2_limites_uso_PROPUESTA.sql',import.meta.url),'utf8'));
  const banco=Array.from({length:1150},(_,i)=>({id:'Q'+i,ref:i,tema_id:1+(i%10),tema:'Tema sintético '+(1+i%10),pregunta:'Pregunta sintética '+i,a:'A',b:'B',c:'C',d:i%2?'D':'',correcta:'A',origen:'OFICIAL'}));
  const tables={aula2_banco_preguntas:banco,aula2_test_sesion:[],aula2_test_intento:[],aula2_progreso_pregunta:[],aula2_explicaciones_f1:[]};
  const files=new Map(),orig=globalThis.fetch;
@@ -37,6 +38,7 @@ test('circuito comprador integral: API real del repo, SQL propuesta real en PGli
     }
     const body=init.body?JSON.parse(init.body):{};
     if(u.pathname.startsWith('/rest/v1/rpc/')){
+      if(name==='aula2_consumir_limite')return json((await db.query('select * from public.aula2_consumir_limite($1,$2,$3)',[body.p_clase,body.p_sujeto,body.p_coste])).rows);
       if(name==='aula2_admin_resolver_solicitud') await db.query('select public.aula2_admin_resolver_solicitud($1::uuid,$2::uuid,$3::text,$4::text)',[body.p_solicitud_id,body.p_admin_id,body.p_estado,body.p_nota]);
       else if(name==='aula2_admin_revocar_acceso') await db.query('select public.aula2_admin_revocar_acceso($1::uuid,$2::uuid)',[body.p_user_id,body.p_admin_id]);
       else assert.fail(name);

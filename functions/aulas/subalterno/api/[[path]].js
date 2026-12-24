@@ -43,6 +43,32 @@ async function sbRpc(ctx, fn, body) {
   return data;
 }
 
+// Rate limit durable entre instancias de Cloudflare. Solo se conserva
+// un seudónimo HMAC; no se guarda el email, la IP ni el token.
+async function consumirLimite(ctx, clase, sujeto, coste = 1) {
+  const clave = env(ctx, 'AULA2_RATE_LIMIT_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
+  if (!clave) throw err(503,'LIMITE_NO_DISPONIBLE','No se puede comprobar el límite temporal. Inténtalo más tarde.');
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw',enc.encode(clave),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const bytes = new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('oporadarcadiz:aula2:rate:v1:'+clase+':'+sujeto)));
+  const hash = [...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
+  let result;
+  try { result = await sbRpc(ctx,'aula2_consumir_limite',{p_clase:clase,p_sujeto:hash,p_coste:coste}); }
+  catch (_) { throw err(503,'LIMITE_NO_DISPONIBLE','No se puede comprobar el límite temporal. Inténtalo más tarde.'); }
+  const fila=Array.isArray(result) && result.length===1 ? result[0] : null;
+  if (!fila || typeof fila.permitido!=='boolean') throw err(503,'LIMITE_NO_DISPONIBLE','No se puede comprobar el límite temporal. Inténtalo más tarde.');
+  if (!fila.permitido) {
+    const seconds=Math.max(1,Math.min(3600,Number(fila.reintentar_en)||60));
+    const msg=clase.startsWith('test_')?'Has iniciado muchas preguntas en poco tiempo. Puedes continuar el test que tienes abierto. Intenta iniciar otro más tarde.':'Has realizado muchas solicitudes seguidas. Espera unos minutos y vuelve a intentarlo.';
+    throw Object.assign(err(429,'LIMITE_TEMPORAL',msg),{retryAfter:Math.ceil(seconds)});
+  }
+}
+function ipCloudflare(req) {
+  // Cabecera de Cloudflare. No aceptar X-Forwarded-For suministrada por el comprador.
+  const ip=String(req.headers.get('CF-Connecting-IP')||'').trim().toLowerCase();
+  return ip && ip.length<=45 && /^[0-9a-f:.]+$/.test(ip) ? ip : '';
+}
+
 async function authUser(ctx, req) {
   const token = BEARER(req);
   if (!token) throw err(401, 'SESION_NO_VALIDA', 'Inicia sesión con el enlace de acceso para continuar.');
@@ -416,12 +442,13 @@ async function crearSesion(ctx, u, body) {
 
   let preguntas;
   if (modo === 'repaso_errores') {
-    const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
-    preguntas = (ids.length ? ids : []).map((id) => POR_ID.get(id)).filter(Boolean).slice(0, cantidad);
-    if (!preguntas.length) {
-      const errs = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=pregunta_uid&user_id=eq.${safeUser(u)}&ultimo_resultado=in.(ERROR,BLANCO)&order=updated_at.desc&limit=${cantidad}` });
-      preguntas = (errs || []).map((r) => POR_ID.get(r.pregunta_uid)).filter(Boolean);
-    }
+    // Solo errores/blancos registrados de la propia cuenta. Un ID del cliente
+    // no autoriza a obtener una pregunta arbitraria del banco.
+    const ids = Array.isArray(body.ids) ? [...new Set(body.ids.map(String))].slice(0,60) : [];
+    const errs = await sb(ctx,'GET','aula2_progreso_pregunta',{query:`?select=pregunta_uid&user_id=eq.${safeUser(u)}&ultimo_resultado=in.(ERROR,BLANCO)&order=updated_at.desc&limit=1150`});
+    const propios=new Set((errs||[]).map(r=>r.pregunta_uid));
+    const elegidos=ids.length?ids.filter(id=>propios.has(id)):[...propios];
+    preguntas=elegidos.map(id=>POR_ID.get(id)).filter(Boolean).slice(0,cantidad);
     if (!preguntas.length) throw err(400, 'SIN_ERRORES', 'No tienes errores pendientes para repasar.');
   } else {
     const vistos = new Set();
@@ -432,6 +459,11 @@ async function crearSesion(ctx, u, body) {
     preguntas = seleccionar({ temas, cantidad, procedencia, evitar, vistos, equilibrada: body.seleccion !== 'azar' });
   }
   if (!preguntas.length) throw err(400, 'SIN_PREGUNTAS', 'No hay preguntas disponibles con esos filtros.');
+  // Cargar el test existente, responder y finalizar no consumen el cupo.
+  // El límite se comprueba antes de abandonar cualquier sesión anterior.
+  await consumirLimite(ctx,'test_inicio',u.userId);
+  await consumirLimite(ctx,'test_preguntas',u.userId,preguntas.length);
+
 
   const ahora = Date.now();
   const duracion = Math.max(1, Math.min(60, Number(body.duracionMinutos || cantidad) | 0));
@@ -480,6 +512,7 @@ async function handle(ctx) {
     const body = await req.json().catch(() => ({}));
     const email = String(body.email || '').trim();
     if (!email) throw err(400, 'CORREO_REQUERIDO', 'Introduce tu correo electrónico.');
+    if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw err(400,'EMAIL_NO_VALIDO','Introduce un correo electrónico válido.');
     const redirect_to = redirectAutorizado(req, body);
     if (!redirect_to) throw err(400, 'REDIRECCION_NO_VALIDA', 'No se ha podido preparar el enlace de acceso.');
     const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
@@ -489,6 +522,9 @@ async function handle(ctx) {
     // Crear el usuario de auth no concede acceso: la autorización ACTIVA se comprueba después por UUID.
     // GoTrue lee redirect_to de la QUERY STRING (no del cuerpo JSON): si va en el body,
     // el correo usa el Site URL del proyecto y el enlace no vuelve al aula.
+    const ip=ipCloudflare(req);
+    if(ip) await consumirLimite(ctx,'otp_ip',ip);
+    await consumirLimite(ctx,'otp_email',email.toLowerCase());
     const payload = { email, create_user: true };
     const endpoint = `${urlBase}/auth/v1/otp?redirect_to=${encodeURIComponent(redirect_to)}`;
     const res = await fetch(endpoint, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -503,6 +539,8 @@ async function handle(ctx) {
     const token = String(body.token || '').trim();
     const type = String(body.type || 'magiclink').trim();
     if (!token_hash && !token) throw err(400, 'ENLACE_NO_VALIDO', 'El enlace de acceso no es válido.');
+    const ip=ipCloudflare(req);
+    if(ip) await consumirLimite(ctx,'verify_ip',ip);
     const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
     const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
     if (!urlBase || !key) throw err(503, 'BACKEND_NO_CONFIGURADO', 'El acceso con enlace no está configurado todavía.');
@@ -788,7 +826,8 @@ async function handle(ctx) {
   // Fichas editoriales separadas, privadas: nunca se sirven desde archivos estáticos.
   // El catálogo no depende del banco de tests y exige autorización ACTIVA en cada lectura.
   if (method === 'GET' && ['/aula/te-explicamos','/aula/normativa'].includes(p)) {
-    await requireActiva(ctx, req);
+    const u = await requireActiva(ctx, req);
+    await consumirLimite(ctx,'catalogo',u.userId);
     const ficha5 = p === '/aula/te-explicamos';
     const tabla = ficha5 ? 'aula2_ficha5_contenido_preview' : 'aula2_ficha6_contenido_preview';
     const filas = await sb(ctx, 'GET', tabla, { query: '?select=contenido&clave=eq.catalogo&limit=1' });
@@ -810,15 +849,22 @@ async function handle(ctx) {
   }
 
   // Todas las rutas de contenido necesitan el banco definitivo, siempre en servidor.
+  // Verificar la identidad y el permiso antes de consultar el banco.
+  // Las rutas desconocidas no cargan las 1.150 preguntas.
+  const esRutaBanco=['/aula','/catalogo','/aula/progreso','/aula/errores','/aula/test','/sesion','/sesion/activa'].includes(p)
+    || /^\/aula\/errores\/[^/]+$/.test(p)
+    || /^\/aula\/test\/[^/]+(?:\/(responder|guardar|finalizar|abandonar))?$/.test(p)
+    || /^\/sesion\/[^/]+\/(responder|finalizar|abandonar)$/.test(p);
+  if(!esRutaBanco) throw err(404,'NO_ENCONTRADO','Ruta no encontrada.');
+  const u=await requireActiva(ctx,req);
+  if(p==='/aula/progreso'&&method==='POST') return ok({sincronizado:true});
   await cargarBanco(ctx);
 
   if (p === '/aula' && method === 'GET') {
-    await requireActiva(ctx, req);
     return ok({ banco: { total: CATALOGO.length, totalComercial: CATALOGO.length, checksum: 'definitivo-1150', privado: true } });
   }
 
   if (p === '/catalogo' && method === 'GET') {
-    await requireActiva(ctx, req);
     const temas = [...new Set(CATALOGO.map((q) => q.tema_id))].sort((a, b) => a - b).map((n) => {
       const qs = CATALOGO.filter((q) => q.tema_id === n);
       return { id: n, tema_id: n, nombre: qs[0].tema, tema: qs[0].tema, total: qs.length, oficiales: qs.filter((q) => q.origen_norm === 'EXAMEN_OFICIAL').length, propias: qs.filter((q) => q.origen_norm !== 'EXAMEN_OFICIAL').length };
@@ -827,7 +873,6 @@ async function handle(ctx) {
   }
 
   if (p === '/aula/progreso' && method === 'GET') {
-    const u = await requireActiva(ctx, req);
     const filas = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=pregunta_uid,ultimo_resultado,aciertos_seguidos,updated_at&user_id=eq.${safeUser(u)}&order=updated_at.desc&limit=3000` });
     const sesiones = await sb(ctx, 'GET', 'aula2_test_sesion', { query: `?select=id,modo,modo_correccion,estado,temas,cantidad_solicitada,creada_en,finalizada_en,resumen&user_id=eq.${safeUser(u)}&order=creada_en.desc&limit=200` });
     const historial = (sesiones || []).filter((s) => s.estado === 'FINALIZADA').map((s) => ({
@@ -855,10 +900,8 @@ async function handle(ctx) {
       resumen
     }, sincronizado: true });
   }
-  if (p === '/aula/progreso' && method === 'POST') { await requireActiva(ctx,req); return ok({ sincronizado: true }); }
 
   if (p === '/aula/errores' && method === 'GET') {
-    const u = await requireActiva(ctx, req);
     const filas = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=pregunta_uid,ultimo_resultado,aciertos_seguidos,updated_at&user_id=eq.${safeUser(u)}&ultimo_resultado=in.(ERROR,BLANCO)&order=updated_at.desc&limit=1000` });
     const errores = (filas || []).map((f) => {
       const q = POR_ID.get(f.pregunta_uid);
@@ -872,7 +915,6 @@ async function handle(ctx) {
   // por un mero identificador del banco ni a partir de un intento en curso.
   const correccionError = p.match(/^\/aula\/errores\/([^/]+)$/);
   if (correccionError && method === 'GET') {
-    const u = await requireActiva(ctx, req);
     let uid;
     try { uid = decodeURIComponent(correccionError[1]); }
     catch { throw err(400, 'PREGUNTA_NO_VALIDA', 'Referencia de pregunta no válida.'); }
@@ -904,19 +946,16 @@ async function handle(ctx) {
   }
 
   if (p === '/aula/test' && method === 'POST') {
-    const u = await requireActiva(ctx, req);
     const s = await crearSesion(ctx, u, await req.json().catch(() => ({})));
     return ok({ sesion: sesionAula(s), servidorAt: new Date().toISOString() });
   }
 
   if (p === '/sesion' && method === 'POST') {
-    const u = await requireActiva(ctx, req);
     const s = await crearSesion(ctx, u, await req.json().catch(() => ({})));
     const intentos = await getIntentos(ctx, u, s.id);
     return ok({ sesion: sesionF1(s, intentos), abandonadas: [], aviso: '' });
   }
   if (p === '/sesion/activa' && method === 'GET') {
-    const u = await requireActiva(ctx, req);
     const filas = await sb(ctx, 'GET', 'aula2_test_sesion', { query: `?select=*&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO&order=creada_en.desc&limit=1` });
     if (!filas?.[0]) return ok({ sesion: null });
     return ok({ sesion: await recuperarF1(ctx, filas[0], await getIntentos(ctx, u, filas[0].id)) });
@@ -924,7 +963,6 @@ async function handle(ctx) {
 
   let m = p.match(/^\/aula\/test\/([^/]+)(?:\/(responder|guardar|finalizar|abandonar))?$/);
   if (m) {
-    const u = await requireActiva(ctx, req);
     const s = await getSesion(ctx, u, decodeURIComponent(m[1]));
     if (!s) throw err(404, 'SESION_NO_ENCONTRADA', 'Sesión no encontrada.');
     const accion = m[2] || '';
@@ -989,7 +1027,6 @@ async function handle(ctx) {
 
   m = p.match(/^\/sesion\/([^/]+)\/(responder|finalizar|abandonar)$/);
   if (m) {
-    const u = await requireActiva(ctx, req);
     const s = await getSesion(ctx, u, decodeURIComponent(m[1]));
     if (!s) throw err(404, 'SESION_NO_ENCONTRADA', 'Sesión no encontrada.');
     if (m[2] === 'responder' && method === 'POST') {
@@ -1042,7 +1079,9 @@ export async function onRequest(context) {
     return await handle(context);
   } catch (e) {
     if (!e.status) console.error('[aula2] error no controlado', e);
-    return bad(e.status || 500, e.code || 'ERROR_INTERNO', e.publicMessage || 'No se ha podido completar la operación.');
+    const response=bad(e.status || 500, e.code || 'ERROR_INTERNO', e.publicMessage || 'No se ha podido completar la operación.');
+    if(e.status===429&&e.retryAfter) response.headers.set('Retry-After',String(e.retryAfter));
+    return response;
   }
 }
 
