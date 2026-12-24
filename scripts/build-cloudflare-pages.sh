@@ -12,6 +12,14 @@ for name in index.html convocatorias.html convocatoria.html estudiar.html ruta.h
   cp "web/$name" "$OUT/$name"
 done
 
+# Analítica manual, exclusivamente en la lista positiva de páginas públicas.
+# No se inyecta en aulas, cuenta, planificador ni en las funciones.
+cp web/analytics-public-20261224.js "$OUT/analytics-public-20261224.js"
+for name in index.html convocatorias.html convocatoria.html estudiar.html planes.html tema1-venta.html condiciones.html privacidad.html oposiciones-subalterno-cadiz.html oposiciones-auxiliar-administrativo-diputacion-cadiz.html; do
+  perl -0pi -e 's#</body>#<script src="/analytics-public-20261224.js" defer></script></body>#i' "$OUT/$name"
+  test "$(grep -o 'analytics-public-20261224.js' "$OUT/$name" | wc -l)" -eq 1
+done
+
 # La campaña T-Acompañamos ha terminado y no forma parte del radar público.
 perl -0pi -e 's#<aside class="wrap employment-alert"[^>]*>.*?</aside>##s' "$OUT/convocatorias.html"
 perl -0pi -e 's#</head>#<link rel="stylesheet" href="/convocatorias-compact.css"></head>#' "$OUT/convocatorias.html"
