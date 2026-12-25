@@ -20,8 +20,7 @@ create table public.aula4_notificacion_cola (
 create index aula4_notificacion_cola_pendiente_idx on public.aula4_notificacion_cola(estado,creado_en,id);
 alter table public.aula4_notificacion_config enable row level security;
 alter table public.aula4_notificacion_cola enable row level security;
-revoke all on public.aula4_notificacion_config,public.aula4_notificacion_cola from public,anon,authenticated;
-grant select,insert,update,delete on public.aula4_notificacion_config,public.aula4_notificacion_cola to service_role;
+revoke all on public.aula4_notificacion_config,public.aula4_notificacion_cola from public,anon,authenticated,service_role;
 CREATE OR REPLACE FUNCTION public.aula4_notificacion_finalizar(p_id uuid, p_lease uuid, p_estado text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -118,7 +117,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.aula4_notificacion_reclamar(), public.aula4_notificacion_finalizar(uuid,uuid,text) from public,anon,authenticated;
+revoke all on function public.aula4_notificacion_reclamar(), public.aula4_notificacion_finalizar(uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.aula4_notificacion_reclamar(), public.aula4_notificacion_finalizar(uuid,uuid,text) to service_role;
 commit;
 
