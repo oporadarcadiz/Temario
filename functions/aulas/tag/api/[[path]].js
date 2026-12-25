@@ -226,7 +226,7 @@ function seleccionar({ temas = [], cantidad = 10, procedencia = 'AMBAS', evitar 
   if (procedencia === 'CREACION_PROPIA') pool = pool.filter((q) => q.origen_norm !== 'EXAMEN_OFICIAL');
   let frescas = evitar ? pool.filter((q) => !vistos.has(q.id)) : pool.slice();
   if (frescas.length < cantidad) frescas = pool.slice();
-  if (equilibrada && temas.length > 1) {
+  if (equilibrada && new Set(frescas.map(q=>q.tema_id)).size > 1) {
     const grupos = new Map();
     for (const q of barajar(frescas)) { if (!grupos.has(q.tema_id)) grupos.set(q.tema_id, []); grupos.get(q.tema_id).push(q); }
     const out = [];
@@ -419,7 +419,7 @@ function sesionF1(s, intentos = []) {
     const q = POR_ID.get(id);
     if (!q) return null;
     const it = respondidas.get(id);
-    return { ...vista(q, Boolean(it) && (s.modo_correccion === 'GUIADO' || s.estado === 'FINALIZADA')), idPregunta: id, opciones: ['A', 'B', 'C', 'D'].map((letra, i) => ({ letra, texto: [q.a, q.b, q.c, q.d][i] })).filter(o => String(o.texto || '').trim() !== ''), procedenciaLabel: q.origen_norm === 'EXAMEN_OFICIAL' ? 'Examen oficial' : q.origen_norm === 'CREACION_PROPIA' ? 'Creación propia' : 'Adaptación editorial', esOficial: q.origen_norm === 'EXAMEN_OFICIAL', opcion: it ? it.respuesta : (s.estado === 'EN_CURSO' && s.modo_correccion === 'EXAMEN' ? (s.borrador?.[id] ?? null) : null), resultado: (s.estado === 'FINALIZADA' || s.modo_correccion === 'GUIADO') ? (it?.resultado || null) : null, marcada: false };
+    return { ...vista(q, Boolean(it) && (s.modo_correccion === 'GUIADO' || s.estado === 'FINALIZADA')), idPregunta: id, opciones: ['A', 'B', 'C', 'D'].map((letra, i) => ({ letra, texto: [q.a, q.b, q.c, q.d][i] })).filter(o => String(o.texto || '').trim() !== ''), procedenciaLabel: ({OFICIAL_DEFINITIVA:'Examen · clave definitiva',OFICIAL_PROVISIONAL:'Examen · clave no definitiva',ADAPTACION_EDITORIAL:'Adaptación editorial',CLAVE_EDITORIAL_PENDIENTE:'Clave editorial',CREACION_PROPIA:'Elaboración propia'})[q.origen]||'Editorial', esOficial: q.origen_norm === 'EXAMEN_OFICIAL', opcion: it ? it.respuesta : (s.estado === 'EN_CURSO' && s.modo_correccion === 'EXAMEN' ? (s.borrador?.[id] ?? null) : null), resultado: (s.estado === 'FINALIZADA' || s.modo_correccion === 'GUIADO') ? (it?.resultado || null) : null, marcada: false };
   }).filter(Boolean);
   return {
     id: s.id, estado: s.estado, modo: s.modo_correccion,

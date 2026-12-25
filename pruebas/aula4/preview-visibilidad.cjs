@@ -13,7 +13,7 @@ const srv=createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':mimes[path.extname(f)]||'application/octet-stream'});res.end(fs.readFileSync(f));
 });
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+srv.address().port;
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ let browser;try{browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});}catch(e){srv.close();throw e;}
  try{
  for(const [w,h] of [[390,844],[1280,900]]){
   const page=await browser.newPage({viewport:{width:w,height:h}});

@@ -8,9 +8,9 @@
    html.dataset.a2UiState=state;
    const title=document.getElementById('titulo');
    if(document.body.classList.contains('a2-ux-home')&&title){
-     title.textContent=state==='autorizado'?'¿Qué quieres practicar hoy?':'Aula del Libro Test de TAG';
+     title.textContent=state==='autorizado'?'¿Qué quieres practicar hoy?':'Aula 4 · TAG A1';
      const desc=document.getElementById('intro-desc');
-     if(desc)desc.textContent=state==='autorizado'?'Elige una modalidad y continúa a tu ritmo.':'Entrena las 1.305 preguntas del libro y repasa con seis modalidades.';
+     if(desc)desc.textContent=state==='autorizado'?'Elige una modalidad y continúa a tu ritmo.':'Diputación de Cádiz · 35 temas · 1.305 preguntas · seis modalidades.';
      document.querySelectorAll('.cta-label').forEach(el=>{el.textContent=state==='autorizado'?el.dataset.practice:'Ver modalidad';});
    }
    if(document.body.classList.contains('a2-ux-request')&&state!=='visitante'&&!root.dataset.uxCollapsedAfterAccess){
