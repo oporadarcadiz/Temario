@@ -1,0 +1,23 @@
+-- Solo antes de que haya datos. No ejecutar sin aprobación.
+BEGIN;
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='aula4-justificantes') THEN RAISE EXCEPTION 'No revertir: justificantes existentes'; END IF; END $$;
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.aula4_autorizacion) THEN RAISE EXCEPTION 'No revertir: aula4_autorizacion contiene datos'; END IF; END $$;
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.aula4_solicitud_acceso) THEN RAISE EXCEPTION 'No revertir: aula4_solicitud_acceso contiene datos'; END IF; END $$;
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.aula4_banco_preguntas) THEN RAISE EXCEPTION 'No revertir: aula4_banco_preguntas contiene datos'; END IF; END $$;
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.aula4_test_sesion) THEN RAISE EXCEPTION 'No revertir: aula4_test_sesion contiene datos'; END IF; END $$;
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.aula4_test_intento) THEN RAISE EXCEPTION 'No revertir: aula4_test_intento contiene datos'; END IF; END $$;
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.aula4_progreso_pregunta) THEN RAISE EXCEPTION 'No revertir: aula4_progreso_pregunta contiene datos'; END IF; END $$;
+DROP FUNCTION public.aula4_admin_resolver_solicitud(p_solicitud_id uuid, p_admin_id uuid, p_estado text, p_nota text);
+DROP FUNCTION public.aula4_admin_revocar_acceso(p_user_id uuid, p_admin_id uuid);
+DROP FUNCTION public.aula4_consumir_limite(p_clase text, p_sujeto text, p_coste integer);
+DROP TABLE public.aula4_test_intento;
+DROP TABLE public.aula4_test_sesion;
+DROP TABLE public.aula4_solicitud_acceso;
+DROP TABLE public.aula4_progreso_pregunta;
+DROP TABLE public.aula4_marcada;
+DROP TABLE public.aula4_limite_uso;
+DROP TABLE public.aula4_explicaciones_f1;
+DROP TABLE public.aula4_banco_preguntas;
+DROP TABLE public.aula4_autorizacion;
+DELETE FROM storage.buckets WHERE id='aula4-justificantes';
+COMMIT;

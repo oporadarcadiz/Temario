@@ -1,0 +1,83 @@
+/* Presentación de Aula 4, sin modificar autenticación ni API. */
+:root{--ux-navy:#123D44;--ux-gold:#f2b544;--ux-ink:#123D44;--ux-muted:#50677b;--ux-paper:#F7F1E5}
+.a2-ux-home [hidden],.a2-ux-request [hidden],.a2-ux-module [hidden]{display:none!important}
+.a2-ux-home .site-header{border-bottom:3px solid var(--ux-gold);background:var(--ux-navy);color:white}
+.a2-ux-home{background:var(--ux-paper);color:var(--ux-ink)}
+.a2-ux-home .header-inner{min-height:64px}.a2-ux-home .header-inner .tag{font-weight:750}
+.a2-ux-home main{padding:16px 0 22px}
+.a2-ux-home .intro{background:#fff;border:1px solid #d5e0e6;border-radius:16px;padding:17px 18px;box-shadow:0 3px 14px #123D440d}
+.a2-ux-home .intro .eyebrow{color:#287180;margin:0 0 5px}
+.a2-ux-home .intro h1{font-size:clamp(1.7rem,3.8vw,2.65rem);max-width:900px;margin:0;line-height:1.13}
+.a2-ux-home .intro p{font-size:.96rem;margin:6px 0 0;color:var(--ux-muted);line-height:1.45}
+.a2-ux-home .buyer-card{margin-top:13px;border-top:1px solid #e0e7eb;padding-top:13px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.a2-ux-home .buyer-card h2{margin:0 0 3px;font-size:1.05rem}
+.a2-ux-home .buyer-card p{font-size:.82rem;margin:0}
+.a2-ux-home .primary-ux,.a2-ux-request .primary-ux,.a2-module-access .primary-ux,.a2-ux-module .primary-ux{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:var(--ux-gold);color:var(--ux-navy);border:1px solid #dea32a;border-radius:9px;padding:11px 15px;font:800 .91rem/1.2 system-ui,sans-serif;text-decoration:none;text-align:center;cursor:pointer}
+.primary-ux:hover{background:#ffd06b}.primary-ux:focus-visible,.ux-link:focus-visible{outline:3px solid #0b8094;outline-offset:3px}
+.a2-ux-home .secondary-links{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:8px;align-items:center}
+.a2-ux-home .ux-link{font:750 .82rem/1.3 system-ui,sans-serif;color:#245e75;text-decoration:underline;text-underline-offset:3px}
+.a2-ux-home #grid-title{margin:0;font-size:1.12rem}.a2-ux-home .grid-title-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px;flex-wrap:wrap}
+.a2-ux-home .grid-title-row p{font-size:.84rem;color:var(--ux-muted);margin:0}
+.a2-ux-home .grid{gap:10px}
+.a2-ux-home .card{min-height:160px;padding:13px 15px 13px;border-radius:13px;border:1px solid color-mix(in srgb,var(--accent),#fff 40%);border-top:4px solid var(--accent);box-shadow:0 3px 12px rgba(16,36,58,.07);display:flex;flex-direction:column;align-items:flex-start}
+.a2-ux-home .card h2{font-size:1.02rem;line-height:1.2;margin:8px 0 5px}
+.a2-ux-home .card p{display:block;color:#284157;font-size:.81rem;line-height:1.34;margin:0 0 4px;max-width:100%}
+.a2-ux-home .card-meta{display:block;font-size:.68rem;letter-spacing:0;text-transform:none;color:#344b60;margin-top:auto;padding-top:4px;font-weight:750}
+.a2-ux-home .blue{--accent:#29689a;background:#edf5fc;--icon-bg:#d5e9f8}
+.a2-ux-home .green{--accent:#387a3c;background:#eef8ec;--icon-bg:#d9eed6}
+.a2-ux-home .yellow{--accent:#a16a08;background:#fff8e4;--icon-bg:#fce9b5}
+.a2-ux-home .pink{--accent:#ab3c70;background:#fff0f6;--icon-bg:#f7d8e6}
+.a2-ux-home .lilac{--accent:#7042a4;background:#f6efff;--icon-bg:#e7d8fa}
+.a2-ux-home .peach{--accent:#24796e;background:#eaf8f3;--icon-bg:#cef0e4}
+.a2-ux-home .number{width:75px;height:75px;border-radius:0 0 0 75px;font-size:1.9rem;color:#fff}
+.a2-ux-home .number b{right:17px;top:17px}
+.a2-ux-home .icon{background:var(--icon-bg);border-color:color-mix(in srgb,var(--accent),#fff 75%);width:38px;height:38px;color:var(--accent)}
+.a2-ux-home .cta{margin-top:7px;min-height:32px;background:#fff;border:1px solid color-mix(in srgb,var(--accent),#fff 40%);color:var(--ink);font-size:.75rem;padding:5px 10px}
+html[data-a2-ui-state=autorizado] .a2-ux-home .cta{background:var(--ink);border-color:var(--ink);color:#fff}
+.a2-ux-home .progress{padding:13px 16px;margin-top:11px}
+.a2-ux-home .progress p{font-size:.86rem;color:var(--ux-muted);margin:4px 0}
+.a2-ux-home .footer{padding:14px 0}
+[data-a2-when]{display:none!important}
+html[data-a2-ui-state=visitante] [data-a2-when=visitante],html[data-a2-ui-state=confirmado] [data-a2-when=confirmado],html[data-a2-ui-state=autorizado] [data-a2-when=autorizado]{display:block!important}
+.a2-module-access{width:min(1120px,calc(100% - 32px));margin:12px auto 4px;display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid #d5e0e6;background:#fff8e9;border-radius:11px;padding:10px 12px;color:#123D44;font:750 .85rem/1.35 system-ui,sans-serif}
+html[data-a2-ui-state=autorizado] .a2-module-access{display:none!important}
+.a2-module-access p{margin:0}
+.a2-module-access .primary-ux{flex-shrink:0;min-height:38px;padding:8px 12px;font-size:.8rem}
+.a2-ux-module .primary,.a2-ux-module .btn-primary,.a2-ux-request #btn-enviar{background:var(--ux-gold)!important;color:var(--ux-navy)!important;border-color:#dea32a!important;box-shadow:none}
+.a2-ux-module .primary:hover,.a2-ux-module .btn-primary:hover,.a2-ux-request #btn-enviar:hover{background:#ffd06b!important}
+.a2-ux-request .step-strip{display:flex;gap:5px;flex-wrap:wrap;margin:15px 0 12px;padding:0;list-style:none}
+.a2-ux-request .step-strip li{flex:1;min-width:120px;padding:9px;border-radius:8px;border:1px solid #d5e0e6;background:#f2f6f7;color:#52677b;font-size:.8rem;font-weight:750}
+html[data-a2-ui-state=visitante] .a2-ux-request .step-strip li:first-child,html[data-a2-ui-state=confirmado] .a2-ux-request .step-strip li:nth-child(2){background:#fff2ce;border-color:#dca52c;color:#123D44}
+html[data-a2-ui-state=autorizado] .a2-ux-request .step-strip li:last-child{background:#e2f5e8;border-color:#80aa8c;color:#215b38}
+.a2-ux-request .card{padding:18px}.a2-ux-request .top{margin-bottom:10px}
+#aula4-login-slot{margin:10px 0}
+#aula4-login-slot #aula4-acceso{position:static!important;max-width:none!important;margin:0!important}
+#aula4-login-slot #aula4-acceso .a2-card{box-shadow:none!important;border:1px solid #bfccd6!important;border-radius:10px!important;padding:12px!important;background:#f7fafc!important}
+#aula4-login-slot #aula4-acceso #a2-enviar{background:var(--ux-gold)!important;color:var(--ux-navy)!important}
+#aula4-login-slot #aula4-acceso .a2-reopen{box-shadow:none!important;border:1px solid #b9ccd5!important;background:#f0f5f7!important;color:var(--ux-navy)!important;font-size:.86rem!important}
+.a2-ux-request #aula4-login-slot #aula4-acceso a[href$="solicitud-acceso.html"]{display:none!important}
+#aula4-acceso .a2-reopen{font-size:.82rem!important}
+.a2-ux-home #aula4-login-slot{margin:8px 0 0}
+@media(max-width:720px){
+ .a2-ux-home .wrap{width:min(1120px,calc(100% - 24px))}
+ .a2-ux-home .intro{padding:13px}.a2-ux-home .intro h1{font-size:1.72rem}
+ .a2-ux-home .buyer-card{grid-template-columns:1fr;gap:8px;padding-top:10px;margin-top:11px}
+ .a2-ux-home .buyer-card .primary-ux{width:100%}
+ .a2-ux-home .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .a2-ux-home .card{padding:10px;min-height:145px}.a2-ux-home .card h2{font-size:.96rem;margin:8px 0 4px}
+ .a2-ux-home .card p{font-size:.74rem;line-height:1.32}.a2-ux-home .card-meta{font-size:.64rem;line-height:1.25}
+ .a2-ux-home .number{width:60px;height:60px;border-radius:0 0 0 60px;font-size:1.5rem}.a2-ux-home .number b{right:13px;top:13px}
+ .a2-ux-home .icon{width:34px;height:34px}.a2-ux-home .cta{font-size:.69rem;padding:4px 7px;min-height:29px}
+ .a2-ux-home .grid-title-row{margin-top:12px;gap:4px}
+ .a2-ux-home .grid-title-row h2{font-size:1.04rem}
+ .a2-ux-request .wrap{width:calc(100% - 22px);margin:12px auto}
+ .a2-ux-request .card{padding:14px}.a2-ux-request .step-strip li{min-width:0;flex:1;padding:7px 5px;font-size:.72rem}
+ .a2-module-access{flex-wrap:wrap;width:calc(100% - 24px);gap:7px}
+}
+@media(max-width:350px){.a2-ux-home .card{padding:8px;min-height:152px}.a2-ux-home .card h2{font-size:.9rem}.a2-ux-home .card p{font-size:.7rem}.a2-ux-home .card-meta{display:none}.a2-ux-home .intro h1{font-size:1.55rem}}
+@media(prefers-reduced-motion:reduce){.a2-ux-home .card{transition:none}}
+html[data-a2-ui-state=autorizado] .a2-ux-request #bloque-form{display:none!important}
+.a2-ux-module .page[data-a2-progress-ready="false"] #stats,.a2-ux-module .page[data-a2-progress-ready="false"] > section:not(:first-child){display:none!important}
+.a2-ux-home .card-top{position:static;z-index:auto;width:100%}
+.a2-ux-home .card .number{z-index:0}
+.a2-ux-home #aula4-login-slot #aula4-acceso .a2-reopen{width:auto!important;min-height:36px;margin-top:3px!important;padding:7px 12px!important;font-size:.81rem!important}

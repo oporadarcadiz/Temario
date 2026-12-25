@@ -1,0 +1,17 @@
+{
+  "id": "/aulas/tag/",
+  "name": "OpoRadarCádiz · Aula 4 TAG",
+  "short_name": "Aula 4 Radar",
+  "description": "Tu aula de preparación de Técnico/a de Administración General (TAG A1). Seis modalidades de práctica para compradores autorizados.",
+  "lang": "es",
+  "start_url": "/aulas/tag/",
+  "scope": "/aulas/tag/",
+  "display": "standalone",
+  "theme_color": "#123D44",
+  "background_color": "#F7F1E5",
+  "icons": [
+    {"src": "assets/aula4-app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/aula4-app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/aula4-app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -1,0 +1,27 @@
+/* Aula 4 · TAG A1 · identidad propia, no afecta a otras aulas. */
+:root{--ink:#123d44;--ux-navy:#123d44;--ux-ink:#123d44;--ux-gold:#cfa653;--ux-paper:#f7f1e5;--ux-muted:#405b5b;--tag-paper:#f7f1e5;--tag-gold:#cfa653;--tag-teal:#123d44}
+body{background:var(--tag-paper)!important;color:var(--ux-ink)}
+.site-header,body.a2-ux-module header,body.a2-ux-home .site-header{background:var(--tag-teal)!important;color:#fff!important;border-bottom:3px solid var(--tag-gold)!important}
+.site-header a,header .brand,header .brand small,header .header-back,header .ficha-back,header .tag{color:#fff!important}
+.a2-ux-home .intro{border:1px solid #d6c6a9;border-left:5px solid var(--tag-gold);border-radius:11px;background:#fffdf6!important}
+.a2-ux-home .card{background:#fffdf7!important;--accent:#23535a;--icon-bg:#e1ebdf;border-radius:10px;border-color:#d8cab1;border-top-color:var(--tag-gold);min-height:145px}
+.a2-ux-home .card:nth-child(2n){--accent:#886420;--icon-bg:#efe5cc}
+.a2-ux-home .card .number{background:var(--accent)!important}
+.a2-ux-home .card .icon{background:var(--icon-bg)!important;color:var(--accent)!important}
+.a2-ux-home .card .cta{font-weight:800;border-color:#b1bfba;background:#fff9e9}
+.a2-ux-home .grid-title-row{border-bottom:1px solid #d4c7ab;padding-bottom:8px}
+.a2-ux-home .card:focus-visible,.a2-ux-home .card:hover{outline:2px solid #a87c2e;outline-offset:2px}
+.primary-ux, .a2-ux-module .primary,.a2-ux-module .btn-primary,.a2-ux-request #btn-enviar{background:#cfa653!important;color:#16363a!important;border-color:#a47b28!important}
+.tag-preview{border:1px solid #bc9d5d;background:#fff7df;color:#624a18;padding:8px 12px;border-radius:8px;font-size:.82rem;margin:10px 0}
+.tag-study{width:min(980px,calc(100% - 28px));margin:16px auto;font:15px/1.5 system-ui,sans-serif}
+.tag-study h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;margin:6px 0}
+.tag-study .tag-panel{background:#fffdf7;border:1px solid #dbceb4;border-radius:12px;padding:14px;margin:12px 0}
+.tag-study label{display:block;font-weight:700;margin:9px 0 4px}
+.tag-study select,.tag-study input{font:inherit;width:100%;padding:10px;border:1px solid #a9b8b2;border-radius:7px;background:white;color:#123d44}
+.tag-study button{background:#123d44;color:white;border:0;border-radius:8px;padding:10px 15px;font-weight:750;cursor:pointer}
+.tag-study button:disabled{opacity:.55;cursor:not-allowed}
+.tag-study .tag-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.tag-study article{padding:12px;background:#fffdf7;border:1px solid #d8c8a9;border-radius:9px;border-left:4px solid #cfa653}
+.tag-study article h3{margin:0 0 6px;font-size:.95rem;color:#123d44}.tag-study article p{margin:0;color:#405b5b}
+.tag-study nav a{color:#123d44;font-weight:700}
+@media(max-width:520px){.a2-ux-home .card{min-height:124px;padding:10px}.a2-ux-home .number{width:53px;height:53px;font-size:1.5rem}.a2-ux-home .number b{right:11px;top:11px}.a2-ux-home .card h2{font-size:.92rem}}

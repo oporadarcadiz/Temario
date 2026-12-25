@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es" data-a2-ui-state="visitante">
+<head>
+  <script src="../aula4-client.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis errores | Aula 4 OpoRadar Cadiz</title>
+  <meta name="description" content="Repasa y supera los errores reales generados en tus tests de Aula 4.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./detalle-pedagogico-v1.css">
+  <style>
+    .cabecera-aula{background:#123D44;color:#fff;border-bottom:3px solid #F2B544}
+    .cabecera-aula-inner{width:min(1120px,calc(100% - 32px));margin:auto;min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+    .cabecera-aula-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:system-ui,sans-serif;font-weight:800;font-size:16px;min-width:0;line-height:1.45}
+    .cabecera-aula-brand img{width:42px;height:42px;flex:0 0 42px;object-fit:cover;border-radius:9px}
+    .cabecera-aula-brand small{display:block;color:#fff;font-size:.68rem;letter-spacing:.07em;text-transform:uppercase}
+    .cabecera-aula-volver{white-space:nowrap;color:#fff;border:1px solid #728396;border-radius:9px;padding:9px 13px;text-decoration:none;font-size:.86rem;font-weight:800}
+    .cabecera-aula a:focus-visible{outline:2px solid #F2B544;outline-offset:3px}
+    @media(max-width:420px){.cabecera-aula-inner{width:calc(100% - 24px);gap:8px}.cabecera-aula-brand{font-size:14px;gap:7px}.cabecera-aula-brand small{font-size:.59rem;letter-spacing:0}.cabecera-aula-volver{font-size:12px;padding:8px}}
+  </style>
+  <link rel="stylesheet" href="../aula4-ux-20261223.css">
+  <link rel="stylesheet" href="../fichas-ux-20261223.css">
+  <script src="../aula4-ux-20261223.js" defer></script>
+<link rel="stylesheet" href="../aula4-identidad.css"><meta name="robots" content="noindex,nofollow"></head>
+<body class="a2-ux-module ficha-ux ficha-4">
+  <header class="cabecera-aula">
+    <div class="cabecera-aula-inner">
+      <a class="cabecera-aula-brand" href="../" aria-label="Volver a Mi Aula">
+        <img src="../assets/marca-faro-dorado.jpg" alt="Logotipo original FARO + LIBRO" width="42" height="42">
+        <span>OpoRadarCádiz<small>Aula Virtual · TAG · Diputación de Cádiz</small></span>
+      </a>
+      <a class="cabecera-aula-volver" href="../">← Mi Aula</a>
+    </div>
+  </header><aside class="a2-module-access"><p>Para empezar a practicar, necesitas tener acceso al Libro Test confirmado.</p><a class="primary-ux" href="../solicitud-acceso.html">Entrar / solicitar acceso →</a></aside>
+  <section class="hero" aria-labelledby="f4-titulo">
+    <div class="hero-inner">
+      <p class="eyebrow">Ficha 4 · Aprende de tus errores</p>
+      <h1 id="f4-titulo">Mis errores</h1>
+      <p class="lead">Cada error es una oportunidad de mejorar. Repasa las preguntas pendientes y supera tus fallos sin perder el historial.</p>
+      <div class="hero-meta">
+        <span class="pill" id="meta-usuario">Comprobando acceso…</span>
+        <span class="pill pill-soft" id="meta-sync">Comprobando tu progreso</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="page" data-a2-progress-ready="false">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Tu resumen</p>
+          <h2>Así va tu repaso</h2>
+        </div>
+        <button class="btn btn-secondary" id="btn-refrescar" type="button">Actualizar</button>
+      </div>
+      <div class="stats" id="stats">
+        <div class="stat"><span class="stat-label">Pendientes</span><strong class="stat-value" id="stat-pendientes">—</strong></div>
+        <div class="stat"><span class="stat-label">Superados</span><strong class="stat-value" id="stat-superados">—</strong></div>
+        <div class="stat"><span class="stat-label">Acierto global</span><strong class="stat-value" id="stat-acierto">—</strong></div>
+        <div class="stat"><span class="stat-label">Intentos</span><strong class="stat-value" id="stat-intentos">—</strong></div>
+      </div>
+      <p class="note" id="estado-msg">Cargando tus errores…</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Filtros</p>
+          <h2>Filtra tus errores</h2>
+        </div>
+      </div>
+      <div class="filters">
+        <label class="field">
+          <span>Tema</span>
+          <select id="f-tema">
+            <option value="todos">Todos los temas</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Modalidad</span>
+          <select id="f-modalidad">
+            <option value="todas">Todas</option>
+            <option value="test_tema">Tests por temas</option>
+            <option value="test_aleatorio">Tests aleatorios</option>
+            <option value="simulacro">Simulacros</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Estado</span>
+          <select id="f-estado">
+            <option value="pendiente">Pendientes</option>
+            <option value="superado">Superados</option>
+            <option value="todos">Todos</option>
+          </select>
+        </label>
+        <label class="field field-search">
+          <span>Buscar</span>
+          <input id="f-buscar" type="search" placeholder="Tema o enunciado…" autocomplete="off">
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Listado</p>
+          <h2 id="listado-titulo">Errores pendientes</h2>
+          <p class="muted" id="listado-sub">Preguntas cuya última respuesta fue incorrecta o en blanco.</p>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btn-repasar" type="button">Repasar selección</button>
+        </div>
+      </div>
+      <div id="lista-errores" class="error-list" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Evolución</p>
+          <h2>Tu evolución por tema</h2>
+          <p class="muted">Detecta qué temas necesitas reforzar.</p>
+        </div>
+      </div>
+      <div id="tema-stats" class="tema-stats"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Historial</p>
+          <h2>Sesiones recientes</h2>
+          <p class="muted">Historial conservado. Los errores superados no se borran.</p>
+        </div>
+      </div>
+      <div id="historial" class="history"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>OpoRadar Cadiz · Aula 4. Repasa tus propios errores y comprueba cómo mejoras después de cada test.</p>
+  </footer>
+
+  <script type="module" src="./detalle-pedagogico-ux20261223.js"></script>
+</body>
+</html>

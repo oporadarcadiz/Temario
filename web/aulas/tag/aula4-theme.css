@@ -1,0 +1,233 @@
+/* Aula 4 · Sistema visual local
+   ------------------------------------------------------------
+   Azul marino estructural + seis pasteles para identificar
+   modalidades. Los pasteles son fondo/etiqueta, nunca texto.
+   Solo local: no afecta a producción. */
+
+:root {
+  /* Base */
+  --aula4-navy: #123D44;
+  --aula4-navy-soft: #1a3450;
+  --aula4-bg: #fbfaf7;
+  --aula4-paper: #ffffff;
+  --aula4-ink: #123D44;
+  --aula4-muted: #67737f;
+  --aula4-muted-strong: #55636f;
+  --aula4-line: #dfe4ea;
+  --aula4-line-strong: #c3ccd5;
+  --aula4-oro: #c9a227;
+  --aula4-oro-soft: #f3e6b8;
+  --aula4-oro-brand: #e5b84b;
+  --aula4-radius: 18px;
+  --aula4-radius-sm: 11px;
+  --aula4-shadow: 0 14px 34px rgba(16, 36, 58, 0.09);
+  --aula4-shadow-soft: 0 4px 16px rgba(16, 36, 58, 0.06);
+
+  /* Paleta principal (6 modalidades) */
+  --aula4-azul: #a1c4fc;
+  --aula4-verde: #b7efa8;
+  --aula4-amarillo: #fff59b;
+  --aula4-rosa: #ffb8cc;
+  --aula4-lavanda: #d6bbfe;
+  --aula4-menta: #a6f5d8;
+  /* Coral: solo acento de avisos y llamadas destacadas */
+  --aula4-coral: #fbaea6;
+
+  /* Trazos de apoyo (bordes y detalles, nunca texto) */
+  --aula4-azul-line: #6fa3e8;
+  --aula4-verde-line: #7fd06c;
+  --aula4-amarillo-line: #e8dd6a;
+  --aula4-rosa-line: #e58aa6;
+  --aula4-lavanda-line: #b88ff0;
+  --aula4-menta-line: #6ee8b8;
+  --aula4-coral-line: #e8847a;
+
+  /* Lavados muy suaves: fondo de tarjetas y estados */
+  --aula4-azul-wash: #eef4fe;
+  --aula4-verde-wash: #f0faec;
+  --aula4-amarillo-wash: #fffdee;
+  --aula4-rosa-wash: #fff1f5;
+  --aula4-lavanda-wash: #f7f1ff;
+  --aula4-menta-wash: #ebfcf6;
+  --aula4-coral-wash: #fef0ef;
+
+  /* Bordes suaves derivados del lavado */
+  --aula4-azul-edge: #d5e4fb;
+  --aula4-verde-edge: #d8f3d0;
+  --aula4-amarillo-edge: #f4edbc;
+  --aula4-rosa-edge: #f7d3df;
+  --aula4-lavanda-edge: #e7dafb;
+  --aula4-menta-edge: #cff5e8;
+  --aula4-coral-edge: #f8d4cf;
+
+  --aula4-font: "Lato", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+}
+
+/* Asignación de modalidades */
+[data-modality="tests-por-temas"],
+.mod-1 {
+  --mod: var(--aula4-azul);
+  --mod-line: var(--aula4-azul-line);
+  --mod-wash: var(--aula4-azul-wash);
+  --mod-edge: var(--aula4-azul-edge);
+}
+
+[data-modality="tests-aleatorios"],
+.mod-2 {
+  --mod: var(--aula4-verde);
+  --mod-line: var(--aula4-verde-line);
+  --mod-wash: var(--aula4-verde-wash);
+  --mod-edge: var(--aula4-verde-edge);
+}
+
+[data-modality="simulacros"],
+.mod-3 {
+  --mod: var(--aula4-amarillo);
+  --mod-line: var(--aula4-amarillo-line);
+  --mod-wash: var(--aula4-amarillo-wash);
+  --mod-edge: var(--aula4-amarillo-edge);
+}
+
+[data-modality="mis-errores"],
+.mod-4 {
+  --mod: var(--aula4-rosa);
+  --mod-line: var(--aula4-rosa-line);
+  --mod-wash: var(--aula4-rosa-wash);
+  --mod-edge: var(--aula4-rosa-edge);
+}
+
+[data-modality="te-explicamos"],
+.mod-5 {
+  --mod: var(--aula4-lavanda);
+  --mod-line: var(--aula4-lavanda-line);
+  --mod-wash: var(--aula4-lavanda-wash);
+  --mod-edge: var(--aula4-lavanda-edge);
+}
+
+[data-modality="normativa-consulta"],
+.mod-6 {
+  --mod: var(--aula4-menta);
+  --mod-line: var(--aula4-menta-line);
+  --mod-wash: var(--aula4-menta-wash);
+  --mod-edge: var(--aula4-menta-edge);
+}
+
+/* Componentes compartidos de referencia */
+.a2-card {
+  background: var(--aula4-paper);
+  border: 1px solid var(--aula4-line);
+  border-radius: var(--aula4-radius);
+  color: var(--aula4-ink);
+}
+
+.a2-card--mod {
+  background: var(--mod);
+  border-color: var(--mod-line);
+}
+
+.a2-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--mod-line);
+  background: var(--mod);
+  color: var(--aula4-navy);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.a2-tag--neutral {
+  background: var(--aula4-paper);
+  border-color: var(--aula4-line-strong);
+}
+
+.a2-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--aula4-line-strong);
+  background: var(--aula4-paper);
+  color: var(--aula4-navy);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.a2-filter:hover {
+  background: var(--mod-wash);
+  border-color: var(--mod-line);
+}
+
+.a2-filter[aria-pressed="true"],
+.a2-filter.is-active {
+  background: var(--mod);
+  border-color: var(--aula4-navy);
+  box-shadow: inset 0 0 0 1px var(--aula4-navy);
+}
+
+.a2-empty {
+  background: var(--mod-wash);
+  border: 1px dashed var(--mod-line);
+  border-radius: var(--aula4-radius-sm);
+  color: var(--aula4-navy);
+  padding: 18px;
+  text-align: center;
+}
+
+.a2-notice {
+  background: var(--mod);
+  border: 1px solid var(--mod-line);
+  border-left: 5px solid var(--aula4-navy);
+  border-radius: var(--aula4-radius-sm);
+  color: var(--aula4-navy);
+  padding: 13px 15px;
+}
+
+.a2-detail {
+  background: var(--mod-wash);
+  border: 1px solid var(--mod-line);
+  border-radius: var(--aula4-radius-sm);
+  color: var(--aula4-ink);
+  padding: 12px 14px;
+}
+
+.a2-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 18px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: var(--aula4-navy);
+  color: #ffffff;
+  font: 800 14px/1.2 var(--aula4-font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.a2-btn:hover {
+  background: var(--aula4-navy-soft);
+}
+
+.a2-btn--secondary {
+  background: var(--aula4-paper);
+  border-color: var(--mod-line);
+  color: var(--aula4-navy);
+}
+
+.a2-btn--secondary:hover {
+  background: var(--mod-wash);
+}
+
+:where(.a2-btn, .a2-filter, .a2-tag):focus-visible {
+  outline: 3px solid var(--aula4-navy);
+  outline-offset: 2px;
+}

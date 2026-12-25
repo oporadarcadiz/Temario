@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es" data-a2-ui-state="visitante" data-base="/aulas/tag">
+<head>
+  <script src="../aula4-client.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123D44">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Simulacros · Ficha 3 · Aula 4 · OpoRadarCádiz</title>
+  <link rel="stylesheet" href="./simulacros.css">
+  <link rel="stylesheet" href="../aula4-ux-20261223.css">
+  <link rel="stylesheet" href="../fichas-ux-20261223.css">
+  <script src="../aula4-ux-20261223.js" defer></script>
+<link rel="stylesheet" href="../aula4-identidad.css"></head>
+<body class="a2-ux-module ficha-ux ficha-3">
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../" aria-label="Volver a Aula 4 de OpoRadarCádiz">
+        <img class="brand-logo" src="./marca-faro-dorado.jpg" alt="" width="44" height="44">
+        <span>OpoRadarCádiz<small>Aula Virtual · TAG · Diputación de Cádiz</small></span>
+      </a>
+      <span class="tag">Modalidad 3 · Simulacros</span>
+      <a class="header-back" href="../">← Mi Aula</a>
+    </div>
+  </header><aside class="a2-module-access"><p>Para empezar a practicar, necesitas tener acceso al Libro Test confirmado.</p><a class="primary-ux" href="../solicitud-acceso.html">Entrar / solicitar acceso →</a></aside>
+  <main class="wrap" id="contenido">
+    <nav class="crumb" aria-label="Miga de pan"><a href="../">Mi Aula</a><span aria-hidden="true">/</span><strong>Simulacros</strong></nav>
+    <div class="qa" role="note"><strong>Simulacro de práctica.</strong> Simulación de las bases: 50 preguntas, 60 minutos, cada error resta 0,25. El resultado es orientativo.</div>
+    <section class="hero" aria-labelledby="titulo"><div class="hero-copy"><span class="eyebrow">Ficha 3 · Entrena con reloj</span><h1 id="titulo">Simulacros</h1><p>Pon a prueba tu ritmo: 50 preguntas en 60 minutos, con penalización de 0,25 por error; puedes entrenar con sesiones más cortas.</p></div><div class="hero-number" aria-hidden="true">3</div></section>
+    <p class="status" id="estadoAcceso" role="status" aria-live="polite">Verificando sesión autorizada de Aula 4…</p>
+
+    <section id="configuracion" class="config-grid" aria-labelledby="cfg-title">
+      <div class="panel"><h2 id="cfg-title">Elige la duración</h2><p class="muted">Preguntas del Libro Test. Elige la duración que mejor encaje contigo.</p>
+        <fieldset class="quantity"><legend>Elige la duración y el número de preguntas</legend>
+          <label class="size"><input type="radio" name="tamano" value="20" checked><span><strong>20 preguntas</strong><small>20 minutos · Práctica corta</small></span></label>
+          <label class="size"><input type="radio" name="tamano" value="40"><span><strong>40 preguntas</strong><small>40 minutos · Práctica media</small></span></label>
+          <label class="size"><input type="radio" name="tamano" value="50"><span><strong>50 preguntas</strong><small>60 minutos · Formato de convocatoria</small></span></label>
+        </fieldset>
+        <div class="smallprint"><strong>Reglas de práctica:</strong> preguntas repartidas entre temas cuando el catálogo lo permite, sin preguntas repetidas dentro del simulacro. No verás aciertos ni respuestas correctas hasta terminar. Las respuestas se guardan en la sesión privada. Cuando termine el tiempo, se corregirá con las respuestas guardadas.</div>
+        <button id="empezar" class="primary" disabled>Empezar simulacro →</button>
+      </div>
+      <aside class="panel side" aria-labelledby="resumen-title"><h2 id="resumen-title">Tu sesión</h2>
+        <dl class="summary"><div><dt>Preguntas</dt><dd id="resumenCantidad">20</dd></div><div><dt>Tiempo</dt><dd id="resumenTiempo">20 minutos</dd></div><div><dt>Corrección</dt><dd>Al finalizar</dd></div><div><dt>Calificación</dt><dd>Aciertos menos 0,25 por error</dd></div></dl>
+        <p id="banco" class="note">Comprobando el acceso a las preguntas…</p>
+        <div id="retomarBox" class="resume" hidden><strong>Simulacro sin terminar</strong><p id="retomarTexto">Puedes retomar tu sesión.</p><div class="actions"><button class="primary" id="retomar">Continuar</button><button class="secondary" id="olvidar">Ocultar acceso rápido a este intento</button></div></div>
+        <div class="explain"><strong>Protección de datos.</strong> Tu acceso y las respuestas están protegidos. Puedes consultar el resultado cuando termines.</div>
+      </aside>
+    </section>
+
+    <section id="examen" class="panel exam" aria-label="Simulacro en curso" hidden>
+      <div class="exam-head"><div><span class="eyebrow">Simulacro en curso</span><p id="posicion" class="exam-position">Pregunta 1 de 20</p></div><div class="timer" id="relojBox"><span>Tiempo restante</span><strong id="reloj" role="timer" aria-live="off">20:00</strong></div></div>
+      <div class="bar" role="progressbar" aria-label="Preguntas contestadas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra"><span id="barraFill"></span></div>
+      <p class="muted" id="respondidas">0 de 20 respuestas guardadas</p>
+      <p class="question-ref" id="temaPregunta">Tema —</p>
+      <h2 class="pregunta" id="enunciado" tabindex="-1"></h2>
+      <div class="options" id="opciones" role="group" aria-label="Alternativas de respuesta"></div>
+      <p class="save-message" id="estadoGuardado" role="status" aria-live="polite">Tus respuestas se guardan durante el simulacro.</p>
+      <div class="exam-actions"><button class="secondary" id="anterior">← Anterior</button><button class="secondary" id="blanco">Dejar en blanco</button><button class="primary" id="siguiente">Siguiente →</button></div>
+      <details class="jump"><summary>Ir directamente a otra pregunta</summary><div id="navegacion" class="jump-grid" aria-label="Navegación por preguntas"></div></details>
+      <div class="bottom-actions"><button class="secondary" id="salir">Salir (puedes reanudar)</button><button class="finish" id="finalizar">Entregar examen y corregir</button></div>
+    </section>
+
+    <section id="resultados" class="panel results" hidden aria-labelledby="resultadoTitulo"><span class="eyebrow">Simulacro terminado</span><h2 id="resultadoTitulo" tabindex="-1">Resultado</h2><p class="muted" id="resumenResultado"></p><div class="result-stats"><div><strong id="aciertos">0</strong><span>Aciertos</span></div><div><strong id="fallos">0</strong><span>Fallos</span></div><div><strong id="blancos">0</strong><span>En blanco</span></div></div>
+      <p id="avisoResultado" class="note">Calificación orientativa. No representa automáticamente el baremo de una convocatoria oficial.</p>
+      <div class="review-controls" role="group" aria-label="Filtrar corrección"><button data-revision="todas" aria-pressed="true">Todas</button><button data-revision="fallos" aria-pressed="false">Fallos</button><button data-revision="blancos" aria-pressed="false">En blanco</button><button data-revision="aciertos" aria-pressed="false">Aciertos</button></div>
+      <div id="revision" class="review"></div><p id="revisionVacia" class="muted" hidden>No hay preguntas en esta categoría.</p>
+      <button id="nuevo" class="primary">Preparar otro simulacro →</button>
+    </section>
+    <p class="footer-note">OpoRadarCádiz · Simulacros</p>
+  </main>
+  <script type="module" src="./simulacros-ux20261223.js"></script>
+</body>
+</html>

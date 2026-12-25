@@ -96,6 +96,18 @@ cp functions/contar-clic-amazon.js "$OUT/functions/contar-clic-amazon.js"
 mkdir -p "$OUT/functions/aulas/subalterno/api"
 cp "functions/aulas/subalterno/api/[[path]].js" "$OUT/functions/aulas/subalterno/api/[[path]].js"
 
+# Aula 4 TAG: independent public shell, API fail-closed until approved.
+mkdir -p "$OUT/aulas/tag" "$OUT/functions/aulas/tag/api"
+while IFS= read -r name; do
+  test -f "web/aulas/tag/$name"
+  mkdir -p "$OUT/aulas/tag/$(dirname "$name")"
+  cp "web/aulas/tag/$name" "$OUT/aulas/tag/$name"
+done < scripts/aula4-public-files.txt
+cp "functions/aulas/tag/api/[[path]].js" "$OUT/functions/aulas/tag/api/[[path]].js"
+if find "$OUT/aulas/tag" -type f | grep -Ei '/(banco|explicaciones|fixtures|servidor|datos-privados)[^/]*\.(json|sql|mjs)$'; then
+  echo "ERROR: material privado de Aula 4" >&2; exit 1
+fi
+
 cp web/robots.txt "$OUT/robots.txt"
 cp web/sitemap.xml "$OUT/sitemap.xml"
 cp web/_headers "$OUT/_headers"
@@ -107,6 +119,7 @@ cat > "$OUT/_redirects" <<'REDIRECTS'
 /tema-2/* https://oporadarcadiz.github.io/Temario/tema-2/:splat 302
 /convocatorias/:slug /convocatoria?slug=:slug 302
 /acceso-aula2 /aulas/subalterno/solicitud-acceso.html 302
+/acceso/aula-4 /aulas/tag/ 302
 /solicitud-acceso /aulas/subalterno/solicitud-acceso.html 302
 REDIRECTS
 
@@ -153,5 +166,3 @@ if find "$OUT/aulas/subalterno/te-explicamos" "$OUT/aulas/subalterno/normativa" 
   exit 1
 fi
 echo "OpoRadarCádiz: compilación pública segura preparada para Cloudflare Pages."
-
-

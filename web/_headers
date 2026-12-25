@@ -24,3 +24,9 @@
 
 /aulas/subalterno/aula2-manifest-20261224.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
+
+/aulas/tag/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+/aulas/tag/aula4-manifest-20261224.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
