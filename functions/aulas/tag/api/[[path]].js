@@ -207,6 +207,19 @@ async function cargarBanco(ctx) {
 }
 const indexLetra = (letra) => ({ A: 0, B: 1, C: 2, D: 3 })[String(letra || '').toUpperCase()];
 const opcionesDe = (q) => [q.a, q.b, q.c, q.d].filter((v) => String(v || '').trim() !== '');
+// Solo enlaces públicos de normativa. Nunca rutas de almacenamiento ni adjuntos internos.
+function enlacePublico(raw, normativa = false) {
+  try {
+    const u = new URL(String(raw || ''));
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return '';
+    const h = u.hostname.toLowerCase();
+    if (['drive.google.com','docs.google.com','storage.googleapis.com'].includes(h)
+        || h.endsWith('.supabase.co') || h.endsWith('.pages.dev')
+        || [...u.searchParams.keys()].some(k=>/token|apikey|signature|secret|password|credential|auth|^key$/i.test(k))) return '';
+    if (normativa && !['boe.es','www.boe.es','juntadeandalucia.es','www.juntadeandalucia.es','eur-lex.europa.eu','www.bopcadiz.es','bopcadiz.es'].includes(h)) return '';
+    return u.href;
+  } catch (_) { return ''; }
+}
 function vista(q, conClave = false) {
   const base = {
     id: q.id, idPregunta: q.id, pregunta_uid: q.id,
@@ -216,7 +229,7 @@ function vista(q, conClave = false) {
     opciones: opcionesDe(q), organismo: q.organismo,
     origen: q.origen_norm
   };
-  return conClave ? { ...base, respuesta: indexLetra(q.correcta), letraCorrecta: q.correcta, fuente:q.fuente||'', plantilla:q.plantilla||'', fuenteUrl:q.fuente||'', plantillaUrl:q.plantilla||'' } : base;
+  return conClave ? { ...base, respuesta: indexLetra(q.correcta), letraCorrecta: q.correcta, fuente:enlacePublico(q.fuente), plantilla:enlacePublico(q.plantilla), fuenteUrl:enlacePublico(q.fuente), plantillaUrl:enlacePublico(q.plantilla) } : base;
 }
 function barajar(a) { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
 function seleccionar({ temas = [], cantidad = 10, procedencia = 'AMBAS', evitar = false, vistos = new Set(), equilibrada = true }) {
@@ -283,7 +296,7 @@ async function explicacionesPorUid(ctx, uids) {
     const inList = '(' + chunk.map((id) => `"${id.replace(/[^A-Za-z0-9._-]/g, '')}"`).join(',') + ')';
     try {
       const filas = await sb(ctx, 'GET', 'aula4_explicaciones_f1', {
-        query: `?select=pregunta_uid,explicacion,referencia_normativa,estado&pregunta_uid=in.${encodeURIComponent(inList)}&estado=in.(VALIDADA,APROBADA)`
+        query: `?select=pregunta_uid,explicacion,referencia_normativa,url_oficial,estado&pregunta_uid=in.${encodeURIComponent(inList)}&estado=in.(VALIDADA,APROBADA)`
       });
       for (const f of filas || []) out.set(String(f.pregunta_uid), f);
     } catch (_) { console.error('[aula4] explicaciones no disponibles'); }
@@ -795,11 +808,11 @@ async function handle(ctx) {
     const items=preguntas.map(q=>{
       const e=explicaciones.get(q.id);
       if(!e)return null;
-      return {id:q.id,tema:tema,numero:q.ref,referencia:e.referencia_normativa||'',explicacion:e.explicacion||''};
+      return {id:q.id,tema:tema,numero:q.ref,referencia:e.referencia_normativa||'',explicacion:e.explicacion||'',urlOficial:enlacePublico(e.url_oficial,true)};
     }).filter(Boolean);
     if(p==='/aula/normativa'){
       const refs=[...new Set(items.map(x=>x.referencia).filter(Boolean))].sort();
-      return ok({tema, referencias:refs});
+      return ok({tema, referencias:refs, normas:refs.map(referencia=>({referencia,urlOficial:items.find(x=>x.referencia===referencia&&x.urlOficial)?.urlOficial||''}))});
     }
     return ok({tema,items});
   }
@@ -910,7 +923,7 @@ async function handle(ctx) {
       explicacion: exp?.explicacion || '',
       explicacionEstado: exp?.estado || 'PENDIENTE',
       referenciaNormativa: exp?.referencia_normativa || '',
-      urlOficial: exp?.url_oficial || '',
+      urlOficial: enlacePublico(exp?.url_oficial,true),
       fechaIntento: it.respondida_en
     }});
   }

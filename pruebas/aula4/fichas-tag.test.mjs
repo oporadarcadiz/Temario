@@ -5,7 +5,7 @@ import { onRequest } from '../../functions/aulas/tag/api/[[path]].js';
 test('Fichas 2, 3 y 4: finalizan 10/20/40/60 con menos de 50 subpeticiones, sin claves previas ni duplicados al reintentar', async () => {
   const original = globalThis.fetch;
   const banco = Array.from({length:1305}, (_,i)=>({id:'TAG-Q'+i,ref:i,tema_id:1+(i%35),tema:'Tema '+(1+i%35),estado:'APROBADA',pregunta:'Pregunta sintética '+i,a:'A',b:'B',c:'C',d:'D',correcta:'A',origen:'OFICIAL_DEFINITIVA'}));
-  const tables = { aula4_banco_preguntas:banco, aula4_test_sesion:[], aula4_test_intento:[], aula4_progreso_pregunta:[], aula4_explicaciones_f1:banco.map(q=>({pregunta_uid:q.id,explicacion:'Explicación sintética',referencia_normativa:'Norma sintética',estado:'VALIDADA'})),aula4_marcada:[] };
+  const tables = { aula4_banco_preguntas:banco, aula4_test_sesion:[], aula4_test_intento:[], aula4_progreso_pregunta:[], aula4_explicaciones_f1:banco.map(q=>({pregunta_uid:q.id,explicacion:'Explicación sintética',referencia_normativa:'Norma sintética',url_oficial:'https://www.boe.es/buscar/act.php?id=BOE-A-2015-10565',estado:'VALIDADA'})),aula4_marcada:[] };
   let requests=0;
   const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
   globalThis.fetch=async (input,init={})=>{
@@ -60,6 +60,8 @@ test('Fichas 2, 3 y 4: finalizan 10/20/40/60 con menos de 50 subpeticiones, sin 
     assert.equal((await call('/catalogo')).body.temas.length,35);
     assert.ok((await call('/aula/te-explicamos?tema=35')).body.items.length>0);
     assert.deepEqual((await call('/aula/normativa?tema=35')).body.referencias,['Norma sintética']);
+    assert.equal((await call('/aula/normativa?tema=35')).body.normas[0].urlOficial,'https://www.boe.es/buscar/act.php?id=BOE-A-2015-10565');
+    assert.ok((await call('/aula/te-explicamos?tema=35')).body.items.every(x=>x.urlOficial.startsWith('https://www.boe.es/')));
     for(const cantidad of [10,20,40,60]){
       const start=await call('/aula/test',{modo:'test',modoCorreccion:'EXAMEN',cantidad,evitarRepetidas:false});
       assert.equal(start.status,200);
@@ -132,7 +134,7 @@ test('Fichas 2, 3 y 4: finalizan 10/20/40/60 con menos de 50 subpeticiones, sin 
     assert.equal(detalle.body.detalle.respuestaCorrecta.letra,'A');
     assert.equal(detalle.body.detalle.explicacion,'Explicación sintética validada');
     assert.equal(detalle.body.detalle.referenciaNormativa,'Artículo de prueba');
-    assert.equal(detalle.body.detalle.urlOficial,'https://example.invalid/norma');
+    assert.equal(detalle.body.detalle.urlOficial,''); // fuente no oficial bloqueada
     assert.equal((await call(detalleRuta,undefined,'otro-usuario')).status,404);
     const blanco=tables.aula4_test_intento.find(i=>i.resultado==='BLANCO'&&i.pregunta_uid!==fallo.pregunta_uid);
     tables.aula4_explicaciones_f1=tables.aula4_explicaciones_f1.filter(x=>x.pregunta_uid!==blanco.pregunta_uid);
