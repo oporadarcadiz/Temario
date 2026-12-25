@@ -61,6 +61,6 @@
     }catch(e){closePanel(e);}
   }
   $('actualizar').addEventListener('click',cargar);$('filtro').addEventListener('change',cargar);
-  $('cerrar').addEventListener('click',async()=>{try{await req('/auth/logout',{method:'POST'});}catch(_){}localStorage.removeItem('aula4_access_token');localStorage.setItem('aula4_signed_out','1');location.href='./';});
+  $('cerrar').addEventListener('click',async()=>{try{if(token()&&token()!==localStorage.getItem('aula2_access_token'))await req('/auth/logout',{method:'POST'});}catch(_){}localStorage.removeItem('aula4_access_token');localStorage.setItem('aula4_signed_out','1');location.href='./';});
   cargar();
 })();

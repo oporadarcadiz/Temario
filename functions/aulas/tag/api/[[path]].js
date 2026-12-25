@@ -598,7 +598,7 @@ async function handle(ctx) {
     const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
     const token = BEARER(req);
     if (urlBase && key && token) {
-      try { await fetch(`${urlBase}/auth/v1/logout`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}` } }); } catch (_) {}
+      try { await fetch(`${urlBase}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}` } }); } catch (_) {}
     }
     return ok({ cerrado: true });
   }

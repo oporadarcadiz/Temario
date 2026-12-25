@@ -11,6 +11,7 @@ test('Fichas 2, 3 y 4: finalizan 10/20/40/60 con menos de 50 subpeticiones, sin 
   globalThis.fetch=async (input,init={})=>{
     if(++requests>50)throw Error('Presupuesto de 50 subpeticiones superado');
     const url=new URL(input), p=url.searchParams;
+    if(url.pathname==='/auth/v1/logout'){assert.equal(p.get('scope'),'local');return new Response(null,{status:204});}
     if(url.pathname==='/auth/v1/user')return json({id:init.headers.Authorization.slice(7)});
     const name=url.pathname.split('/').pop();
     if(name==='aula4_autorizacion')return json([{estado:p.get('user_id')==='eq.solo-aula2'?'SUSPENDIDA':'ACTIVA'}]);
@@ -55,6 +56,7 @@ test('Fichas 2, 3 y 4: finalizan 10/20/40/60 con menos de 50 subpeticiones, sin 
   };
   try{
     assert.equal((await call('/catalogo',undefined,'solo-aula2')).status,403);
+    assert.equal((await call('/auth/logout',{})).body.cerrado,true);
     assert.equal((await call('/aula/te-explicamos?tema=35',undefined,'solo-aula2')).status,403);
     assert.equal((await call('/aula/normativa?tema=35',undefined,'solo-aula2')).status,403);
     assert.equal((await call('/catalogo')).body.temas.length,35);

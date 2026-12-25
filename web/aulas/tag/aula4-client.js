@@ -145,7 +145,8 @@
     function ocultarCard() { document.getElementById('a2-card').hidden = true; document.getElementById('a2-reopen').hidden = false; }
     async function cerrarSesion() {
       var t = token();
-      try { if (t) await fetchOriginal(API + '/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }); } catch (_) {}
+      // If using the shared Aula 2 login, only close the local Aula 4 view.
+      try { if (t && t !== localStorage.getItem('aula2_access_token')) await fetchOriginal(API + '/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }); } catch (_) {}
       guardarToken('');
       ponerError('');
       location.reload();
