@@ -1,0 +1,92 @@
+import {CLASSES,count,summary,route,tokens} from './model.mjs';
+const $=id=>document.getElementById(id);
+let session='',counts={},selected=null,version=0,authEpoch=0,installEvent=null,refreshEpoch=null,loggingOut=false;
+function e(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
+function stat(m){$('status').textContent=m}
+function setBadge(n){try{if(n===null||n===0){navigator.clearAppBadge?.().catch(()=>{})}else{navigator.setAppBadge?.(n).catch(()=>{})}}catch(_){}}
+function clearPrivate(){version++;authEpoch++;session='';counts={};selected=null;setBadge(null);$('list').replaceChildren();$('stats').hidden=true;$('stats').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=false;$('total').textContent='—';$('summary-note').textContent='Inicia sesión para ver los avisos';$('login').hidden=false;$('logout').hidden=true;$('refresh').disabled=true;draw()}
+async function request(a,path,{method='GET',body,token=session}={}){
+ if(!token)throw Object.assign(Error('Inicia sesión.'),{status:401});
+ const options={method,cache:'no-store',credentials:'same-origin',redirect:'error',headers:{Authorization:'Bearer '+token}};
+ if(body!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body)}
+ const r=await fetch(route(a,path),options);
+ if(!r.ok){const d=await r.json().catch(()=>({}));throw Object.assign(Error(d.error?.message||'No se pudo completar la operación.'),{status:r.status})}
+ return r;
+}
+$("install").addEventListener('click',async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true}});
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installEvent=event;$('install').hidden=false});
+window.addEventListener('appinstalled',()=>$('install').hidden=true);
+function draw(){
+ const grid=$('grid');grid.replaceChildren();
+ for(const a of CLASSES){
+  const n=count(counts[a.id]);const b=e('button','', 'card');b.type='button';b.style.setProperty('--accent',a.color);b.dataset.active=String(Boolean(a.api&&session&&n!==null));b.disabled=!(a.api&&session&&n!==null);
+  b.append(e('div','','card-top'));const content=e('div','','card-body');const top=e('div','','card-kicker');
+  top.append(e('span','AULA '+a.id));top.append(e('span',n===null?'—':String(n),'badge'+(n>0?' alert':n===0?' zero':'')));content.append(top,e('h3',a.title),e('p',a.subtitle),e('span',!a.api?'Sin solicitudes conectadas':n===null?'Pendientes no disponibles':n===0?'Sin pendientes · Ver lista':n+' pendientes · Ver lista','open'));b.append(content);
+  b.addEventListener('click',()=>open(a));grid.append(b);
+ }
+ const n=summary(counts);$('total').textContent=n===null?'—':String(n);if(session)$('summary-note').textContent=n===null?'Alguna aula no está disponible':'Aulas con solicitudes conectadas';setBadge(session?n:null);
+}
+async function authenticate(){
+ if(loggingOut)return;clearPrivate();const check=authEpoch;stat('Comprobando permisos…');
+ const attempts=tokens(localStorage);const first=CLASSES.find(a=>a.id===2);
+ for(const token of attempts)try{
+   const r=await request(first,'/admin/resumen',{token});const d=await r.json();
+   if(check!==authEpoch||loggingOut)return;if(count(d.pendientes)===null||!d.admin?.id)continue;
+   session=token;counts[2]=d.pendientes;$('login').hidden=true;$('logout').hidden=false;$('refresh').disabled=false;
+   await refresh();return
+ }catch(_){}
+ if(check===authEpoch){stat('Inicia sesión con una cuenta administradora.');draw();}
+}
+async function refresh(){
+ if(!session||refreshEpoch===authEpoch)return;const epoch=authEpoch;refreshEpoch=epoch;stat('Actualizando solicitudes…');
+ const capture=session;try{
+ const entries=await Promise.all(CLASSES.filter(a=>a.api).map(async a=>{try{const r=await request(a,'/admin/resumen');const d=await r.json();return[a.id,count(d.pendientes),null]}catch(err){return[a.id,null,err.status]}}));
+ if(capture!==session||epoch!==authEpoch)return;
+ if(entries.some(([id,,status])=>id===2&&(status===401||status===403))){clearPrivate();stat('Tu sesión ha caducado o no tiene permisos.');return}
+ for(const [id,n] of entries)counts[id]=n;if(selected&&count(counts[selected.id])===null){version++;selected=null;$('list').replaceChildren();$('stats').replaceChildren();$('stats').hidden=true;$('detail').hidden=true;$('dashboard').hidden=false;}draw();stat(summary(counts)===null?'No se han podido consultar todos los contadores.':'Última comprobación: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))
+ }finally{if(refreshEpoch===epoch)refreshEpoch=null}
+}
+function open(a){
+ if(!session||!a.api||count(counts[a.id])===null)return;
+ selected=a;version++;$('dashboard').hidden=true;$('detail').hidden=false;$('detail-title').textContent='Aula '+a.id+' · '+a.title;$('filter').value='PENDIENTE';loadList()
+}
+function back(){version++;selected=null;$('list').replaceChildren();$('stats').replaceChildren();$('stats').hidden=true;$('detail').hidden=true;$('dashboard').hidden=false;refresh()}
+async function loadStats(a,v){
+ const specs=[['/admin/muestra-descargas','Descargas de la muestra'],['/admin/muestra-clics-amazon','Clics de Amazon desde la web']];
+ const all=await Promise.all(specs.map(async ([path,title])=>{try{const r=await request(a,path);const d=await r.json();if(![d.hoy,d.ultimos7dias,d.total].every(n=>count(n)!==null))return null;return {title,...d}}catch(_){return null}}))
+ if(v!==version||a!==selected||!session)return;
+ const stats=$('stats');stats.replaceChildren();let visible=0;for(const x of all){if(!x)continue;visible++;stats.append(e('h3',x.title),e('p','Hoy: '+x.hoy+' · 7 días: '+x.ultimos7dias+' · Total: '+x.total))}
+ if(visible){stats.append(e('p','Son interacciones, no ventas ni personas únicas.','muted'));stats.hidden=false;}
+}
+async function loadList(){
+ if(!selected||!session)return;
+ const a=selected,v=++version;$('list').replaceChildren(e('p','Cargando solicitudes…'));$('stats').replaceChildren();$('stats').hidden=true;if(a.id===2)loadStats(a,v);
+ try{
+ const r=await request(a,'/admin/solicitudes?estado='+encodeURIComponent($('filter').value));const d=await r.json();
+ if(v!==version||a!==selected||!session)return;$('list').replaceChildren();
+ const rows=Array.isArray(d.solicitudes)?d.solicitudes:[];if(!rows.length){$('list').append(e('p','No hay solicitudes en este estado.'));return}
+ for(const s of rows){if(typeof s.id!=='string'||!(/^[A-Za-z0-9_-]+$/.test(s.id)))continue;const node=e('article','','request');node.append(e('h3',s.estado||'Solicitud'),e('p','Correo: '+(s.email||'—')),e('p','Pedido: '+(s.pedido_amazon||'—')),e('p','Recibida: '+(s.creado_en||'—')));
+ const label=e('label','Nota de revisión (opcional)');const nota=document.createElement('textarea');nota.maxLength=500;nota.rows=2;label.append(nota);node.append(label);
+ const actions=e('div','','actions'),proof=e('button','Descargar justificante','secondary'),approve=e('button','Autorizar'),reject=e('button',s.estado==='AUTORIZADA'?'Revocar acceso':'Rechazar','danger');
+ proof.disabled=!s.justificante_ruta;approve.disabled=true;reject.disabled=s.estado==='RECHAZADA';
+ let reviewed=false;
+ proof.addEventListener('click',async()=>{proof.disabled=true;try{
+ const r=await request(a,'/admin/justificante/'+encodeURIComponent(s.id));const b=await r.blob();const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','application/pdf':'pdf'}[b.type];if(!ext)throw Error('Formato no verificado.');
+ if(v!==version||a!==selected)return;const u=URL.createObjectURL(b);const link=document.createElement('a');link.href=u;link.download='justificante.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(u),1000);reviewed=true;approve.disabled=s.estado==='AUTORIZADA';
+ }catch(err){if(err.status===401||err.status===403){clearPrivate()}stat(err.message)}finally{proof.disabled=false}});
+ async function decide(action){
+ if(v!==version||a!==selected||!session||action==='autorizar'&&!reviewed)return;
+ const prompt=action==='autorizar'?'¿Has revisado el justificante y autorizas este comprador de Aula '+a.id+'?':s.estado==='AUTORIZADA'?'¿Revocar únicamente el acceso de Aula '+a.id+'?':'¿Rechazar la solicitud de Aula '+a.id+'?';
+ if(!window.confirm(prompt))return;approve.disabled=reject.disabled=proof.disabled=true;
+ try{await request(a,'/admin/solicitudes/'+encodeURIComponent(s.id)+'/'+action,{method:'POST',body:{nota:nota.value}});await refresh();await loadList()}
+ catch(err){if(err.status===401||err.status===403)clearPrivate();else if(v===version){stat(err.message);proof.disabled=!s.justificante_ruta;approve.disabled=!reviewed||s.estado==='AUTORIZADA';reject.disabled=s.estado==='RECHAZADA'}}
+ }
+ approve.onclick=()=>decide('autorizar');reject.onclick=()=>decide('rechazar');actions.append(proof,approve,reject);node.append(actions);$('list').append(node)}
+ }catch(err){if(v!==version)return;if(err.status===401||err.status===403){clearPrivate();stat('Sesión no autorizada.')}else $('list').replaceChildren(e('p','No se ha podido cargar la lista. Inténtalo otra vez.'))}
+}
+$('check-session').addEventListener('click',authenticate);$('refresh').addEventListener('click',async()=>{await refresh();if(selected)await loadList()});$('back').addEventListener('click',back);$('filter').addEventListener('change',loadList);
+$('logout').addEventListener('click',async()=>{if(!window.confirm('¿Cerrar sesión en la administración y en las aulas de este dispositivo?'))return;loggingOut=true;const old=tokens(localStorage);clearPrivate();for(const t of old)try{await fetch('/aulas/tag/api/auth/logout',{method:'POST',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+t}})}catch(_){}try{localStorage.removeItem('aula2_access_token');localStorage.removeItem('aula4_access_token');localStorage.setItem('aula4_signed_out','1')}catch(_){}loggingOut=false;stat('Sesión cerrada.');});
+window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&session)refresh()});
+window.addEventListener('storage',event=>{if(['aula2_access_token','aula4_access_token'].includes(event.key)){clearPrivate();authenticate()}});
+setInterval(()=>{if(document.visibilityState==='visible'&&session)refresh()},30000);
+authenticate();
