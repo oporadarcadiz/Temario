@@ -108,6 +108,13 @@ if find "$OUT/aulas/tag" -type f | grep -Ei '/(banco|explicaciones|fixtures|serv
   echo "ERROR: material privado de Aula 4" >&2; exit 1
 fi
 
+# Panel administrativo central: únicamente interfaz, sin datos ni secretos.
+mkdir -p "$OUT/admin-aulas"
+for name in index.html admin.css admin.js model.mjs manifest.webmanifest icon.svg; do
+  test -f "web/admin-aulas/$name"
+  cp "web/admin-aulas/$name" "$OUT/admin-aulas/$name"
+done
+
 cp web/robots.txt "$OUT/robots.txt"
 cp web/sitemap.xml "$OUT/sitemap.xml"
 cp web/_headers "$OUT/_headers"
