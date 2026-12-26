@@ -1,9 +1,3 @@
-// QA temporal. Solo esta rama/host; expira por reloj automáticamente. Nunca pasar a producción.
-const QA_HOST='aula4-tag-qa-20261226.oporadar-cadiz.pages.dev';
-const QA_DEADLINE=Date.parse('2026-12-26T09:00:00Z');
-const QA_MAILS=new Set(['oporadarcadiz+a4qa261226a@gmail.com','oporadarcadiz+a4qa261226b@gmail.com','oporadarcadiz@gmail.com']);
-const qaVigente=ctx=>new URL(ctx.request.url).hostname===QA_HOST&&Date.now()<QA_DEADLINE;
-function qaEmail(email){if(!QA_MAILS.has(String(email||'').trim().toLowerCase()))throw err(403,'QA_PRIVADA','Prueba privada no disponible para esta cuenta.');}
 /* OpoRadarCádiz · Aula 4 · backend Cloudflare Pages.
    Única fuente de datos: Supabase (auth.users + aula4_*).
    El banco privado NO está en este repositorio público: vive en la tabla
@@ -95,9 +89,6 @@ async function authUser(ctx, req) {
   if (!res.ok) throw err(401, 'SESION_NO_VALIDA', 'Tu sesión ha caducado. Vuelve a entrar.');
   const data = await res.json();
   if (!data?.id) throw err(401, 'SESION_NO_VALIDA', 'Tu sesión no es válida.');
-  if (!qaVigente(ctx))throw err(503,'QA_CERRADA','Prueba cerrada.');
-  qaEmail(data.email);
-  if(!data.email_confirmed_at)throw err(403,'CORREO_NO_CONFIRMADO','Confirma el correo.');
   return { userId: data.id, email: data.email || '' };
 }
 
@@ -196,7 +187,7 @@ async function cargarBanco(ctx) {
   const filas = [];
   for (let offset = 0; ; offset += 1000) {
     const pagina = await sb(ctx, 'GET', 'aula4_banco_preguntas', {
-      query: `?select=*&estado=eq.BORRADOR&order=id.asc&limit=1000&offset=${offset}`
+      query: `?select=*&estado=eq.APROBADA&order=id.asc&limit=1000&offset=${offset}`
     });
     if (!Array.isArray(pagina) || pagina.length === 0) break;
     filas.push(...pagina);
@@ -305,7 +296,7 @@ async function explicacionesPorUid(ctx, uids) {
     const inList = '(' + chunk.map((id) => `"${id.replace(/[^A-Za-z0-9._-]/g, '')}"`).join(',') + ')';
     try {
       const filas = await sb(ctx, 'GET', 'aula4_explicaciones_f1', {
-        query: `?select=pregunta_uid,explicacion,referencia_normativa,url_oficial,estado&pregunta_uid=in.${encodeURIComponent(inList)}&estado=eq.BORRADOR`
+        query: `?select=pregunta_uid,explicacion,referencia_normativa,url_oficial,estado&pregunta_uid=in.${encodeURIComponent(inList)}&estado=in.(VALIDADA,APROBADA)`
       });
       for (const f of filas || []) out.set(String(f.pregunta_uid), f);
     } catch (_) { console.error('[aula4] explicaciones no disponibles'); }
@@ -525,8 +516,8 @@ async function handle(ctx) {
   let p = url.pathname.replace(/^\/aulas\/tag\/api/, '').replace(/\/+$/, '') || '/';
   const method = String(req.method || 'GET').toUpperCase();
 
-  if (method === 'GET' && p === '/health') return ok({ estado: qaVigente(ctx)?'qa_privada':'preparacion', aula:4 });
-  if(!qaVigente(ctx)) throw err(503,'AULA_EN_PREPARACION','Aula 4 está en preparación. Aún no se admiten solicitudes.');
+  if (method === 'GET' && p === '/health') return ok({ estado: env(ctx,'AULA4_ENABLED')==='1'?'ok':'preparacion', aula:4 });
+  if(env(ctx,'AULA4_ENABLED')!=='1') throw err(503,'AULA_EN_PREPARACION','Aula 4 está en preparación. Aún no se admiten solicitudes.');
   if (method === 'GET' && p === '/csrf') return ok({ csrf: 'bearer-' + Date.now().toString(36) });
 
   function redirectAutorizado(req, body) {
@@ -546,7 +537,6 @@ async function handle(ctx) {
   if (method === 'POST' && p === '/auth/otp') {
     const body = await req.json().catch(() => ({}));
     const email = String(body.email || '').trim();
-    qaEmail(email);
     if (!email) throw err(400, 'CORREO_REQUERIDO', 'Introduce tu correo electrónico.');
     if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw err(400,'EMAIL_NO_VALIDO','Introduce un correo electrónico válido.');
     const redirect_to = redirectAutorizado(req, body);
@@ -584,7 +574,6 @@ async function handle(ctx) {
       const res = await fetch(`${urlBase}/auth/v1/verify`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ token_hash, type }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.access_token) throw err(400, 'ENLACE_CADUCADO', 'El enlace ha caducado o ya se ha utilizado. Solicita uno nuevo.');
-      qaEmail(data.user?.email);
       return ok({ access_token: data.access_token, expires_in: data.expires_in || 3600, usuario: { id: data.user?.id || '', email: data.user?.email || '' } });
     }
     // Plantillas clásicas de Supabase: /auth/v1/verify?token=...&type=magiclink (302 con tokens en el fragmento).
@@ -601,12 +590,10 @@ async function handle(ctx) {
       const payload = JSON.parse(atob(access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
       usuario = { id: payload.sub || '', email: payload.email || '' };
     } catch (_) {}
-    qaEmail(usuario.email);
     return ok({ access_token, expires_in: Number(params.get('expires_in') || 3600), usuario });
   }
 
   if (method === 'POST' && p === '/auth/logout') {
-    await authUser(ctx,req);
     const urlBase = env(ctx, 'SUPABASE_URL').replace(/\/+$/, '');
     const key = env(ctx, 'SUPABASE_ANON_KEY') || env(ctx, 'SUPABASE_PUBLISHABLE_KEY') || env(ctx, 'SUPABASE_SERVICE_ROLE_KEY');
     const token = BEARER(req);
@@ -924,7 +911,7 @@ async function handle(ctx) {
     if (!it || it.sesion?.estado !== 'FINALIZADA' || !q)
       throw err(404, 'ERROR_NO_ENCONTRADO', 'La corrección estará disponible al finalizar el test en el que fallaste esta pregunta.');
     const expRows = await sb(ctx, 'GET', 'aula4_explicaciones_f1', {
-      query: `?select=explicacion,referencia_normativa,url_oficial,estado&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=eq.BORRADOR&limit=1`
+      query: `?select=explicacion,referencia_normativa,url_oficial,estado&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=in.(VALIDADA,APROBADA)&limit=1`
     });
     const exp = expRows?.[0];
     const textoRespuesta = letra => ({A:q.a,B:q.b,C:q.c,D:q.d})[letra] || '';
@@ -1000,7 +987,7 @@ async function handle(ctx) {
       if (s.modo_correccion === 'EXAMEN') return ok({ registrada: true, resultado: { idPregunta: uid, esCorrecta: null, letraCorrecta: null } });
       let exp = null;
       try {
-        const filas = await sb(ctx, 'GET', 'aula4_explicaciones_f1', { query: `?select=explicacion,referencia_normativa,estado&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=eq.BORRADOR&limit=1` });
+        const filas = await sb(ctx, 'GET', 'aula4_explicaciones_f1', { query: `?select=explicacion,referencia_normativa,estado&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=in.(VALIDADA,APROBADA)&limit=1` });
         exp = filas?.[0] || null;
       } catch (_) { console.error('[aula4] explicación no disponible'); }
       return ok({ registrada: true, resultado: { idPregunta: uid, resultado: r.resultado, esCorrecta: r.resultado === 'ACIERTO', letraCorrecta: r.correcta, correcta: r.correcta, explicacion: exp?.explicacion || '', explicacionEstado: exp ? (exp.estado || 'VALIDADA') : 'PENDIENTE', referenciaNormativa: exp?.referencia_normativa || '' } });
@@ -1054,7 +1041,7 @@ async function handle(ctx) {
       if (!registrado) throw err(502, 'INTENTO_NO_DISPONIBLE', 'No se ha podido recuperar la respuesta registrada.');
       let explicacion = null;
       try {
-        const filas = await sb(ctx, 'GET', 'aula4_explicaciones_f1', { query: `?select=explicacion,referencia_normativa&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=eq.BORRADOR&limit=1` });
+        const filas = await sb(ctx, 'GET', 'aula4_explicaciones_f1', { query: `?select=explicacion,referencia_normativa&pregunta_uid=eq.${encodeURIComponent(uid)}&estado=in.(VALIDADA,APROBADA)&limit=1` });
         explicacion = filas?.[0] || null;
       } catch (_) { console.error('[aula4] explicación no disponible'); }
       return ok({ registrada: true, resultado: { resultado: registrado.resultado, respuestaCorrecta: r.correcta, esCorrecta: registrado.resultado === 'ACIERTO', explicacion: explicacion?.explicacion || '', referenciaNormativa: explicacion?.referencia_normativa || '' } });
