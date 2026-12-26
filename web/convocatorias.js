@@ -12,6 +12,7 @@
   const archiveControls=[...document.querySelectorAll('[data-archive]')];
   const quickControls=[...document.querySelectorAll('[data-quick]')],quickNote=document.getElementById('quick-note');
   const fields={search:document.getElementById('radar-search'),place:document.getElementById('radar-place'),level:document.getElementById('radar-level'),deadline:document.getElementById('radar-deadline'),municipality:document.getElementById('radar-municipality'),category:document.getElementById('radar-category'),status:document.getElementById('radar-status'),sort:document.getElementById('radar-sort')};
+  if(['open','soon'].includes(requestedPhase)&&fields.deadline){quickMode=requestedPhase;fields.deadline.value=requestedPhase;}
   const radarFields=document.querySelector('.radar-fields');
   const legacyFavoriteNote=[...document.querySelectorAll('.opportunity-local-note')].find(note=>note.textContent.includes('Los favoritos estarán disponibles próximamente'));
   if(legacyFavoriteNote)legacyFavoriteNote.textContent='Pulsa el corazón de una ficha para seguirla. Inicia sesión para guardar tus convocatorias; los avisos por correo se activarán al conectar el servicio de suscripciones.';
