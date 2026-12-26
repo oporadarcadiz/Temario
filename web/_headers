@@ -30,3 +30,13 @@
   Referrer-Policy: no-referrer
 /aulas/tag/aula4-manifest-20261224.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
+
+/admin-aulas/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+/admin-aulas/model.mjs
+  Content-Type: application/javascript; charset=utf-8
+/admin-aulas/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
