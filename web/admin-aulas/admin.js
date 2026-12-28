@@ -28,11 +28,11 @@ function draw(){
 }
 async function authenticate(){
  if(loggingOut)return;clearPrivate();const check=authEpoch;stat('Comprobando permisos…');
- const attempts=tokens(localStorage);const first=CLASSES.find(a=>a.id===2);
+ const attempts=tokens(localStorage);const first=CLASSES.find(a=>a.id===3);
  for(const token of attempts)try{
    const r=await request(first,'/admin/resumen',{token});const d=await r.json();
    if(check!==authEpoch||loggingOut)return;if(count(d.pendientes)===null||!d.admin?.id)continue;
-   session=token;counts[2]=d.pendientes;$('login').hidden=true;$('logout').hidden=false;$('refresh').disabled=false;
+   session=token;counts[3]=d.pendientes;$('login').hidden=true;$('logout').hidden=false;$('refresh').disabled=false;
    await refresh();return
  }catch(_){}
  if(check===authEpoch){stat('Inicia sesión con una cuenta administradora.');draw();}
@@ -40,9 +40,9 @@ async function authenticate(){
 async function refresh(){
  if(!session||refreshEpoch===authEpoch)return;const epoch=authEpoch;refreshEpoch=epoch;stat('Actualizando solicitudes…');
  const capture=session;try{
- const entries=await Promise.all(CLASSES.filter(a=>a.api).map(async a=>{try{const r=await request(a,'/admin/resumen');const d=await r.json();return[a.id,count(d.pendientes),null]}catch(err){return[a.id,null,err.status]}}));
+ const entries=await Promise.all(CLASSES.filter(a=>a.id===3&&a.api).map(async a=>{try{const r=await request(a,'/admin/resumen');const d=await r.json();return[a.id,count(d.pendientes),null]}catch(err){return[a.id,null,err.status]}}));
  if(capture!==session||epoch!==authEpoch)return;
- if(entries.some(([id,,status])=>id===2&&(status===401||status===403))){clearPrivate();stat('Tu sesión ha caducado o no tiene permisos.');return}
+ if(entries.some(([id,,status])=>id===3&&(status===401||status===403))){clearPrivate();stat('Tu sesión ha caducado o no tiene permisos.');return}
  for(const [id,n] of entries)counts[id]=n;if(selected&&count(counts[selected.id])===null){version++;selected=null;$('list').replaceChildren();$('stats').replaceChildren();$('stats').hidden=true;$('detail').hidden=true;$('dashboard').hidden=false;}draw();stat(summary(counts)===null?'No se han podido consultar todos los contadores.':'Última comprobación: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))
  }finally{if(refreshEpoch===epoch)refreshEpoch=null}
 }
@@ -85,8 +85,8 @@ async function loadList(){
  }catch(err){if(v!==version)return;if(err.status===401||err.status===403){clearPrivate();stat('Sesión no autorizada.')}else $('list').replaceChildren(e('p','No se ha podido cargar la lista. Inténtalo otra vez.'))}
 }
 $('check-session').addEventListener('click',authenticate);$('refresh').addEventListener('click',async()=>{await refresh();if(selected)await loadList()});$('back').addEventListener('click',back);$('filter').addEventListener('change',loadList);
-$('logout').addEventListener('click',async()=>{if(!window.confirm('¿Cerrar sesión en la administración y en las aulas de este dispositivo?'))return;loggingOut=true;const old=tokens(localStorage);clearPrivate();for(const t of old)try{await fetch('/aulas/tag/api/auth/logout',{method:'POST',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+t}})}catch(_){}try{localStorage.removeItem('aula2_access_token');localStorage.removeItem('aula4_access_token');localStorage.setItem('aula4_signed_out','1')}catch(_){}loggingOut=false;stat('Sesión cerrada.');});
+$('logout').addEventListener('click',async()=>{if(!window.confirm('¿Cerrar sesión en la administración y en las aulas de este dispositivo?'))return;loggingOut=true;const old=tokens(localStorage);clearPrivate();/* Preview: no external logout or mutating action. */try{localStorage.removeItem('aula2_access_token');localStorage.removeItem('aula3_access_token');localStorage.setItem('aula3_signed_out','1');localStorage.removeItem('aula4_access_token');localStorage.setItem('aula4_signed_out','1')}catch(_){}loggingOut=false;stat('Sesión cerrada.');});
 window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&session)refresh()});
-window.addEventListener('storage',event=>{if(['aula2_access_token','aula4_access_token'].includes(event.key)){clearPrivate();authenticate()}});
+window.addEventListener('storage',event=>{if(['aula2_access_token','aula3_access_token','aula4_access_token'].includes(event.key)){clearPrivate();authenticate()}});
 setInterval(()=>{if(document.visibilityState==='visible'&&session)refresh()},30000);
 authenticate();
