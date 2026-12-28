@@ -707,6 +707,56 @@ function guardarRefs() {
   };
 }
 
+function renderBiblioteca(datos){
+  const b=datos.bibliotecaNormativa;
+  if(!b||b.version!==1||b.activa!==true||!Array.isArray(b.documentos)||b.documentos.length<1||b.documentos.length>100)return false;
+  const hosts=new Set(['www.boe.es','boe.es','www.juntadeandalucia.es','juntadeandalucia.es','institucional.cadiz.es','transparencia.cadiz.es','www.bopcadiz.es','bopcadiz.es']);
+  const ids=new Set(),urls=new Set(),fuentes=new Map(datos.fuentes.map(f=>[f.id,f]));
+  const documentos=[];
+  for(const d of b.documentos){
+    if(!d||typeof d.fuenteId!=='string'||ids.has(d.fuenteId)||!fuentes.has(d.fuenteId)||typeof d.titulo!=='string'||!d.titulo.trim()||typeof d.nota!=='string'||!['principal','complementaria'].includes(d.tipo)||!Array.isArray(d.temas)||d.temas.length<1||d.temas.some(t=>!Number.isInteger(t)||t<1||t>10))return false;
+    let u;try{u=new URL(d.url)}catch(_){return false}
+    if(u.protocol!=='https:'||u.username||u.password||!hosts.has(u.hostname)||urls.has(u.href)||fuentes.get(d.fuenteId).url!==d.url)return false;
+    ids.add(d.fuenteId);urls.add(u.href);documentos.push({...d,url:u.href});
+  }
+  let baseOficial=null;
+  if(b.bases){
+    let u;try{u=new URL(b.bases.url)}catch(_){return false}
+    if(u.protocol!=='https:'||u.username||u.password||!hosts.has(u.hostname)||typeof b.bases.titulo!=='string'||!b.bases.titulo.trim()||fuentes.get(b.bases.fuenteId)?.url!==b.bases.url)return false;
+    baseOficial={...b.bases,url:u.href};
+  }
+  const main=document.getElementById('contenido'),titulo=crear('h1',null,'Normativa');
+  titulo.id='titulo';
+  const cab=crear('header','biblioteca-cabecera');
+  cab.append(crear('p','biblioteca-etiqueta','Ficha 6 · Biblioteca de normativa'),titulo,crear('p',null,'Consulta los textos oficiales por tema. Para entenderlos y practicar, ve a Temario visual.'));
+  const volver=crear('a','biblioteca-volver','← Temario visual');volver.href='../te-explicamos/';cab.append(volver);
+  if(baseOficial){const enlace=crear('a','biblioteca-bases',baseOficial.titulo+' ↗');enlace.href=baseOficial.url;enlace.target='_blank';enlace.rel='noopener noreferrer';cab.append(enlace);}
+
+  const control=crear('section','biblioteca-filtros');
+  const label=crear('label','sr-only','Buscar normativa');label.htmlFor='biblioteca-q';
+  const q=crear('input');q.type='search';q.id='biblioteca-q';q.placeholder='Buscar ley, reglamento o tema…';control.append(label,q);
+  const select=crear('select','biblioteca-selector');select.id='biblioteca-tema';const selLabel=crear('label','sr-only','Filtrar por tema');selLabel.htmlFor=select.id;control.append(selLabel,select);
+  const status=crear('p','biblioteca-resumen');status.setAttribute('role','status');control.append(status);
+  const grid=crear('div','biblioteca-lista'),empty=crear('p','biblioteca-vacio');
+  let tema=0; const temas=new Map(datos.temas.map(t=>[Number(t.id),t.nombre]));
+  for(const [id,nombre] of [[0,'Todos los temas'],...temas.entries()]){const opt=crear('option',null,id?'T'+id+' · '+nombre:nombre);opt.value=String(id);select.append(opt)}
+  select.addEventListener('change',()=>{tema=Number(select.value);pintar()});
+  function pintar(){
+    const tokens=tokensDe(q.value);const filtrados=documentos.filter(d=>(!tema||d.temas.includes(tema))&&contieneTodos(normalizar([d.titulo,d.nota,...d.temas.map(t=>temas.get(t)||'')].join(' ')),tokens));
+    grid.replaceChildren();
+    for(const d of filtrados){
+      const card=crear('article','biblioteca-doc'),info=crear('div','biblioteca-info');
+      info.append(crear('span','biblioteca-tema',d.temas.map(t=>'T'+t).join(' · ')+' · '+(d.tipo==='principal'?'Referencia principal':'Complementaria')),crear('h2',null,d.titulo),crear('p',null,d.nota));
+      const link=crear('a','biblioteca-link','Consultar texto oficial ↗');link.href=d.url;link.target='_blank';link.rel='noopener noreferrer';card.append(info,link);grid.append(card);
+    }
+    status.textContent=filtrados.length+' '+(filtrados.length===1?'documento':'documentos')+' de '+documentos.length;
+    empty.hidden=filtrados.length>0;
+    empty.textContent=tema&&!q.value?'Este tema se estudia en Temario visual; no hay una norma independiente en esta biblioteca.':'No se han encontrado documentos. Prueba otro término.';
+  }
+  q.addEventListener('input',pintar);const nota=crear('p','biblioteca-nota',typeof b.nota==='string'?b.nota:'Consulta siempre la publicación oficial.');
+  main.replaceChildren(cab,control,grid,empty,nota);document.title='Normativa · Aula 2 Subalterno · OpoRadarCádiz';document.querySelector('.candidate-alert')?.setAttribute('hidden','');pintar();return true;
+}
+
 async function iniciar() {
   guardarRefs();
 
@@ -722,6 +772,10 @@ async function iniciar() {
     console.warn('[Ficha 6] No se pudo cargar', RUTA_DATOS, error);
     return;
   }
+
+  // Solo activa la biblioteca si el catálogo privado incorpora el indicador explícito.
+  // Los originales F6 permanecen disponibles para reversión y clientes anteriores.
+  if(renderBiblioteca(datos)){document.getElementById('contenido').hidden=false;document.getElementById('acceso-ficha').hidden=true;return;}
 
   const fuentesPorId = new Map(datos.fuentes.map((f) => [f.id, f]));
   const temasPorId = new Map(datos.temas.map((t) => [t.id, t]));

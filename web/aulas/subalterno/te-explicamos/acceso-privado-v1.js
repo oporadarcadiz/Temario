@@ -1,14 +1,14 @@
-/* Ficha 5 Te explicamos - Aula 2 Subalterno
+/* Ficha 5 Temario visual - Aula 2 Subalterno
  * Catálogo editorial original, servido exclusivamente por API privada.
  * Persistencia local (solo este navegador): te5_repaso, te5_dificiles, te5_ultimo, te5_comprobadas.
  */
-const RUTA_DATOS = '/aulas/subalterno/api/aula/te-explicamos';
+const RUTA_DATOS = '/aulas/subalterno/api/aula/te-explicamos?catalogo=2';
 const K_REPASO = 'te5_repaso';
 const K_DIFICILES = 'te5_dificiles';
 const K_ULTIMO = 'te5_ultimo';
 const K_COMPROBADAS = 'te5_comprobadas';
 
-const estado = { q:'', tema:'todos', tipo:'todos', vista:'todas', datos:null, explicaciones:[], filtradas:[], indice:-1, repaso:new Set(), dificiles:new Set(), comprobadas:new Set() };
+const estado = { q:'', tema:'todos', guardadas:'todas', datos:null, explicaciones:[], filtradas:[], indice:-1, repaso:new Set(), dificiles:new Set(), comprobadas:new Set() };
 const refs = {};
 
 function byId(id){ return document.getElementById(id); }
@@ -26,7 +26,7 @@ function aguja(e){
 }
 
 function guardarRefs(){
-  ['q','limpiar','chips-tema','filtro-tipo','filtro-vista','resumen','lista','sin-resultados','detalle-card','detalle-posicion','btn-anterior','btn-siguiente','stat-total','stat-temas','stat-repaso','btn-continuar','temas-grid','nota-pie'].forEach(k=>refs[k]=byId(k));
+  ['q','limpiar','chips-tema','mis-dificiles','resumen','lista','sin-resultados','detalle-card','detalle-posicion','btn-anterior','btn-siguiente','stat-total','stat-temas','btn-continuar','temas-grid','nota-pie'].forEach(k=>refs[k]=byId(k));
 }
 
 function poblarChipsTemas(temas){
@@ -48,6 +48,7 @@ function poblarChipsTemas(temas){
 }
 function syncChips(){
   refs['chips-tema'].querySelectorAll('.chip').forEach(ch=> ch.setAttribute('aria-pressed', ch.dataset.tema===estado.tema ? 'true':'false'));
+  refs['mis-dificiles']?.setAttribute('aria-pressed', estado.guardadas==='dificiles'?'true':'false');
 }
 
 function renderTemasGrid(temas){
@@ -57,9 +58,9 @@ function renderTemasGrid(temas){
     card.append(crear('p','t-num','Tema '+t.id));
     card.append(crear('h3',null,t.nombre));
     card.append(crear('p',null,t.resumen || ''));
-    card.append(crear('p','t-meta', t.numExplicaciones>0 ? `${t.numExplicaciones} explicaciones disponibles` : 'Contenido en preparación'));
+    card.append(crear('p','t-meta', t.numExplicaciones>0 ? `${t.numExplicaciones} fichas visuales disponibles` : 'Contenido en preparación'));
     const acc = crear('div','t-accion');
-    const btn = crear('button','btn-tema', t.numExplicaciones>0 ? 'Ver explicaciones' : 'Ver tema');
+    const btn = crear('button','btn-tema', t.numExplicaciones>0 ? 'Ver fichas' : 'Ver tema');
     btn.type='button';
     btn.addEventListener('click',()=>{
       estado.tema = String(t.id);
@@ -72,19 +73,11 @@ function renderTemasGrid(temas){
   }
 }
 
-function aplicaVista(e){
-  if(estado.vista==='repasar') return estado.repaso.has(e.id);
-  if(estado.vista==='dificiles') return estado.dificiles.has(e.id);
-  if(estado.vista==='pendientes') return !estado.comprobadas.has(e.id);
-  return true;
-}
-
 function filtrar(){
   const tokens = tokensDe(estado.q);
   estado.filtradas = estado.explicaciones.filter(e=>{
     if(estado.tema!=='todos' && String(e.tema)!==estado.tema) return false;
-    if(estado.tipo!=='todos' && e.tipo!==estado.tipo) return false;
-    if(!aplicaVista(e)) return false;
+    if(estado.guardadas!=='todas' && !estado[estado.guardadas].has(e.id))return false;
     if(tokens.length && !contieneTodos(e._aguja,tokens)) return false;
     return true;
   });
@@ -101,10 +94,9 @@ function filtrar(){
 function renderResumen(){
   const total = estado.explicaciones.length;
   const n = estado.filtradas.length;
-  const activo = estado.q.trim() || estado.tema!=='todos' || estado.tipo!=='todos' || estado.vista!=='todas';
-  refs.resumen.textContent = activo ? `${n} ${n===1?'resultado':'resultados'} de ${total} explicaciones.` : `${n} explicaciones disponibles para estudiar.`;
+  const activo = estado.q.trim() || estado.tema!=='todos' || estado.guardadas!=='todas';
+  refs.resumen.textContent = activo ? `${n} ${n===1?'resultado':'resultados'} de ${total} fichas visuales.` : `${n} fichas visuales disponibles para estudiar.`;
   refs.limpiar.hidden = !estado.q.trim();
-  refs['stat-repaso'].textContent = String(estado.repaso.size);
 }
 
 function renderLista(){
@@ -118,7 +110,6 @@ function renderLista(){
     const top = crear('div','lista-top');
     top.append(crear('span','pill tema',`T${e.tema}`));
     top.append(crear('span','pill '+(e.tipo==='no_confundas'?'tipo-nc':'tipo-exp'), e.etiquetaTipo || 'Explicación'));
-    if(estado.repaso.has(e.id)) top.append(crear('span','pill mark','Repasar'));
     if(estado.dificiles.has(e.id)) top.append(crear('span','pill mark-dif','Difícil'));
     btn.append(top);
     btn.append(crear('p','lista-titulo', e.titulo));
@@ -134,16 +125,17 @@ function seleccionarPorId(id, scroll){
   estado.indice = idx;
   // ensure visible in filter; if not, reset view filters but keep tema if matches
   if(!estado.filtradas.some(x=>x.id===id)){
-    estado.vista='todas'; refs['filtro-vista'].value='todas';
-    estado.tipo='todos'; refs['filtro-tipo'].value='todos';
-    estado.q=''; refs.q.value='';
+    estado.q=''; refs.q.value=''; estado.guardadas='todas';
+    syncChips();
+    if(estado.tema!=='todos' && String(estado.explicaciones[idx].tema)!==estado.tema){ estado.tema='todos'; syncChips(); }
     filtrar();
     estado.indice = estado.explicaciones.findIndex(x=>x.id===id);
   }
   saveUltimo(id);
+  if(refs['btn-continuar']) refs['btn-continuar'].hidden=false;
   render();
   sincronizarUrl();
-  if(scroll) refs['detalle-card'].scrollIntoView({behavior:'smooth', block:'nearest'});
+  if(scroll) refs['detalle-card'].scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 // La visualización es opcional; los datos se reciben únicamente del catálogo autorizado.
@@ -264,13 +256,41 @@ const ESTUDIO_ARTES=Object.freeze({
   municipio_mayorias:"Votación municipal simbólica; los recuentos se explican en el texto."
 });
 const ESTUDIO_MAQUETACIONES=Object.freeze(['proceso','comparativa','escena','mapa','secuencia','tabla']);
+function graficoValido(g){
+  if(g===undefined)return true;
+  if(!g||typeof g!=='object')return false;
+  if(g.tipo==='fraccion')return Number.isInteger(g.tomar)&&Number.isInteger(g.total)&&g.total>=2&&g.total<=100&&g.tomar>=0&&g.tomar<=g.total;
+  if(g.tipo==='cuadricula')return typeof g.columna==='string'&&/^[A-E]$/.test(g.columna)&&Number.isInteger(g.inicio)&&Number.isInteger(g.fin)&&g.inicio>=1&&g.fin>=g.inicio&&g.fin<=6;
+  return false;
+}
+function renderGrafico(g){
+  const fig=crear('figure','estudio-grafico');
+  if(g.tipo==='fraccion'){
+    const rejilla=crear('div','grafico-fraccion');
+    rejilla.style.gridTemplateColumns='repeat('+String(g.total>20?10:Math.min(g.total,10))+',minmax(0,1fr))';
+    rejilla.setAttribute('role','img');rejilla.setAttribute('aria-label',g.tomar+' partes de '+g.total+' coloreadas');
+    for(let i=0;i<g.total;i++){const celda=crear('span','grafico-parte'+(i<g.tomar?' grafico-parte-activa':''));celda.setAttribute('aria-hidden','true');rejilla.append(celda)}
+    fig.append(rejilla,crear('figcaption',null,g.tomar+' de '+g.total+' partes iguales'));
+  }else{
+    const tabla=crear('table','grafico-cuadricula');
+    const caption=crear('caption',null,g.inicio===g.fin?g.columna+g.inicio:g.columna+g.inicio+':'+g.columna+g.fin);tabla.append(caption);
+    const head=crear('thead'),r=crear('tr');r.append(crear('th',null,''));
+    for(const c of ['A','B','C','D','E']){const h=crear('th',null,c);h.setAttribute('scope','col');r.append(h)}head.append(r);tabla.append(head);
+    const body=crear('tbody');
+    for(let n=1;n<=6;n++){const row=crear('tr'),h=crear('th',null,String(n));h.setAttribute('scope','row');row.append(h);for(const c of ['A','B','C','D','E']){const sel=c===g.columna&&n>=g.inicio&&n<=g.fin;const cell=crear('td',sel?'grafico-celda-activa':'',sel?c+n:'');row.append(cell)}body.append(row)}tabla.append(body);fig.append(tabla);
+  }
+  return fig;
+}
+
 function estudioValido(e){
   const texto=t=>typeof t==='string'&&t.trim().length>0&&t.length<=1500;
   if(!e||e.version!==1||!texto(e.referencia)||!Array.isArray(e.paginas)||e.paginas.length!==2)return false;
   if(e.autocomprobacion!==undefined&&(!e.autocomprobacion||!texto(e.autocomprobacion.pregunta)||!texto(e.autocomprobacion.respuesta)))return false;
   return e.paginas.every(p=>p&&texto(p.titulo)&&(p.maquetacion===undefined||ESTUDIO_MAQUETACIONES.includes(p.maquetacion))&&Array.isArray(p.secciones)&&p.secciones.length>0&&p.secciones.length<=8&&
+    (p.esquema===undefined||(p.esquema&&['proceso','contraste'].includes(p.esquema.tipo)&&Array.isArray(p.esquema.pasos)&&p.esquema.pasos.length>=2&&p.esquema.pasos.length<=5&&p.esquema.pasos.every(x=>x&&texto(x.titulo)&&texto(x.texto))))&&
     p.secciones.every(s=>s&&texto(s.titulo)&&texto(s.texto)&&['normal','bien','alerta','ejemplo'].includes(s.tipo)&&
-      (s.imagen===undefined||(typeof s.imagen==='string'&&Object.hasOwn(ESTUDIO_ARTES,s.imagen)))));
+      (s.imagen===undefined||(typeof s.imagen==='string'&&Object.hasOwn(ESTUDIO_ARTES,s.imagen)))&&graficoValido(s.grafico)&&
+      (s.tabla===undefined||(s.tabla&&Array.isArray(s.tabla.columnas)&&s.tabla.columnas.length>=2&&s.tabla.columnas.length<=5&&s.tabla.columnas.every(texto)&&Array.isArray(s.tabla.filas)&&s.tabla.filas.length>=1&&s.tabla.filas.length<=20&&s.tabla.filas.every(f=>Array.isArray(f)&&f.length===s.tabla.columnas.length&&f.every(texto))))));
 }
 function renderEstudio(e){
   const box=crear('section','estudio-editorial');box.setAttribute('aria-label','Ficha de estudio ilustrada');
@@ -278,16 +298,18 @@ function renderEstudio(e){
   if(typeof e.revisado==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.revisado)) box.append(crear('p','estudio-fecha','Revisado: '+e.revisado));
   if(Array.isArray(e.fuentes)){
     const refsNormas=crear('div','estudio-fuentes');
-    for(const f of e.fuentes.slice(0,5)){
+    for(const f of e.fuentes.slice(0,20)){
       if(!f||typeof f.referencia!=='string'||typeof f.url!=='string') continue;
       try{
         const u=new URL(f.url);
-        if(u.protocol!=='https:'||u.username||u.password||!['boe.es','www.boe.es','juntadeandalucia.es','www.juntadeandalucia.es','bopcadiz.es','www.bopcadiz.es','eur-lex.europa.eu','institucional.cadiz.es','transparencia.cadiz.es','gobiernoabierto.dipucadiz.es','administracion.gob.es','www.rae.es','rae.es','www.ine.es','ine.es','www.fundeu.es','descargas.intef.es','support.microsoft.com','support.hp.com','www.incibe.es','asm.epson.eu','www.epson.es','press.epson.eu','support.brother.com','help.libreoffice.org','turismo.cadiz.es','constitucion.congreso.es','www.congreso.es'].includes(u.hostname))continue;
+        if(u.protocol!=='https:'||u.username||u.password||!['boe.es','www.boe.es','juntadeandalucia.es','www.juntadeandalucia.es','bopcadiz.es','www.bopcadiz.es','eur-lex.europa.eu','institucional.cadiz.es','transparencia.cadiz.es','gobiernoabierto.dipucadiz.es','administracion.gob.es','www.rae.es','rae.es','www.ine.es','ine.es','www.fundeu.es','descargas.intef.es','support.microsoft.com','support.hp.com','www.incibe.es','asm.epson.eu','www.epson.es','press.epson.eu','support.brother.com','help.libreoffice.org','turismo.cadiz.es','constitucion.congreso.es','www.congreso.es','dipucadiz.es','www.dipucadiz.es','sede.agenciatributaria.gob.es','www.sspa.juntadeandalucia.es','www.insst.es','edea.juntadeandalucia.es'].includes(u.hostname))continue;
         const a=crear('a','fuente-link','Referencia · '+f.referencia);
         a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';refsNormas.append(a);
       }catch(_){}
     }
-    box.append(refsNormas);
+    if(Array.isArray(e.fuentes)&&e.fuentes.length>1){
+      const detalles=crear('details','estudio-fuentes-desplegable');detalles.append(crear('summary',null,'Consultar referencias oficiales'),refsNormas);box.append(detalles);
+    }else box.append(refsNormas);
   }
   const controls=crear('nav','estudio-controles');controls.setAttribute('aria-label','Secciones de la ficha');
   const botones=[],panes=[];
@@ -299,9 +321,10 @@ function renderEstudio(e){
     b.addEventListener('click',()=>seleccionar(i));botones.push(b);controls.append(b);
     const pane=crear('div','estudio-pagina');pane.setAttribute('aria-label',p.titulo);
     const layout=ESTUDIO_MAQUETACIONES.includes(p.maquetacion)?p.maquetacion:'secuencia';
-    const cards=crear('div','estudio-secciones estudio-layout-'+layout);
+    const nIlustraciones=p.secciones.filter(s=>s.imagen).length;
+    const cards=crear('div','estudio-secciones estudio-layout-'+layout+(nIlustraciones===1?' estudio-visual-unica':nIlustraciones>1?' estudio-visual-multiple':' estudio-sin-imagen'));
     p.secciones.forEach((s,indice)=>{
-      const sec=crear('section','estudio-bloque estudio-'+s.tipo);sec.setAttribute('data-pos',String(indice));
+      const sec=crear('section','estudio-bloque estudio-'+s.tipo+(s.imagen?' estudio-con-imagen':''));sec.setAttribute('data-pos',String(indice));
       if(indice===0)sec.className+=' estudio-principal';
       if(s.tipo==='ejemplo')sec.className+=' estudio-anchocompleto';
       if(s.imagen){
@@ -311,8 +334,41 @@ function renderEstudio(e){
         figura.append(img);if(s.imagen.startsWith('cad_')||['ref_cadiz_sedes','ref_cadiz_poblacion'].includes(s.imagen)) figura.append(crear('figcaption','estudio-caption','Ilustración conceptual · consulta la referencia institucional para imágenes reales.'));sec.append(figura);
       }
       const contenido=crear('div','estudio-texto');
-      contenido.append(crear('h4',null,s.titulo),crear('p',null,s.texto));sec.append(contenido);cards.append(sec);
+      contenido.append(crear('h4',null,s.titulo));
+      const tramos=s.texto.split(/(?<=[;.])\s+(?=(?:Hasta|De|A partir de)\s+\d)/i).map(t=>t.trim());
+      const tablaTramos=tramos.length>=4&&tramos.every(t=>/^(?:Hasta|De|A partir de)\s+[\d.]+(?:\s+a\s+[\d.]+)?\s*:/i.test(t));
+      if(s.tabla){
+        if(s.tabla.sustituyeTexto!==true)contenido.append(crear('p',null,s.texto));
+        const region=crear('div','estudio-tabla-wrap');region.tabIndex=0;region.setAttribute('role','region');region.setAttribute('aria-label',s.titulo);
+        const tabla=crear('table','estudio-tabla-tramos estudio-tabla-editorial');
+        tabla.setAttribute('aria-label',s.titulo);
+        const head=crear('thead'),row=crear('tr');
+        for(const c of s.tabla.columnas){const th=crear('th',null,c);th.setAttribute('scope','col');row.append(th)}head.append(row);tabla.append(head);
+        const tbody=crear('tbody');
+        for(const fila of s.tabla.filas){const r=crear('tr');fila.forEach((v,j)=>{const c=crear(j===0?'th':'td',null,v);if(j===0)c.setAttribute('scope','row');r.append(c)});tbody.append(r)}
+        tabla.append(tbody);region.append(tabla);contenido.append(region);
+      }else if(tablaTramos){
+        const tabla=crear('table','estudio-tabla-tramos');
+        tabla.setAttribute('aria-label',s.titulo);
+        const head=crear('thead'),row=crear('tr'),h1=crear('th',null,'Tramo'),h2=crear('th',null,'Regla');
+        h1.setAttribute('scope','col');h2.setAttribute('scope','col');row.append(h1,h2);head.append(row);tabla.append(head);
+        const tbody=crear('tbody');
+        for(const str of tramos){const k=str.indexOf(':'),r=crear('tr'),h=crear('th',null,str.slice(0,k).trim()),v=crear('td',null,str.slice(k+1).trim());h.setAttribute('scope','row');r.append(h,v);tbody.append(r);}
+        tabla.append(tbody);contenido.append(tabla);
+      }else contenido.append(crear('p',null,s.texto));
+      if(s.grafico)contenido.append(renderGrafico(s.grafico));
+      sec.append(contenido);cards.append(sec);
     });
+    if(p.esquema){
+      const esquema=crear('div','estudio-esquema estudio-esquema-'+p.esquema.tipo);
+      esquema.setAttribute('role','list');esquema.setAttribute('aria-label',p.esquema.tipo==='proceso'?'Esquema de pasos':'Comparación');
+      for(const [j,paso] of p.esquema.pasos.entries()){
+        const bloque=crear('div','esquema-paso');bloque.setAttribute('role','listitem');
+        if(p.esquema.tipo==='proceso')bloque.append(crear('span','esquema-num',String(j+1)));
+        bloque.append(crear('h4',null,paso.titulo),crear('p',null,paso.texto));esquema.append(bloque);
+      }
+      pane.append(esquema);
+    }
     pane.append(cards);panes.push(pane);
   });
   box.append(controls,...panes);seleccionar(0);
@@ -324,14 +380,13 @@ function renderDetalle(){
   const pos = actual ? estado.filtradas.findIndex(x=>x.id===actual.id) : -1;
   refs['btn-anterior'].disabled = pos<=0;
   refs['btn-siguiente'].disabled = pos===-1 || pos>=estado.filtradas.length-1;
-  refs['detalle-posicion'].textContent = pos>=0 ? `Explicación ${pos+1} de ${estado.filtradas.length} (según el filtro actual).` : 'Selecciona una explicación de la lista.';
+  refs['detalle-posicion'].textContent = pos>=0 ? `Ficha ${pos+1} de ${estado.filtradas.length}.` : 'Selecciona una ficha de la lista.';
   refs['detalle-card'].replaceChildren();
-  if(!actual){ refs['detalle-card'].append(crear('p','detalle-placeholder','Selecciona una explicación para verla aquí.')); return; }
+  if(!actual){ refs['detalle-card'].append(crear('p','detalle-placeholder','Selecciona una ficha para verla aquí.')); return; }
 
   const top = crear('div','detalle-top');
   top.append(crear('span','pill tema', actual.temaNombre || `Tema ${actual.tema}`));
   top.append(crear('span','pill '+(actual.tipo==='no_confundas'?'tipo-nc':'tipo-exp'), actual.etiquetaTipo || 'Explicación'));
-  if(estado.repaso.has(actual.id)) top.append(crear('span','pill mark','Marcada para repasar'));
   if(estado.dificiles.has(actual.id)) top.append(crear('span','pill mark-dif','Marcada como difícil'));
   refs['detalle-card'].append(top);
 
@@ -424,19 +479,19 @@ function renderDetalle(){
     const bC = crear('div','bloque comprueba');
     bC.append(crear('h3',null,'Comprueba tu comprensión'));
     bC.append(crear('p',null, retoEstudio ? retoEstudio.pregunta : (actual.comprobacion.enunciado || '')));
-    const btn = crear('button','btn-accion',retoEstudio?'Comprobar respuesta':'Mostrar pista / respuesta orientativa');
+    const btn = crear('button','btn-accion',retoEstudio?'Comprobar respuesta':'Mostrar pista / respuesta desarrollada');
     btn.type='button';
     const resp = crear('div','comprueba-respuesta');
     resp.hidden = true;
     btn.setAttribute('aria-expanded','false');
     if(!retoEstudio) resp.append(crear('p',null, actual.comprobacion.pista || ''));
-    const p2 = crear('p',null, 'Respuesta orientativa: ' + (retoEstudio ? retoEstudio.respuesta : (actual.comprobacion.respuestaOrientativa || '')));
+    const p2 = crear('p',null, 'Respuesta desarrollada: ' + (retoEstudio ? retoEstudio.respuesta : (actual.comprobacion.respuestaOrientativa || '')));
     p2.style.marginTop='8px';
     resp.append(p2);
     btn.addEventListener('click',()=>{
       resp.hidden = !resp.hidden;
       btn.setAttribute('aria-expanded',String(!resp.hidden));
-      btn.textContent = resp.hidden ? (retoEstudio?'Comprobar respuesta':'Mostrar pista / respuesta orientativa') : 'Ocultar respuesta orientativa';
+      btn.textContent = resp.hidden ? (retoEstudio?'Comprobar respuesta':'Mostrar pista / respuesta desarrollada') : 'Ocultar respuesta desarrollada';
       if(!resp.hidden){ estado.comprobadas.add(actual.id); saveSet(K_COMPROBADAS, estado.comprobadas); renderResumen(); renderLista(); syncAcciones(actual.id); }
     });
     bC.append(btn, resp);
@@ -447,13 +502,10 @@ function renderDetalle(){
 
   // Acciones
   const acciones = crear('div','acciones-detalle');
-  const bRep = crear('button','btn-accion','Marcar para repasar');
-  bRep.type='button'; bRep.dataset.action='repasar';
   const bDif = crear('button','btn-accion dif','Marcar como difícil');
   bDif.type='button'; bDif.dataset.action='dificil';
-  bRep.addEventListener('click',()=>toggleSet('repaso',K_REPASO,actual.id));
   bDif.addEventListener('click',()=>toggleSet('dificiles',K_DIFICILES,actual.id));
-  acciones.append(bRep,bDif);
+  acciones.append(bDif);
   refs['detalle-card'].append(acciones);
   syncAcciones(actual.id);
 
@@ -475,9 +527,7 @@ function renderDetalle(){
 }
 
 function syncAcciones(id){
-  const bRep = refs['detalle-card'].querySelector('[data-action="repasar"]');
   const bDif = refs['detalle-card'].querySelector('[data-action="dificil"]');
-  if(bRep){ const on=estado.repaso.has(id); bRep.setAttribute('aria-pressed', on?'true':'false'); bRep.textContent = on?'Guardada para repasar':'Marcar para repasar'; }
   if(bDif){ const on=estado.dificiles.has(id); bDif.setAttribute('aria-pressed', on?'true':'false'); bDif.textContent = on?'Marcada como difícil':'Marcar como difícil'; }
 }
 
@@ -485,8 +535,7 @@ function toggleSet(name, key, id){
   const set = estado[name];
   if(set.has(id)) set.delete(id); else set.add(id);
   saveSet(key,set);
-  // if viewing a filtered view that depends on this, refilter
-  if(estado.vista==='repasar' || estado.vista==='dificiles') filtrar(); else { render(); sincronizarUrl(); }
+  if(estado.guardadas===name)filtrar();else { render(); sincronizarUrl(); }
 }
 
 function render(){ renderResumen(); renderLista(); renderDetalle(); }
@@ -495,8 +544,7 @@ function sincronizarUrl(){
   const params = new URLSearchParams();
   if(estado.q.trim()) params.set('q', estado.q.trim());
   if(estado.tema!=='todos') params.set('tema', estado.tema);
-  if(estado.tipo!=='todos') params.set('tipo', estado.tipo);
-  if(estado.vista!=='todas') params.set('vista', estado.vista);
+  if(estado.guardadas!=='todas')params.set('guardadas',estado.guardadas);
   const actual = estado.indice>=0 ? estado.explicaciones[estado.indice] : null;
   if(actual && estado.filtradas.some(x=>x.id===actual.id)) params.set('id', actual.id);
   const qs = params.toString();
@@ -508,20 +556,17 @@ function leerUrl(){
   const p = new URLSearchParams(window.location.search);
   estado.q = p.get('q') || '';
   estado.tema = p.get('tema') || 'todos';
-  estado.tipo = p.get('tipo') || 'todos';
-  estado.vista = p.get('vista') || 'todas';
+  const g=p.get('guardadas'); estado.guardadas=g==='dificiles'?g:'todas';
   return p.get('id') || '';
 }
 
 function aplicarUrlInicial(idDeseado){
   refs.q.value = estado.q;
-  if(estado.tipo!=='todos') refs['filtro-tipo'].value = estado.tipo; else estado.tipo='todos';
-  if(estado.vista!=='todas') refs['filtro-vista'].value = estado.vista; else estado.vista='todas';
   syncChips();
   filtrar();
   if(idDeseado){
     const idx = estado.explicaciones.findIndex(x=>x.id===idDeseado);
-    if(idx>=0){ estado.indice = idx; if(!estado.filtradas.some(x=>x.id===idDeseado)){ estado.tema='todos'; estado.tipo='todos'; estado.vista='todas'; refs['filtro-tipo'].value='todos'; refs['filtro-vista'].value='todas'; estado.q=''; refs.q.value=''; syncChips(); filtrar(); estado.indice = estado.explicaciones.findIndex(x=>x.id===idDeseado);} render(); sincronizarUrl(); }
+    if(idx>=0){ estado.indice = idx; if(!estado.filtradas.some(x=>x.id===idDeseado)){ estado.tema='todos'; estado.guardadas='todas'; estado.q=''; refs.q.value=''; syncChips(); filtrar(); estado.indice = estado.explicaciones.findIndex(x=>x.id===idDeseado);} render(); sincronizarUrl(); }
   }
 }
 
@@ -536,8 +581,8 @@ function mover(delta){
 function conectarEventos(){
   refs.q.addEventListener('input', ()=>{ estado.q = refs.q.value; filtrar(); });
   refs.limpiar.addEventListener('click', ()=>{ estado.q=''; refs.q.value=''; filtrar(); refs.q.focus(); });
-  refs['filtro-tipo'].addEventListener('change', ()=>{ estado.tipo = refs['filtro-tipo'].value; filtrar(); });
-  refs['filtro-vista'].addEventListener('change', ()=>{ estado.vista = refs['filtro-vista'].value; filtrar(); });
+  const alternarGuardadas=tipo=>{estado.guardadas=estado.guardadas===tipo?'todas':tipo;estado.q='';refs.q.value='';estado.tema='todos';syncChips();filtrar();};
+  refs['mis-dificiles']?.addEventListener('click',()=>alternarGuardadas('dificiles'));
   refs['btn-anterior'].addEventListener('click', ()=> mover(-1));
   refs['btn-siguiente'].addEventListener('click', ()=> mover(1));
   refs['btn-continuar'].addEventListener('click', ()=>{
@@ -563,7 +608,10 @@ async function iniciar(){
       const error=new Error(respuesta.error?.message||'No se ha podido confirmar el acceso.');error.status=r.status;throw error;
     }
     const datos = respuesta.contenido;
-    if(!datos || !Array.isArray(datos.explicaciones) || ![175,195].includes(datos.explicaciones.length)||datos.explicaciones.some(e=>typeof e?.id!=="string"||!e.id.trim())||new Set(datos.explicaciones.map(e=>e.id)).size!==datos.explicaciones.length)throw new Error('Catálogo privado incompleto.');
+    const fichas=datos?.explicaciones, fusion=datos?.fusionF5V1;
+    const formatoValido=Array.isArray(fichas)&&fichas.every(e=>typeof e?.id==='string'&&e.id.trim())&&new Set(fichas.map(e=>e.id)).size===fichas.length&&
+      (fusion===undefined?[175,195].includes(fichas.length):fusion&&fusion.version===1&&fusion.total===fichas.length&&fichas.length>=195&&fichas.length<=350&&Array.isArray(fusion.originalIds)&&fusion.originalIds.length===195&&fusion.originalIds.every((id,i)=>fichas[i].id===id));
+    if(!formatoValido)throw new Error('Catálogo privado incompleto.');
     estado.datos = datos;
     estado.explicaciones = (datos.explicaciones||[]).map(e=>({ ...e, _aguja: aguja(e) }));
     const temas = datos.temas || [];
@@ -571,17 +619,16 @@ async function iniciar(){
     renderTemasGrid(temas);
     refs['stat-total'].textContent = String(estado.explicaciones.length);
     refs['stat-temas'].textContent = String(temas.filter(t=>t.numExplicaciones>0).length);
-    refs['stat-repaso'].textContent = String(estado.repaso.size);
-    const ultimo = loadUltimo();
+      const ultimo = loadUltimo();
     if(ultimo && estado.explicaciones.some(x=>x.id===ultimo)) refs['btn-continuar'].hidden = false;
     if(datos.aviso) refs['nota-pie'].textContent = datos.aviso;
     const idDeseado = leerUrl();
     aplicarUrlInicial(idDeseado);
     byId('contenido').hidden=false;byId('acceso-ficha').hidden=true;
   }catch(err){
-    console.warn('[Te explicamos] No se pudo cargar el contenido', err);
+    console.warn('[Temario visual] No se pudo cargar el contenido', err);
     estado.datos=null;estado.explicaciones=[];byId('contenido').hidden=true;byId('acceso-ficha').hidden=false;
-    byId('acceso-ficha-estado').textContent=err.status===401?'Inicia sesión con el enlace enviado a tu correo para ver las explicaciones.':err.status===403?'Tu cuenta no tiene acceso activo al Aula 2.':'No se ha podido cargar el contenido privado. Vuelve a intentarlo.';
+    byId('acceso-ficha-estado').textContent=err.status===401?'Inicia sesión con el enlace enviado a tu correo para ver las fichas visuales.':err.status===403?'Tu cuenta no tiene acceso activo al Aula 2.':'No se ha podido cargar el contenido privado. Vuelve a intentarlo.';
   }
 }
 

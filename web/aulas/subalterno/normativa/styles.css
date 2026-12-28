@@ -1119,3 +1119,29 @@ body.f6 .noscript {
 body.f6 .vs-grid > *,body.f6 .vs-card{min-width:0;max-width:100%;}
 body.f6 .vs-card .tabla-wrap{min-width:0;max-width:100%;width:100%;overflow-x:auto;}
 @media(max-width:600px){body.f6 .vs-grid{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;width:100%;} body.f6 .vs-card{min-width:0;width:100%;}}
+/* Biblioteca normativa: lista compacta, sin fichas duplicadas. */
+.biblioteca-cabecera{background:#102e48;color:#fff;padding:18px;border-radius:15px;margin:12px 0 10px}
+.biblioteca-cabecera h1{font-size:clamp(1.7rem,4vw,2.4rem);margin:2px 0 7px;color:#fff}
+.biblioteca-etiqueta{font-size:.8rem;color:#ffe1a3;font-weight:800;text-transform:uppercase;letter-spacing:.045em}
+.biblioteca-cabecera p{margin:0 0 8px;line-height:1.45}
+.biblioteca-volver{display:inline-block;color:#fff2ce;font-weight:750}
+.biblioteca-filtros{padding:9px 0}
+#biblioteca-q{display:block;width:100%;border:1px solid #bdd0d9;border-radius:10px;padding:12px;font:inherit;background:#fff;color:#10243a}
+.biblioteca-chips{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}
+.biblioteca-chip{border-radius:100px;border:1px solid #c9d6db;padding:6px 10px;background:#fff;color:#10243a;font:inherit;font-size:.81rem;cursor:pointer}
+.biblioteca-chip[aria-pressed="true"]{background:#087d79;color:#fff;border-color:#087d79}
+.biblioteca-resumen{color:#496171;font-size:.9rem;font-weight:700;margin:5px 0}
+.biblioteca-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+.biblioteca-doc{background:#fff;border:1px solid #cddce0;border-radius:12px;padding:13px;display:grid;gap:9px}
+.biblioteca-doc h2{color:#102e48;font-size:1.05rem;margin:5px 0;line-height:1.26}
+.biblioteca-doc p{margin:0;color:#435b6c;font-size:.88rem;line-height:1.4}
+.biblioteca-tema{font-size:.73rem;font-weight:750;color:#087d79}
+.biblioteca-link{color:#123d64;font-size:.88rem;font-weight:750;justify-self:start}
+.biblioteca-nota,.biblioteca-vacio{font-size:.84rem;line-height:1.4;color:#516575;margin:14px 0}
+@media(max-width:710px){.biblioteca-lista{grid-template-columns:1fr}.biblioteca-cabecera{padding:12px}.biblioteca-doc{padding:10px;gap:6px}}
+
+#biblioteca-tema{display:block;width:100%;margin:7px 0;padding:8px 12px;border:1px solid #bdd0d9;background:#fff;color:#10243a;border-radius:9px;font:inherit;font-size:.88rem}
+body.f6 #aula2-login-slot{display:flex;justify-content:flex-end;margin:6px auto}
+body.f6 #aula2-login-slot #aula2-acceso .a2-reopen{width:auto;padding:5px 10px;margin:0}
+
+.biblioteca-bases{display:block;color:#ffe1a3;font-size:.86rem;font-weight:800;margin-top:8px}

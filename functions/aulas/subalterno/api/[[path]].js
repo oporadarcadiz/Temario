@@ -484,6 +484,27 @@ async function crearSesion(ctx, u, body) {
   return rows?.[0];
 }
 
+// Compatibilidad de catálogo editorial. Las cuentas antiguas siguen viendo 195 fichas
+// válidas con los IDs y orden históricos; los clientes v2 ven el catálogo ampliado.
+function catalogoEditorialF5(contenido, v2) {
+  const arr=contenido?.explicaciones;
+  if(!Array.isArray(arr)||arr.some(e=>typeof e?.id!=='string'||!e.id.trim())||new Set(arr.map(e=>e.id)).size!==arr.length)return null;
+  const fusion=contenido.fusionF5V1;
+  if(fusion===undefined)return [175,195].includes(arr.length)?contenido:null;
+  if(!fusion||fusion.version!==1||fusion.total!==arr.length||arr.length<195||arr.length>350||!Array.isArray(fusion.originalIds)||fusion.originalIds.length!==195||new Set(fusion.originalIds).size!==195)return null;
+  // La parte base debe ser el prefijo exacto, para conservar orden y marcadores.
+  if(fusion.originalIds.some((id,i)=>typeof id!=='string'||arr[i]?.id!==id))return null;
+  if(!Array.isArray(contenido.temas)||contenido.temas.length!==10||new Set(contenido.temas.map(t=>t.id)).size!==10||arr.some(e=>!Number.isInteger(e.tema)||e.tema<1||e.tema>10))return null;
+  for(const t of contenido.temas)if(!Number.isInteger(t.id)||t.id<1||t.id>10||t.numExplicaciones!==arr.filter(e=>e.tema===t.id).length)return null;
+  if(v2)return contenido;
+  const {fusionF5V1:_, ...original}=contenido;
+  const base=arr.slice(0,195),ids=new Set(base.map(e=>e.id));
+  const temas=contenido.temas.map(t=>{const n=base.filter(e=>e.tema===t.id).length;return {...t,numExplicaciones:n,resumen:'Contenido pedagógico disponible ('+n+' explicaciones).'}});
+  // Evitar enlaces relacionados que apunten a IDs no disponibles al cliente anterior.
+  const explicaciones=base.map(e=>({...e,...(Array.isArray(e.relacionadoCon)?{relacionadoCon:e.relacionadoCon.filter(x=>ids.has(x))}:{})}));
+  return {...original,explicaciones,temas};
+}
+
 /* ---- Enrutado ---- */
 async function handle(ctx) {
   const req = ctx.request;
@@ -832,9 +853,9 @@ async function handle(ctx) {
     const tabla = ficha5 ? 'aula2_ficha5_contenido_preview' : 'aula2_ficha6_contenido_preview';
     const filas = await sb(ctx, 'GET', tabla, { query: '?select=contenido&clave=eq.catalogo&limit=1' });
     const contenido = filas?.[0]?.contenido;
-    if (!contenido || (ficha5 ? !Array.isArray(contenido.explicaciones) || ![175,195].includes(contenido.explicaciones.length) || contenido.explicaciones.some(e=>typeof e?.id!=="string"||!e.id.trim()) || new Set(contenido.explicaciones.map(e=>e.id)).size !== contenido.explicaciones.length : contenido.fichas?.length !== 220 || contenido.tablas?.length !== 32 || contenido.comparaciones?.length !== 16))
-      throw err(503, 'CONTENIDO_NO_DISPONIBLE', 'El catálogo privado no está disponible en este momento.');
-    return ok({ contenido });
+    const entrega=ficha5?catalogoEditorialF5(contenido,url.searchParams.get('catalogo')==='2'):contenido&&contenido.fichas?.length===220&&contenido.tablas?.length===32&&contenido.comparaciones?.length===16?contenido:null;
+    if(!entrega)throw err(503,'CONTENIDO_NO_DISPONIBLE','El catálogo privado no está disponible en este momento.');
+    return ok({ contenido:entrega });
   }
 
   // La solicitud y estado de acceso deben funcionar aunque falle el banco.
