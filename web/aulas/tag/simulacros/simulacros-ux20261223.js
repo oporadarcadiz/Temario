@@ -11,7 +11,7 @@ const elem=(tag,text,className)=>{ const x=document.createElement(tag);if(text!=
 const tiempo=(s)=>`${String(Math.floor(Math.max(0,s)/60)).padStart(2,'0')}:${String(Math.max(0,s)%60).padStart(2,'0')}`;
 function aviso(t,err=false){txt('estadoAcceso',t);$('estadoAcceso').className=`status ${err?'error':'good'}`;}
 function mostrar(id){for(const x of ['configuracion','examen','resultados'])$(x).hidden=x!==id;window.scrollTo({top:0,behavior:'instant'});}
-function qte(){return Number(document.querySelector('[name=tamano]:checked')?.value ||20);}
+function qte(){return Number(document.querySelector('[name=tamano]:checked')?.value ||50);}
 function refKey(){return `oporadar.aula4.f3.v1.sesion.${est.usuario?.id||'sinusuario'}`;}
 function guardarRef(id){try{localStorage.setItem(refKey(),id);}catch{ txt('estadoGuardado','No se puede guardar una referencia en este navegador; no cierres la página.'); }}
 function borrarRef(){try{localStorage.removeItem(refKey());}catch{}$('retomarBox').hidden=true;}
@@ -67,13 +67,35 @@ async function finalizar(automatico=false){if(!est.sesion||est.guardando||est.fi
  if(!validarSesion(d.resultado,{finalizada:true}))throw Error('La corrección final no cumple el contrato del servidor.');borrarRef();mostrarResultado(d.resultado,d.sincronizado===true?'Resultados y progreso confirmados por el servidor.':'Resultados confirmados por el servidor.');
  }catch(e){txt('estadoGuardado',`No se confirmó el cierre: ${e.message}. Conservamos el ID para recuperación; no introduzcas más respuestas.`);$('estadoGuardado').className='save-message error';est.finalizando=false;est.expiro=true;desactivarMientrasGuarda();$('finalizar').textContent='Reintentar cierre';}
 }
-function mostrarResultado(s,nota){detenerReloj();est.sesion=null;est.finalizando=false;est.expiro=false;txt('resumenResultado',`${s.aciertos} de ${s.preguntas.length} aciertos · ${Number(s.puntuacion).toFixed(2)} % de aciertos. Esta nota no sustituye al baremo oficial.`);txt('aciertos',s.aciertos);txt('fallos',s.fallos);txt('blancos',s.blancos);txt('avisoResultado',`${nota} ${(s.reglas?.nota)||'Puntuación orientativa, aciertos menos 0,25 por error.'}`);$('revision').replaceChildren();for(const q of s.preguntas){const picked=Number.isInteger(q.opcion)?q.opcion:null;const correct=Number.isInteger(q.respuesta)?q.respuesta:null;const clase=picked===null?'blancos':picked===correct?'aciertos':'fallos';const box=elem('details',undefined,`review-card ${clase}`);box.dataset.clase=clase;const summary=elem('summary',`${clase==='blancos'?'En blanco':clase==='aciertos'?'Acierto':'Fallo'} · ${q.temaNombre||'Tema '+q.temaId} · Nº ${q.numero??'—'}`);box.append(summary,elem('p',q.enunciado));box.append(elem('p',picked===null?'Tu respuesta: sin responder':`Tu respuesta: ${letras[picked]||'?'} · ${q.opciones[picked]??''}`));box.append(elem('p',correct===null?'Respuesta registrada: no disponible':`Respuesta registrada: ${letras[correct]||'?'} · ${q.opciones[correct]??''}`));
+/* Baremo de la bolsa TAG, BOP Cádiz 232, 02/12/2026, base 8.2, p.6.
+   Califica únicamente los contadores de la corrección final del servidor:
+   no recalcula respuestas, no altera el progreso y funciona al recuperar
+   un examen ya entregado. Los 20/40 son prácticas, no convocatorias. */
+function textoPuntuacionTAG(s){
+ const total=s?.preguntas?.length;
+ const {aciertos,fallos,blancos}=s||{};
+ const formatear=n=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}).format(n);
+ const noDisponible={nota:'Calificación no disponible',estado:'No se ha podido confirmar la nota con el baremo TAG.'};
+ if(s?.estado!=='FINALIZADA'||s.modo!=='simulacro'||![total,aciertos,fallos,blancos].every(Number.isSafeInteger)||
+    ![20,40,50].includes(total)||aciertos<0||fallos<0||blancos<0||aciertos+fallos+blancos!==total)return noDisponible;
+ // La base 8.2 fija +1 / −0,25 y una escala de 0 a 50. Usando cuartos
+ // exactos no hay redondeo que altere la decisión al alcanzar 25 puntos.
+ const netos=(4*aciertos-fallos)/4;
+ const puntos=Math.max(0,netos);
+ const nota=`${formatear(puntos)} / ${total} puntos`;
+ const estado=total===50?(puntos>=25?'APROBADO · Alcanzas el mínimo de 25 puntos.':'NO APROBADO · El mínimo es 25 puntos.'):'Práctica parcial · Haz el simulacro de 50 preguntas para comprobar si alcanzas el mínimo oficial.';
+ return {nota,estado:netos<0?`${estado} Saldo antes del mínimo de 0: ${formatear(netos)} puntos.`:estado};
+}
+function mostrarResultado(s,nota){detenerReloj();est.sesion=null;est.finalizando=false;est.expiro=false;
+ const calificacion=textoPuntuacionTAG(s);txt('notaTAG',calificacion.nota);txt('estadoTAG',calificacion.estado);
+ $('notaTAG').className='nota-tag';$('estadoTAG').className=`note ${calificacion.estado.startsWith('APROBADO')?'good':calificacion.estado.startsWith('NO APROBADO')?'error':''}`;
+ txt('resumenResultado',`Aciertos: +1 · Fallos: −0,25 · Blancos: 0 (mínimo: 0 puntos). ${s.aciertos} de ${s.preguntas.length} aciertos.`);txt('aciertos',s.aciertos);txt('fallos',s.fallos);txt('blancos',s.blancos);txt('avisoResultado',`${nota} Resultado de práctica según el baremo de la bolsa TAG; no constituye una calificación oficial.`);$('revision').replaceChildren();for(const q of s.preguntas){const picked=Number.isInteger(q.opcion)?q.opcion:null;const correct=Number.isInteger(q.respuesta)?q.respuesta:null;const clase=picked===null?'blancos':picked===correct?'aciertos':'fallos';const box=elem('details',undefined,`review-card ${clase}`);box.dataset.clase=clase;const summary=elem('summary',`${clase==='blancos'?'En blanco':clase==='aciertos'?'Acierto':'Fallo'} · ${q.temaNombre||'Tema '+q.temaId} · Nº ${q.numero??'—'}`);box.append(summary,elem('p',q.enunciado));box.append(elem('p',picked===null?'Tu respuesta: sin responder':`Tu respuesta: ${letras[picked]||'?'} · ${q.opciones[picked]??''}`));box.append(elem('p',correct===null?'Respuesta registrada: no disponible':`Respuesta registrada: ${letras[correct]||'?'} · ${q.opciones[correct]??''}`));
  if(q.explicacion&&q.explicacionEstado==='VALIDADA')box.append(elem('p',`Explicación validada: ${q.explicacion}`));else box.append(elem('p','Explicación pendiente de validación; consulta la fuente oficial.'));
  for(const [label,url] of [['Fuente',q.fuenteUrl],['Plantilla',q.plantillaUrl]]){const safe=safeUrl(url);if(!safe)continue;const a=elem('a',`${label} ↗`);a.href=safe;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}$('revision').append(box);}
  filtrarRevision(est.modoRevision);mostrar('resultados');$('resultadoTitulo').focus({preventScroll:true});
 }
 function filtrarRevision(tipo){est.modoRevision=tipo;let visible=0;for(const x of $('revision').children){x.hidden=tipo!=='todas'&&x.dataset.clase!==tipo;if(!x.hidden)visible++;}$('revisionVacia').hidden=visible!==0;for(const b of document.querySelectorAll('[data-revision]'))b.setAttribute('aria-pressed',String(b.dataset.revision===tipo));}
-function configurar(){txt('resumenCantidad',qte());txt('resumenTiempo',`${qte()===50?60:qte()} minutos`);}
+function configurar(){txt('resumenCantidad',qte());txt('resumenTiempo',`${qte()===50?60:qte()} minutos`);txt('resumenBaremo',qte()===50?'25 de 50 puntos para superar':'Práctica parcial · +1 / −0,25 / 0');}
 async function iniciar(){document.querySelectorAll('[name=tamano]').forEach(x=>x.addEventListener('change',configurar));$('empezar').addEventListener('click',()=>void empezar());$('retomar').addEventListener('click',()=>void reanudar());$('olvidar').addEventListener('click',()=>{if(confirm('¿Olvidar la referencia? El intento ya guardado en el servidor no se elimina.'))borrarRef();});$('anterior').addEventListener('click',()=>{if(est.pos>0&&!est.guardando){est.pos--;pintarPregunta();}});$('siguiente').addEventListener('click',()=>{if(est.pos<est.sesion.preguntas.length-1&&!est.guardando){est.pos++;pintarPregunta();}else if(!est.guardando)$('navegacion').closest('details').open=true;});$('blanco').addEventListener('click',()=>{if(est.sesion)void guardarOpcion(est.sesion.preguntas[est.pos].id,null);});$('finalizar').addEventListener('click',()=>void finalizar());$('salir').addEventListener('click',()=>{if(confirm('¿Salir de este simulacro? El reloj del servidor sigue avanzando, pero podrás reanudarlo.')){detenerReloj();est.sesion=null;mostrar('configuracion');aviso('Sesión conservada: puedes reanudarla mientras quede tiempo.');$('retomarBox').hidden=false;}});$('nuevo').addEventListener('click',()=>{est.sesion=null;mostrar('configuracion');configurar();});document.querySelectorAll('[data-revision]').forEach(b=>b.addEventListener('click',()=>filtrarRevision(b.dataset.revision)));
  try{const s=await peticion('/sesion');if(s.autenticado!==true||s.autorizado!==true||typeof s.usuario?.id!=='string')throw Error('Inicia sesión con tu correo autorizado para empezar el simulacro.');est.usuario=s.usuario;const a=await peticion('/aula');if(Number(a.banco?.totalComercial||0)!==1305)throw Error('No se ha podido confirmar el acceso a las preguntas.');
  // El servidor QA verifica además los 1.305 IDs/temas contra el catálogo antes de crear.
