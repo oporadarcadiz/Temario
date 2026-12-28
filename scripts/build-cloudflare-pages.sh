@@ -2,6 +2,42 @@
 # OpoRadarCádiz: compilación pública para Cloudflare Pages.
 # Publicación por lista positiva: ningún PDF, SQL, juego prémium, archivo interno ni secreto.
 set -euo pipefail
+# Esta rama de pruebas concreta queda retirada; no publicar otra copia funcional
+# que utilice el catálogo real de Aula 2. El historial Git se conserva.
+if [[ "${CF_PAGES_BRANCH:-}" == "aula2-cierre-20261218" ]]; then
+  OUT=".cloudflare-dist"
+  rm -rf "$OUT"
+  mkdir -p "$OUT"
+  cat > "$OUT/_worker.js" <<'RETIRED_WORKER'
+const DESTINO = "https://oporadar-cadiz.pages.dev/aulas/subalterno/#";
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const headers = {
+      "Cache-Control":"no-store, max-age=0",
+      "Referrer-Policy":"no-referrer",
+      "X-Robots-Tag":"noindex, nofollow",
+      "X-Content-Type-Options":"nosniff"
+    };
+    // Desactivar cualquier API antigua: no remitir tokens, cuerpos ni solicitudes.
+    if (!["GET","HEAD"].includes(request.method) || /(^|\/)api(\/|$)/i.test(url.pathname)) {
+      return new Response(request.method==="HEAD" ? null : JSON.stringify({ok:false,error:{code:"PREVIEW_RETIRADA",message:"Utiliza el Aula 2 de la web principal."}}), {
+        status:410,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}
+      });
+    }
+    // URL fija, sin copiar parámetros ni fragmentos de credenciales.
+    return new Response(null,{status:302,headers:{...headers,Location:DESTINO}});
+  }
+};
+RETIRED_WORKER
+  cat > "$OUT/index.html" <<'RETIRED_HTML'
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Aula 2 · OpoRadarCádiz</title><p>Esta versión de pruebas ha sido retirada. <a href="https://oporadar-cadiz.pages.dev/aulas/subalterno/" rel="noreferrer">Acceder al Aula 2 actual</a>.</p><script>location.replace("https://oporadar-cadiz.pages.dev/aulas/subalterno/")</script></html>
+RETIRED_HTML
+  printf '%s\n' '{"version":1,"include":["/*"],"exclude":[]}' > "$OUT/_routes.json"
+  printf '%s\n' 'User-agent: *' 'Disallow: /' > "$OUT/robots.txt"
+  echo "Vista previa antigua retirada. Solo redirección al Aula 2 oficial."
+  exit 0
+fi
 OUT=".cloudflare-dist"
 rm -rf "$OUT"
 mkdir -p "$OUT/assets" "$OUT/aulas/tema-1" "$OUT/aulas/subalterno" "$OUT/functions"
