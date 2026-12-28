@@ -178,6 +178,42 @@ function renderVisual(v){
 
 // Fichas editoriales: solo metadatos de catálogo privado y arte ilustrativo sin texto.
 const ESTUDIO_ARTES=Object.freeze({
+  arch_catalogo:"Archivera consulta un instrumento de descripción.",
+  arch_clasificacion:"Carpetas agrupadas por categorías simbólicas.",
+  arch_conservacion:"Profesional de conservación inspecciona documentación antigua.",
+  arch_digital:"Sistema digital de gestión documental con acceso protegido.",
+  arch_estanteria:"Depósito de archivo organizado con cajas y estanterías.",
+  arch_transferencia:"Traslado documentado de cajas archivísticas.",
+  mat_fracciones:"Círculo dividido en ocho partes iguales.",
+  mat_cajas:"Carpetas distribuidas en cajas y algunas sobrantes.",
+  mat_calculo:"Calculadora y fichas de conteo.",
+  mat_medidas:"Cinta de medir, balanza y recipiente medidor.",
+  mat_porcentaje:"Modelo gráfico de partes de un total; ilustración simbólica.",
+  mat_reloj:"Reloj y reloj de arena.",
+  ort_texto:"Persona revisa un texto con signos de puntuación simbólicos.",
+  ofi_archivos:"Iconos de carpetas y documentos en un ordenador.",
+  ofi_atasco:"Empleada consulta las instrucciones de una impresora.",
+  ofi_cartas:"Empleada prepara una serie de cartas y sobres.",
+  ofi_correo:"Mensaje electrónico con advertencia de seguridad simbólica.",
+  ofi_destructora:"Destructora de papel de oficina.",
+  ofi_escaner:"Escáner plano con originales.",
+  ofi_excel:"Hoja de cálculo representada como cuadrícula de celdas.",
+  ofi_impresora:"Equipo de impresión multifunción.",
+  ofi_perifericos:"Ordenador, teclado, ratón y periférico.",
+  ofi_toner:"Representación conceptual de tóner y tambor, no específica de un fabricante.",
+  ofi_word:"Procesador de textos con elementos de formato simbólicos.",
+  cad_fenicio:"Ilustración conceptual de comercio fenicio y ánfora. No representa literalmente un sitio arqueológico.",
+  cad_romano:"Ilustración conceptual del teatro y comercio romanos, no reconstrucción de un enclave concreto.",
+  cad_comercio:"Ilustración conceptual de un puerto mercantil histórico.",
+  cad_caleta:"Ilustración conceptual inspirada en La Caleta; no fotografía ni plano exacto.",
+  cad_carnaval:"Ilustración conceptual de integrantes de una agrupación carnavalesca.",
+  cad_catedral:"Ilustración conceptual inspirada en la Catedral Nueva, no imagen documental.",
+  cad_constitucion:"Ilustración conceptual de una asamblea histórica y una constitución.",
+  cad_falla:"Ilustración conceptual inspirada en el estilo neomudéjar del Gran Teatro Falla.",
+  cad_mar:"Ilustración conceptual de Cádiz y su costa, no mapa ni vista aérea exacta.",
+  cad_medieval:"Ilustración conceptual de murallas y calles del casco histórico.",
+  cad_parque:"Ilustración conceptual de un parque botánico con fuente.",
+  cad_plazas:"Ilustración conceptual de una plaza y monumento conmemorativo; no una fotografía del lugar.",
   prl_suelo:"Trabajadora protege un suelo mojado con una señal de advertencia.",
   prl_formacion:"Personal de mantenimiento recibe formación en prevención.",
   prl_evacuacion:"Empleados participan en un simulacro de evacuación.",
@@ -239,15 +275,15 @@ function estudioValido(e){
 function renderEstudio(e){
   const box=crear('section','estudio-editorial');box.setAttribute('aria-label','Ficha de estudio ilustrada');
   box.append(crear('p','estudio-referencia',e.referencia));
-  if(typeof e.revisado==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.revisado)) box.append(crear('p','estudio-fecha','Revisión normativa: '+e.revisado));
+  if(typeof e.revisado==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.revisado)) box.append(crear('p','estudio-fecha','Revisado: '+e.revisado));
   if(Array.isArray(e.fuentes)){
     const refsNormas=crear('div','estudio-fuentes');
     for(const f of e.fuentes.slice(0,5)){
       if(!f||typeof f.referencia!=='string'||typeof f.url!=='string') continue;
       try{
         const u=new URL(f.url);
-        if(u.protocol!=='https:'||u.username||u.password||!['boe.es','www.boe.es','juntadeandalucia.es','www.juntadeandalucia.es','bopcadiz.es','www.bopcadiz.es','eur-lex.europa.eu','institucional.cadiz.es','transparencia.cadiz.es','gobiernoabierto.dipucadiz.es','administracion.gob.es','www.rae.es','rae.es','www.ine.es','ine.es'].includes(u.hostname))continue;
-        const a=crear('a','fuente-link','Fuente oficial · '+f.referencia);
+        if(u.protocol!=='https:'||u.username||u.password||!['boe.es','www.boe.es','juntadeandalucia.es','www.juntadeandalucia.es','bopcadiz.es','www.bopcadiz.es','eur-lex.europa.eu','institucional.cadiz.es','transparencia.cadiz.es','gobiernoabierto.dipucadiz.es','administracion.gob.es','www.rae.es','rae.es','www.ine.es','ine.es','www.fundeu.es','descargas.intef.es','support.microsoft.com','support.hp.com','www.incibe.es','asm.epson.eu','www.epson.es','press.epson.eu','support.brother.com','help.libreoffice.org','turismo.cadiz.es','constitucion.congreso.es','www.congreso.es'].includes(u.hostname))continue;
+        const a=crear('a','fuente-link','Referencia · '+f.referencia);
         a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';refsNormas.append(a);
       }catch(_){}
     }
@@ -272,7 +308,7 @@ function renderEstudio(e){
         const figura=crear('figure','estudio-figura');
         const img=crear('img');img.src='./ilustraciones/'+s.imagen+'.webp';img.alt=ESTUDIO_ARTES[s.imagen];img.loading='lazy';img.decoding='async';img.width=500;img.height=680;
         img.addEventListener('error',()=>{figura.hidden=true});
-        figura.append(img);sec.append(figura);
+        figura.append(img);if(s.imagen.startsWith('cad_')||['ref_cadiz_sedes','ref_cadiz_poblacion'].includes(s.imagen)) figura.append(crear('figcaption','estudio-caption','Ilustración conceptual · consulta la referencia institucional para imágenes reales.'));sec.append(figura);
       }
       const contenido=crear('div','estudio-texto');
       contenido.append(crear('h4',null,s.titulo),crear('p',null,s.texto));sec.append(contenido);cards.append(sec);
@@ -300,7 +336,7 @@ function renderDetalle(){
   refs['detalle-card'].append(top);
 
   refs['detalle-card'].append(crear('h3','detalle-titulo', actual.titulo));
-  refs['detalle-card'].append(crear('p','detalle-ref', actual.referenciaCorta || ''));
+  if(!estudioValido(actual.estudio)) refs['detalle-card'].append(crear('p','detalle-ref', actual.referenciaCorta || ''));
 
   // Solo las fichas aprobadas con metadatos visuales muestran el nuevo diseño.
   const visual = visualValida(actual.visual) ? actual.visual : null;
@@ -312,9 +348,11 @@ function renderDetalle(){
   let detalleCompleto=refs['detalle-card'];
   if(visual||estudio){
     detalleCompleto=crear('details','visual-ampliar');
-    detalleCompleto.append(crear('summary',null,'Ampliar explicación completa y fuente oficial'));
+    detalleCompleto.append(crear('summary',null,estudioDatos?.didactica===2?'Consultar texto complementario':'Ampliar explicación completa y fuente oficial'));
   }
 
+  const didactica = estudioDatos?.didactica===2;
+  if(!didactica){
   // Concepto principal / explicación sencilla
   const b1 = crear('div','bloque principal');
   b1.append(crear('h3',null,'Idea clave (en sencillo)'));
@@ -376,7 +414,11 @@ function renderDetalle(){
     det.append(sum,p); bF.append(det);
   }
   detalleCompleto.append(bF);
-
+  }else if(actual.textoLegal && !/^Para consultar el texto literal|^Síntesis editorial contrastada|^Resumen de la regulación vigente/.test(actual.textoLegal)){
+    const det=crear('div','bloque fuente');
+    det.append(crear('h3',null,'Texto de referencia complementario'),crear('p',null,actual.textoLegal));
+    detalleCompleto.append(det);
+  }
   // Comprueba tu comprensión
   if(actual.comprobacion||retoEstudio){
     const bC = crear('div','bloque comprueba');
@@ -401,7 +443,7 @@ function renderDetalle(){
     (estudio ? estudio.repaso : refs['detalle-card']).append(bC);
   }
 
-  if(visual||estudio) refs['detalle-card'].append(detalleCompleto);
+  if((visual||estudio) && (!didactica || detalleCompleto.children.length>1)) refs['detalle-card'].append(detalleCompleto);
 
   // Acciones
   const acciones = crear('div','acciones-detalle');
