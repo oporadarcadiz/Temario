@@ -1,4 +1,4 @@
-/* Ficha 5 Temario visual - AUX C2
+/* Ficha 5 Lo esencial para aprobar - AUX C2
  * Catálogo editorial original, servido exclusivamente por API privada.
  * Persistencia local (solo este navegador): te5_repaso, te5_dificiles, te5_ultimo, te5_comprobadas.
  */
@@ -55,7 +55,7 @@ function renderTemasGrid(temas){
     card.append(crear('p','t-num','Tema '+t.id));
     card.append(crear('h3',null,t.nombre));
     card.append(crear('p',null,t.resumen || ''));
-    card.append(crear('p','t-meta', t.numExplicaciones>0 ? `${t.numExplicaciones} fichas visuales disponibles` : 'Contenido en preparación'));
+    card.append(crear('p','t-meta', t.numExplicaciones>0 ? `${t.numExplicaciones} fichas de estudio disponibles` : 'Contenido en preparación'));
     const acc = crear('div','t-accion');
     const btn = crear('button','btn-tema', t.numExplicaciones>0 ? 'Ver fichas' : 'Ver tema');
     btn.type='button';
@@ -92,7 +92,7 @@ function renderResumen(){
   const total = estado.explicaciones.length;
   const n = estado.filtradas.length;
   const activo = estado.q.trim() || estado.tema!=='todos' || estado.guardadas!=='todas';
-  refs.resumen.textContent = activo ? `${n} ${n===1?'resultado':'resultados'} de ${total} fichas visuales.` : `${n} fichas visuales disponibles para estudiar.`;
+  refs.resumen.textContent = activo ? `${n} ${n===1?'resultado':'resultados'} de ${total} fichas de estudio.` : `${n} fichas de estudio disponibles para estudiar.`;
   refs.limpiar.hidden = !estado.q.trim();
 }
 
@@ -622,9 +622,9 @@ async function iniciar(){
     aplicarUrlInicial(idDeseado);
     byId('contenido').hidden=false;byId('acceso-ficha').hidden=true;
   }catch(err){
-    console.warn('[Temario visual] No se pudo cargar el contenido', err);
+    console.warn('[Lo esencial para aprobar] No se pudo cargar el contenido', err);
     estado.datos=null;estado.explicaciones=[];byId('contenido').hidden=true;byId('acceso-ficha').hidden=false;
-    byId('acceso-ficha-estado').textContent=err.status===401?'Inicia sesión con el enlace enviado a tu correo para ver las fichas visuales.':err.status===403?'Tu cuenta no tiene acceso activo al Auxiliar C2.':'No se ha podido cargar el contenido privado. Vuelve a intentarlo.';
+    byId('acceso-ficha-estado').textContent=err.status===401?'Inicia sesión con el enlace enviado a tu correo para ver las fichas de estudio.':err.status===403?'Tu cuenta no tiene acceso activo al Auxiliar C2.':'No se ha podido cargar el contenido privado. Vuelve a intentarlo.';
   }
 }
 

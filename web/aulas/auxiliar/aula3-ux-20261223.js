@@ -10,7 +10,7 @@
    if(document.body.classList.contains('a2-ux-home')&&title){
      title.textContent=state==='autorizado'?'¿Qué quieres practicar hoy?':'Auxiliar Administrativo · C2';
      const desc=document.getElementById('intro-desc');
-     if(desc)desc.textContent=state==='autorizado'?'Elige una modalidad y continúa a tu ritmo.':'24 temas · Tests, simulacros y fichas visuales.';
+     if(desc)desc.textContent=state==='autorizado'?'Elige una modalidad y continúa a tu ritmo.':'24 temas · Tests, simulacros y fichas de estudio.';
      document.querySelectorAll('.cta-label').forEach(el=>{el.textContent=state==='autorizado'?el.dataset.practice:'Ver modalidad';});
    }
    if(document.body.classList.contains('a2-ux-request')&&state!=='visitante'&&!root.dataset.uxCollapsedAfterAccess){

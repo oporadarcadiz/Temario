@@ -57,8 +57,8 @@
     fallback.hidden=!standalone()||preview()||doc.documentElement.dataset.a2UiState==='autorizado';
     const btn=el('a2-install-button');
     if(preview()){
-      btn.textContent='Ver cómo se instala';
-      el('a2-app-note').textContent='Instálala cuando esté publicada en la web principal.';
+      btn.textContent='Cómo instalar';
+      el('a2-app-note').textContent='Disponible cuando se publique el aula.';
     }else if(installEvent){btn.textContent='Instalar aula';}
     else btn.textContent='Añadir al móvil';
   }

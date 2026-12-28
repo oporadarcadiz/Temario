@@ -62,3 +62,15 @@ body :focus-visible{outline-color:#126f9d}
 @media(prefers-reduced-motion:reduce){.a2-ux-home .card{transition:none!important}}
 
 @media(max-width:720px){.a2-ux-home main.wrap{padding-top:8px}.a2-ux-home .intro{padding:10px 12px}.a2-ux-home .intro p{font-size:.87rem;line-height:1.35}.a2-ux-home .intro .buyer-card{padding:9px 10px;gap:8px}.a2-ux-home .intro .buyer-card p{font-size:.83rem}.a2-ux-home .intro .secondary-links{gap:7px;line-height:1.25}.a2-app-install-head img{width:48px;height:48px}.a2-app-install-head{grid-template-columns:48px minmax(0,1fr)}.a2-app-install{padding:8px 10px}.a2-app-install details{margin-top:5px;padding-top:5px}.a2-ux-home .card p{line-height:1.25}.a2-ux-home .card{min-height:130px!important}}
+
+/* Bloque instalable: columnas explícitas. El botón conserva anchura intrínseca. */
+#a2-app-install.a2-app-install{padding:10px 12px}
+#a2-app-install .a2-app-install-head{grid-template-columns:46px minmax(0,1fr) max-content;grid-template-areas:"icon copy action";gap:8px 12px;align-items:center}
+#a2-app-install .a2-app-install-head>img{grid-area:icon;width:46px;height:46px;align-self:center}
+#a2-app-install .a2-app-install-head>div{grid-area:copy;min-width:0}
+#a2-app-install #a2-install-button{grid-area:action;justify-self:end;align-self:center;white-space:nowrap;width:max-content;max-width:100%;margin:0;min-height:36px;padding:7px 12px;line-height:1.2;font-size:.81rem}
+#a2-app-install #a2-install-details:not([open]){display:none}
+#a2-app-install #a2-install-details>summary{display:none}
+#a2-app-install #a2-install-details[open]{margin:8px 0 0;padding-top:8px;border-top:1px solid #c0dfe5}
+#a2-app-install .a2-app-steps>div{padding:8px 10px}
+@media(max-width:480px){#a2-app-install.a2-app-install{padding:8px 10px}#a2-app-install .a2-app-install-head{grid-template-columns:42px minmax(0,1fr);grid-template-areas:"icon copy" ". action";gap:5px 9px}#a2-app-install .a2-app-install-head>img{width:42px;height:42px}#a2-app-install #a2-install-button{justify-self:start;min-height:34px;padding:6px 11px}#a2-app-install h2{margin-bottom:2px}#a2-app-install p{line-height:1.25}}
