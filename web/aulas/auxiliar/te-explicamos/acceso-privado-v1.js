@@ -1,4 +1,4 @@
-/* Ficha 5 Temario visual - Aula 3 Auxiliar C2
+/* Ficha 5 Temario visual - AUX C2
  * Catálogo editorial original, servido exclusivamente por API privada.
  * Persistencia local (solo este navegador): te5_repaso, te5_dificiles, te5_ultimo, te5_comprobadas.
  */
@@ -624,7 +624,7 @@ async function iniciar(){
   }catch(err){
     console.warn('[Temario visual] No se pudo cargar el contenido', err);
     estado.datos=null;estado.explicaciones=[];byId('contenido').hidden=true;byId('acceso-ficha').hidden=false;
-    byId('acceso-ficha-estado').textContent=err.status===401?'Inicia sesión con el enlace enviado a tu correo para ver las fichas visuales.':err.status===403?'Tu cuenta no tiene acceso activo al Aula 3.':'No se ha podido cargar el contenido privado. Vuelve a intentarlo.';
+    byId('acceso-ficha-estado').textContent=err.status===401?'Inicia sesión con el enlace enviado a tu correo para ver las fichas visuales.':err.status===403?'Tu cuenta no tiene acceso activo al Auxiliar C2.':'No se ha podido cargar el contenido privado. Vuelve a intentarlo.';
   }
 }
 
@@ -638,7 +638,7 @@ async function prepararAcceso() {
     document.head.append(estilo);
     const gate=document.createElement('section');
     gate.id='acceso-ficha';
-    gate.innerHTML='<h1>Acceso al Aula 3</h1><p id="acceso-ficha-estado" role="status">Comprobando tu autorización…</p><a href="../#acceso">Volver a Mi Aula</a>';
+    gate.innerHTML='<h1>Acceso al Auxiliar C2</h1><p id="acceso-ficha-estado" role="status">Comprobando tu autorización…</p><a href="../#acceso">Volver a Mi Aula</a>';
     main.before(gate);
     if(!document.querySelector('script[src*="aula3-client.js"]')){
       await new Promise(resolve=>{const script=document.createElement('script');script.src='../aula3-client.js';script.onload=script.onerror=resolve;document.head.append(script);});

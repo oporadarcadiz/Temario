@@ -4,9 +4,9 @@
   <script src="aula3-client.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#34477D">
+  <meta name="theme-color" content="#123154">
   <meta name="robots" content="noindex, nofollow">
-  <title>Solicitud de acceso · Aula 3 · OpoRadarCádiz</title>
+  <title>Solicitud de acceso · Auxiliar C2 · OpoRadarCádiz</title>
   <style>
     :root{--ink:#34477D;--paper:#F9F8F5;--line:#d5dce1;--ok:#1f6b45;--warn:#8a5a00;--bad:#8f2d2d}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="aula3-identidad.css"></head>
 <body class="a2-ux-request">
   <div class="wrap">
-    <div class="top"><a class="brand" href="./">OpoRadarCádiz · Aula 3</a><a class="btn sec" href="./">Mi Aula</a></div>
+    <div class="top"><a class="brand" href="./">OpoRadarCádiz · Auxiliar C2</a><a class="btn sec" href="./">Mi Aula</a></div>
     <div class="card">
       <p style="font-size:.75rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Libro Test Auxiliar · Diputación de Cádiz</p>
       <h1>Activa tu acceso al aula</h1>
@@ -65,7 +65,7 @@
   function showStatus(s){
     if(!s){ msg('No hay ninguna solicitud registrada para esta cuenta.','warn'); return; }
     const st=String(s.estado||'PENDIENTE').toUpperCase();
-    const map={PENDIENTE:'pendiente de revisión. Te avisaremos cuando se revise',AUTORIZADA:'autorizada. Ya puedes acceder al Aula 3',RECHAZADA:'rechazada. Revisa los datos o contacta con OpoRadarCádiz',REVOCADA:'revocada'};
+    const map={PENDIENTE:'pendiente de revisión. Te avisaremos cuando se revise',AUTORIZADA:'autorizada. Ya puedes acceder al Auxiliar C2',RECHAZADA:'rechazada. Revisa los datos o contacta con OpoRadarCádiz',REVOCADA:'revocada'};
     $('estado-box').className='msg ' + (st==='AUTORIZADA'?'ok':st==='PENDIENTE'?'warn':'bad');
     const aviso = st==='PENDIENTE' && s.justificante_confirmado===false ? 'Falta cargar el justificante. Vuelve a adjuntarlo y envía la solicitud con el mismo pedido.' : st==='PENDIENTE' && s.justificante_confirmado===null ? 'No ha sido posible comprobar el archivo. Vuelve a consultar en unos minutos.' : (map[st]||st);
     $('estado-box').textContent='Estado: '+st+' — '+aviso;

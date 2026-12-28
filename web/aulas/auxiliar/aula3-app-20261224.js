@@ -58,7 +58,7 @@
     const btn=el('a2-install-button');
     if(preview()){
       btn.textContent='Ver cómo se instala';
-      el('a2-app-note').textContent='Vista previa. Instala el aula cuando esté publicada en la web principal.';
+      el('a2-app-note').textContent='Instálala cuando esté publicada en la web principal.';
     }else if(installEvent){btn.textContent='Instalar aula';}
     else btn.textContent='Añadir al móvil';
   }
@@ -75,7 +75,7 @@
     btn.addEventListener('click',async()=>{
       if(preview()||!installEvent){details.open=!details.open;btn.setAttribute('aria-expanded',String(details.open));return;}
       const e=installEvent;installEvent=null;btn.disabled=true;
-      try{await e.prompt();const choice=await e.userChoice;if(choice.outcome==='accepted'){el('a2-app-note').textContent='Instalación solicitada. Busca el icono Aula 3 Radar en tu pantalla.';}else{details.open=true;}}catch{details.open=true;}finally{btn.disabled=false;refresh();}
+      try{await e.prompt();const choice=await e.userChoice;if(choice.outcome==='accepted'){el('a2-app-note').textContent='Instalación solicitada. Busca el icono AUX C2 en tu pantalla.';}else{details.open=true;}}catch{details.open=true;}finally{btn.disabled=false;refresh();}
     });
     details.addEventListener('toggle',()=>btn.setAttribute('aria-expanded',String(details.open)));
     submit.addEventListener('click',async()=>{

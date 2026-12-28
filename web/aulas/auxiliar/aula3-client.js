@@ -1,4 +1,4 @@
-/* OpoRadarCádiz · Aula 3 · cliente común de acceso mediante Magic Link.
+/* OpoRadarCádiz · Auxiliar C2 · cliente común de acceso mediante Magic Link.
    Añade el enlace de Supabase, token Bearer y rutas relativas a las seis fichas
    SIN modificar su lógica validada. No contiene claves ni banco privado. */
 (function () {
@@ -151,7 +151,7 @@
     return true;
   }
 
-  // 4) Panel de acceso (usa ÚNICAMENTE los endpoints del backend de Aula 3).
+  // 4) Panel de acceso (usa ÚNICAMENTE los endpoints del backend de Auxiliar C2).
   function crearPanel() {
     if (document.getElementById('aula3-acceso')) return;
     var estilo = document.createElement('style');
@@ -172,7 +172,7 @@
     var root = document.createElement('div');
     root.id = 'aula3-acceso';
     root.innerHTML = '<button type="button" class="a2-reopen" id="a2-reopen" hidden>Acceso</button>' +
-      '<div class="a2-card" id="a2-card"><div class="a2-head"><strong>OpoRadarCádiz · Aula 3</strong><button type="button" class="a2-close" aria-label="Cerrar">×</button></div>' +
+      '<div class="a2-card" id="a2-card"><div class="a2-head"><strong>OpoRadarCádiz · Auxiliar C2</strong><button type="button" class="a2-close" aria-label="Cerrar">×</button></div>' +
       '<div id="a2-body"><p style="margin:8px 0 0">Solicita un enlace con tu correo. Solo los compradores autorizados pueden entrar.</p>' +
       '<label for="a2-email">Correo electrónico</label><input id="a2-email" type="email" autocomplete="email" placeholder="tu@correo.com">' +
       '<button type="button" id="a2-enviar">Enviar enlace de acceso</button>' +
@@ -190,7 +190,7 @@
     function ocultarCard() { document.getElementById('a2-card').hidden = true; document.getElementById('a2-reopen').hidden = false; }
     async function cerrarSesion() {
       var t = token();
-      // If using the shared Aula 2 login, only close the local Aula 3 view.
+      // If using the shared Aula 2 login, only close the local Auxiliar C2 view.
       try { if (t && t !== localStorage.getItem('aula2_access_token')) await fetchOriginal(API + '/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }); } catch (_) {}
       guardarToken('');
       ponerError('');
