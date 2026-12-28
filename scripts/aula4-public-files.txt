@@ -11,6 +11,7 @@ aula4-theme.css
 aula4-ux-20261223.css
 aula4-ux-20261223.js
 catalogo-publico.json
+explicaciones-preguntas/index.html
 fichas-ux-20261223.css
 index.html
 mis-errores/app.js
@@ -19,7 +20,9 @@ mis-errores/detalle-pedagogico-v1.css
 mis-errores/detalle-pedagogico-v1.js
 mis-errores/index.html
 mis-errores/styles.css
+normativa/biblioteca-privada.js
 normativa/index.html
+normativa/styles.css
 revision-solicitudes.html
 revision-solicitudes.js
 simulacros/index.html
@@ -30,7 +33,10 @@ simulacros/simulacros.js
 solicitud-acceso.html
 tag-consulta.js
 tag-estado.js
+tag-portada-estudio.js
+te-explicamos/acceso-privado-v1.js
 te-explicamos/index.html
+te-explicamos/styles.css
 tests-aleatorios/ficha2-secure-ux20261223.js
 tests-aleatorios/ficha2-secure.js
 tests-aleatorios/index.html

@@ -795,6 +795,21 @@ async function handle(ctx) {
     return ok({ autorizaciones: Array.isArray(rows) ? rows : [] });
   }
 
+  // Catálogos conceptuales TAG separados de las 1.305 explicaciones de pregunta.
+  // Política de acceso y rate limit existentes: nunca divulgar vía ruta pública o caché.
+  if (method === 'GET' && ['/aula/temario-visual','/aula/biblioteca-normativa'].includes(p)) {
+    const u = await requireActiva(ctx, req);
+    await consumirLimite(ctx,'catalogo',u.userId);
+    const slug = p === '/aula/temario-visual' ? 'temario-visual' : 'biblioteca-normativa';
+    const rows = await sb(ctx,'GET','aula4_catalogo_estudio',{query:'?select=contenido&slug=eq.'+slug+'&limit=1'});
+    const c=Array.isArray(rows)&&rows.length===1?rows[0].contenido:null;
+    const arr=slug==='temario-visual'?c?.explicaciones:c?.normas;
+    const allThemes=Array.isArray(c?.temas)&&c.temas.length===35&&c.temas.every((t,i)=>t?.id===i+1);
+    const validFichas=slug!=='temario-visual'||(Array.isArray(arr)&&arr.length>=216&&arr.length<=350&&new Set(arr.map(e=>e?.id)).size===arr.length&&arr.every(e=>typeof e?.id==='string'&&e.id.startsWith('tag-a1-')&&e.aula===4&&e.nivelOposicion==='A1'&&Number.isInteger(e.tema)&&e.tema>=1&&e.tema<=35)&&allThemes&&c.temas.every(t=>Number.isInteger(t.numExplicaciones)&&t.numExplicaciones>0&&t.numExplicaciones===arr.filter(e=>e.tema===t.id).length));
+    if (!c || c.version!==1 || c.aula!==4 || c.nivel!=='A1' || !Array.isArray(arr) || arr.length<1 || !allThemes || !validFichas) throw err(503,'CATALOGO_NO_DISPONIBLE','El catálogo no está disponible todavía.');
+    return ok({contenido:c,...(slug==='temario-visual'?{usuarioId:u.userId}:{})});
+  }
+
   // Fichas editoriales separadas, privadas: nunca se sirven desde archivos estáticos.
   // El catálogo no depende del banco de tests y exige autorización ACTIVA en cada lectura.
   if (method === 'GET' && ['/aula/te-explicamos','/aula/normativa'].includes(p)) {
