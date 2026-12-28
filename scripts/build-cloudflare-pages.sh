@@ -77,6 +77,13 @@ for dir in te-explicamos normativa; do
     cp "web/aulas/subalterno/$dir/$name" "$OUT/aulas/subalterno/$dir/$name"
   done
 done
+# Ilustraciones originales sin texto ni respuestas; lista cerrada de Ficha 5.
+mkdir -p "$OUT/aulas/subalterno/te-explicamos/ilustraciones"
+for name in archivo_documento.webp archivo_expediente.webp ce_decreto_ley.webp ce_igualdad.webp ce_organicas.webp ce_participacion.webp ce_soberania.webp ce_valores.webp municipio_elementos.webp municipio_mayorias.webp municipio_pleno.webp municipio_servicios.webp notificacion_acceso.webp notificacion_aviso.webp notificacion_envio.webp notificacion_plazo.webp prevencion_comite.webp prevencion_delegado.webp ref_archivo_servicios.webp ref_cadiz_poblacion.webp ref_cadiz_sedes.webp ref_ce_derechos.webp ref_ce_estructura.webp ref_igualdad_plan.webp ref_maquinas.webp ref_notificacion_defecto.webp ref_oac_comunicacion.webp ref_ortografia.webp ref_otras_sedes.webp ref_prl_riesgo.webp; do
+  test -f "web/aulas/subalterno/te-explicamos/ilustraciones/$name"
+  cp "web/aulas/subalterno/te-explicamos/ilustraciones/$name" "$OUT/aulas/subalterno/te-explicamos/ilustraciones/$name"
+done
+
 # Rutas versionadas para las correcciones de textos de las fichas públicas.
 cp "$OUT/aulas/subalterno/tests-por-temas/app.js" "$OUT/aulas/subalterno/tests-por-temas/app-ux20261223.js"
 cp "$OUT/aulas/subalterno/tests-aleatorios/ficha2-secure.js" "$OUT/aulas/subalterno/tests-aleatorios/ficha2-secure-ux20261223.js"

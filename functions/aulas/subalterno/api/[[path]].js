@@ -832,7 +832,7 @@ async function handle(ctx) {
     const tabla = ficha5 ? 'aula2_ficha5_contenido_preview' : 'aula2_ficha6_contenido_preview';
     const filas = await sb(ctx, 'GET', tabla, { query: '?select=contenido&clave=eq.catalogo&limit=1' });
     const contenido = filas?.[0]?.contenido;
-    if (!contenido || (ficha5 ? contenido.explicaciones?.length !== 175 : contenido.fichas?.length !== 220 || contenido.tablas?.length !== 32 || contenido.comparaciones?.length !== 16))
+    if (!contenido || (ficha5 ? !Array.isArray(contenido.explicaciones) || ![175,195].includes(contenido.explicaciones.length) || contenido.explicaciones.some(e=>typeof e?.id!=="string"||!e.id.trim()) || new Set(contenido.explicaciones.map(e=>e.id)).size !== contenido.explicaciones.length : contenido.fichas?.length !== 220 || contenido.tablas?.length !== 32 || contenido.comparaciones?.length !== 16))
       throw err(503, 'CONTENIDO_NO_DISPONIBLE', 'El catálogo privado no está disponible en este momento.');
     return ok({ contenido });
   }

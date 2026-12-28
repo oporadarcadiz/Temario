@@ -146,6 +146,125 @@ function seleccionarPorId(id, scroll){
   if(scroll) refs['detalle-card'].scrollIntoView({behavior:'smooth', block:'nearest'});
 }
 
+// La visualización es opcional; los datos se reciben únicamente del catálogo autorizado.
+function visualValida(v){
+  const texto=t=>typeof t==='string'&&t.trim().length>0&&t.length<=1000;
+  if(!v||!['comparacion','flujo'].includes(v.tipo)||!Array.isArray(v.bloques)||v.bloques.length!==2||
+    ![v.subtitulo,v.alerta,v.pregunta,v.respuesta,v.referencia].every(texto))return false;
+  if(v.tipo==='flujo'&&(!v.inicio||![v.inicio.etiqueta,v.inicio.texto].every(texto)))return false;
+  return v.bloques.every(b=> b&&[b.etiqueta,b.titulo,b.texto].every(texto)&&['cifra','detalle','extra'].every(k=>b[k]===undefined||texto(b[k])))&&
+    (v.pie===undefined||texto(v.pie));
+}
+function renderVisual(v){
+  const box=crear('section','visual-ficha');box.setAttribute('aria-label','Resumen visual');
+  box.append(crear('p','visual-subtitulo',v.subtitulo));
+  if(v.tipo==='flujo'){
+    const inicio=crear('div','visual-inicio');inicio.append(crear('span','visual-etiqueta',v.inicio.etiqueta),crear('p',null,v.inicio.texto));box.append(inicio);
+    const ramal=crear('div','visual-ramal');ramal.setAttribute('aria-hidden','true');box.append(ramal);
+  }
+  const grid=crear('div','visual-grid');
+  for(const [i,b] of v.bloques.entries()){
+    const n=crear('div','visual-bloque visual-lado-'+i);
+    n.append(crear('span','visual-etiqueta',b.etiqueta),crear('h4','visual-titulo',b.titulo),crear('p','visual-texto',b.texto));
+    if(b.cifra||b.detalle||b.extra){const dato=crear('div','visual-dato');if(b.cifra)dato.append(crear('strong',null,b.cifra));if(b.detalle)dato.append(crear('p',null,b.detalle));if(b.extra)dato.append(crear('p','visual-extra',b.extra));n.append(dato);}
+    grid.append(n);
+  }
+  box.append(grid);
+  const alerta=crear('div','visual-alerta');alerta.append(crear('span','visual-etiqueta','NO CONFUNDAS'),crear('p',null,v.alerta));box.append(alerta);
+  if(v.pie)box.append(crear('p','visual-pie',v.pie));
+  box.append(crear('p','visual-fuente','Fuente: '+v.referencia+' · Resumen editorial'));
+  return box;
+}
+
+// Fichas editoriales: solo metadatos de catálogo privado y arte ilustrativo sin texto.
+const ESTUDIO_ARTES=Object.freeze({
+  ref_ce_estructura:"Libro constitucional con pestañas de capítulos y una institución parlamentaria.",
+  ref_ce_derechos:"Personas dialogando y símbolos de privacidad y protección de derechos.",
+  ref_igualdad_plan:"Personal municipal y una balanza de igualdad.",
+  ref_prl_riesgo:"Empleado de mantenimiento, señal de suelo mojado y equipos de protección.",
+  ref_oac_comunicacion:"Empleada municipal escucha a un ciudadano en un mostrador.",
+  ref_notificacion_defecto:"Empleado comprueba el contenido de una notificación.",
+  ref_cadiz_sedes:"Personas consultando un plano simbólico ante la Casa Consistorial de Cádiz.",
+  ref_cadiz_poblacion:"Vista ilustrativa de la costa de Cádiz: el plano es simbólico.",
+  ref_ortografia:"Empleado revisa formas gráficas y documentos.",
+  ref_maquinas:"Empleada consulta el manual de una fotocopiadora.",
+  ref_archivo_servicios:"Empleado localiza documentos en un archivo.",
+  ref_otras_sedes:"Empleada orienta sobre distintas administraciones; iconos simbólicos.",
+  notificacion_envio:'Una empleada pública envía una notificación; el ciudadano recibe el aviso.',
+  notificacion_aviso:'Una empleada pública y un ciudadano reciben y envían un aviso de disponibilidad.',
+  notificacion_acceso:'Una persona accede de forma identificada a un documento electrónico.',
+  notificacion_plazo:'Una persona deja pasar el tiempo sin abrir una notificación.',
+  prevencion_delegado:'Representante y trabajador observan un riesgo en el lugar de trabajo.',
+  prevencion_comite:'Representantes del personal y de la empresa reunidos en materia preventiva.',
+  archivo_documento:'Un empleado muestra un documento individual junto al escáner.',
+  archivo_expediente:'Una empleada organiza documentos en una carpeta de expediente.',
+  ce_valores:"Cuatro símbolos ilustrativos de valores constitucionales.",
+  ce_soberania:"Ciudadanos votando ante una institución parlamentaria.",
+  ce_igualdad:"Dos personas reciben trato equitativo ante personal municipal.",
+  ce_participacion:"Una persona vota y otra prepara una oposición.",
+  ce_organicas:"Carpetas que simbolizan materias legales y representantes en una cámara.",
+  ce_decreto_ley:"Representantes institucionales revisan una norma urgente junto a un reloj.",
+  municipio_elementos:"Maqueta de un municipio, sus calles, población y ayuntamiento.",
+  municipio_servicios:"Maqueta simbólica de distintos servicios municipales: la escala legal está en el texto.",
+  municipio_pleno:"Corporación municipal junto a tres calendarios simbólicos sin fechas.",
+  municipio_mayorias:"Votación municipal simbólica; los recuentos se explican en el texto."
+});
+const ESTUDIO_MAQUETACIONES=Object.freeze(['proceso','comparativa','escena','mapa','secuencia','tabla']);
+function estudioValido(e){
+  const texto=t=>typeof t==='string'&&t.trim().length>0&&t.length<=1500;
+  if(!e||e.version!==1||!texto(e.referencia)||!Array.isArray(e.paginas)||e.paginas.length!==2)return false;
+  if(e.autocomprobacion!==undefined&&(!e.autocomprobacion||!texto(e.autocomprobacion.pregunta)||!texto(e.autocomprobacion.respuesta)))return false;
+  return e.paginas.every(p=>p&&texto(p.titulo)&&(p.maquetacion===undefined||ESTUDIO_MAQUETACIONES.includes(p.maquetacion))&&Array.isArray(p.secciones)&&p.secciones.length>0&&p.secciones.length<=8&&
+    p.secciones.every(s=>s&&texto(s.titulo)&&texto(s.texto)&&['normal','bien','alerta','ejemplo'].includes(s.tipo)&&
+      (s.imagen===undefined||(typeof s.imagen==='string'&&Object.hasOwn(ESTUDIO_ARTES,s.imagen)))));
+}
+function renderEstudio(e){
+  const box=crear('section','estudio-editorial');box.setAttribute('aria-label','Ficha de estudio ilustrada');
+  box.append(crear('p','estudio-referencia',e.referencia));
+  if(typeof e.revisado==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.revisado)) box.append(crear('p','estudio-fecha','Revisión normativa: '+e.revisado));
+  if(Array.isArray(e.fuentes)){
+    const refsNormas=crear('div','estudio-fuentes');
+    for(const f of e.fuentes.slice(0,5)){
+      if(!f||typeof f.referencia!=='string'||typeof f.url!=='string') continue;
+      try{
+        const u=new URL(f.url);
+        if(u.protocol!=='https:'||u.username||u.password||!['boe.es','www.boe.es','juntadeandalucia.es','www.juntadeandalucia.es','bopcadiz.es','www.bopcadiz.es','eur-lex.europa.eu','institucional.cadiz.es','transparencia.cadiz.es','gobiernoabierto.dipucadiz.es','administracion.gob.es','www.rae.es','rae.es','www.ine.es','ine.es'].includes(u.hostname))continue;
+        const a=crear('a','fuente-link','Fuente oficial · '+f.referencia);
+        a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';refsNormas.append(a);
+      }catch(_){}
+    }
+    box.append(refsNormas);
+  }
+  const controls=crear('nav','estudio-controles');controls.setAttribute('aria-label','Secciones de la ficha');
+  const botones=[],panes=[];
+  const seleccionar=i=>{
+    panes.forEach((p,k)=>{p.hidden=k!==i;botones[k].setAttribute('aria-pressed',String(k===i))});
+  };
+  e.paginas.forEach((p,i)=>{
+    const b=crear('button','estudio-tab',String(i+1)+'. '+p.titulo);b.type='button';
+    b.addEventListener('click',()=>seleccionar(i));botones.push(b);controls.append(b);
+    const pane=crear('div','estudio-pagina');pane.setAttribute('aria-label',p.titulo);
+    const layout=ESTUDIO_MAQUETACIONES.includes(p.maquetacion)?p.maquetacion:'secuencia';
+    const cards=crear('div','estudio-secciones estudio-layout-'+layout);
+    p.secciones.forEach((s,indice)=>{
+      const sec=crear('section','estudio-bloque estudio-'+s.tipo);sec.setAttribute('data-pos',String(indice));
+      if(indice===0)sec.className+=' estudio-principal';
+      if(s.tipo==='ejemplo')sec.className+=' estudio-anchocompleto';
+      if(s.imagen){
+        const figura=crear('figure','estudio-figura');
+        const img=crear('img');img.src='./ilustraciones/'+s.imagen+'.webp';img.alt=ESTUDIO_ARTES[s.imagen];img.loading='lazy';img.decoding='async';img.width=500;img.height=680;
+        img.addEventListener('error',()=>{figura.hidden=true});
+        figura.append(img);sec.append(figura);
+      }
+      const contenido=crear('div','estudio-texto');
+      contenido.append(crear('h4',null,s.titulo),crear('p',null,s.texto));sec.append(contenido);cards.append(sec);
+    });
+    pane.append(cards);panes.push(pane);
+  });
+  box.append(controls,...panes);seleccionar(0);
+  return {box,repaso:panes[1]};
+}
+
 function renderDetalle(){
   const actual = estado.indice>=0 ? estado.explicaciones[estado.indice] : null;
   const pos = actual ? estado.filtradas.findIndex(x=>x.id===actual.id) : -1;
@@ -165,11 +284,24 @@ function renderDetalle(){
   refs['detalle-card'].append(crear('h3','detalle-titulo', actual.titulo));
   refs['detalle-card'].append(crear('p','detalle-ref', actual.referenciaCorta || ''));
 
+  // Solo las fichas aprobadas con metadatos visuales muestran el nuevo diseño.
+  const visual = visualValida(actual.visual) ? actual.visual : null;
+  const estudioDatos = estudioValido(actual.estudio) ? actual.estudio : null;
+  const estudio = estudioDatos ? renderEstudio(estudioDatos) : null;
+  const retoEstudio = estudioDatos?.autocomprobacion || visual;
+  if(estudio) refs['detalle-card'].append(estudio.box);
+  else if(visual) refs['detalle-card'].append(renderVisual(visual));
+  let detalleCompleto=refs['detalle-card'];
+  if(visual||estudio){
+    detalleCompleto=crear('details','visual-ampliar');
+    detalleCompleto.append(crear('summary',null,'Ampliar explicación completa y fuente oficial'));
+  }
+
   // Concepto principal / explicación sencilla
   const b1 = crear('div','bloque principal');
   b1.append(crear('h3',null,'Idea clave (en sencillo)'));
   b1.append(crear('p',null, actual.explicacionSencilla || ''));
-  refs['detalle-card'].append(b1);
+  detalleCompleto.append(b1);
 
   // Terminologia + por qué
   const grid = crear('div','bloque-grid');
@@ -182,20 +314,20 @@ function renderDetalle(){
   bPor.append(crear('h3',null,'Por qué es así'));
   bPor.append(crear('p',null, actual.porQue || ''));
   grid.append(bTerm,bPor);
-  refs['detalle-card'].append(grid);
+  detalleCompleto.append(grid);
 
   // Ejemplo práctico
   const bEj = crear('div','bloque ejemplo');
   bEj.append(crear('h3',null,'Ejemplo práctico'));
   bEj.append(crear('p',null, actual.ejemploPractico || ''));
-  refs['detalle-card'].append(bEj);
+  detalleCompleto.append(bEj);
 
   // Diferencias / no confundas
   if(actual.diferencias || actual.tipo==='no_confundas'){
     const bDif = crear('div','bloque error');
     bDif.append(crear('h3',null,'No confundas'));
     bDif.append(crear('p',null, actual.diferencias || actual.explicacionSencilla || ''));
-    refs['detalle-card'].append(bDif);
+    detalleCompleto.append(bDif);
   }
 
   // Error frecuente + recurso
@@ -207,7 +339,7 @@ function renderDetalle(){
   bMem.append(crear('h3',null,'Para recordarlo'));
   bMem.append(crear('p',null, actual.recursoMemorizar || ''));
   grid2.append(bErr,bMem);
-  refs['detalle-card'].append(grid2);
+  detalleCompleto.append(grid2);
 
   // Fuente
   const bF = crear('div','bloque fuente');
@@ -225,29 +357,33 @@ function renderDetalle(){
     const p = crear('p',null, actual.textoLegal);
     det.append(sum,p); bF.append(det);
   }
-  refs['detalle-card'].append(bF);
+  detalleCompleto.append(bF);
 
   // Comprueba tu comprensión
-  if(actual.comprobacion){
+  if(actual.comprobacion||retoEstudio){
     const bC = crear('div','bloque comprueba');
     bC.append(crear('h3',null,'Comprueba tu comprensión'));
-    bC.append(crear('p',null, actual.comprobacion.enunciado || ''));
-    const btn = crear('button','btn-accion','Mostrar pista / respuesta orientativa');
+    bC.append(crear('p',null, retoEstudio ? retoEstudio.pregunta : (actual.comprobacion.enunciado || '')));
+    const btn = crear('button','btn-accion',retoEstudio?'Comprobar respuesta':'Mostrar pista / respuesta orientativa');
     btn.type='button';
     const resp = crear('div','comprueba-respuesta');
     resp.hidden = true;
-    resp.append(crear('p',null, actual.comprobacion.pista || ''));
-    const p2 = crear('p',null, 'Respuesta orientativa: ' + (actual.comprobacion.respuestaOrientativa || ''));
+    btn.setAttribute('aria-expanded','false');
+    if(!retoEstudio) resp.append(crear('p',null, actual.comprobacion.pista || ''));
+    const p2 = crear('p',null, 'Respuesta orientativa: ' + (retoEstudio ? retoEstudio.respuesta : (actual.comprobacion.respuestaOrientativa || '')));
     p2.style.marginTop='8px';
     resp.append(p2);
     btn.addEventListener('click',()=>{
       resp.hidden = !resp.hidden;
-      btn.textContent = resp.hidden ? 'Mostrar pista / respuesta orientativa' : 'Ocultar respuesta orientativa';
+      btn.setAttribute('aria-expanded',String(!resp.hidden));
+      btn.textContent = resp.hidden ? (retoEstudio?'Comprobar respuesta':'Mostrar pista / respuesta orientativa') : 'Ocultar respuesta orientativa';
       if(!resp.hidden){ estado.comprobadas.add(actual.id); saveSet(K_COMPROBADAS, estado.comprobadas); renderResumen(); renderLista(); syncAcciones(actual.id); }
     });
     bC.append(btn, resp);
-    refs['detalle-card'].append(bC);
+    (estudio ? estudio.repaso : refs['detalle-card']).append(bC);
   }
+
+  if(visual||estudio) refs['detalle-card'].append(detalleCompleto);
 
   // Acciones
   const acciones = crear('div','acciones-detalle');
@@ -367,7 +503,7 @@ async function iniciar(){
       const error=new Error(respuesta.error?.message||'No se ha podido confirmar el acceso.');error.status=r.status;throw error;
     }
     const datos = respuesta.contenido;
-    if(!datos || !Array.isArray(datos.explicaciones) || datos.explicaciones.length!==175)throw new Error('Catálogo privado incompleto.');
+    if(!datos || !Array.isArray(datos.explicaciones) || ![175,195].includes(datos.explicaciones.length)||datos.explicaciones.some(e=>typeof e?.id!=="string"||!e.id.trim())||new Set(datos.explicaciones.map(e=>e.id)).size!==datos.explicaciones.length)throw new Error('Catálogo privado incompleto.');
     estado.datos = datos;
     estado.explicaciones = (datos.explicaciones||[]).map(e=>({ ...e, _aguja: aguja(e) }));
     const temas = datos.temas || [];
