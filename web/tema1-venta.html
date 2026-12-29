@@ -233,25 +233,35 @@
   <p class="eyebrow">Temario y materiales</p>
   <h1>Temario</h1>
   <p class="lead">Practica en papel y continúa tu entrenamiento en el aula virtual.</p>
+<details id="solicitar-temario" class="temario-peticion"><summary>¿No encuentras tu temario? Solicítalo <span aria-hidden="true">→</span></summary>
+<form id="peticion-form">
+<p>Cuéntanos qué oposición estás preparando. Nos ayudará a elegir los próximos temarios.</p>
+<div class="peticion-fields"><label>Oposición <input id="peticion-oposicion" required maxlength="120" placeholder="Ej. Administrativo C1"></label><label>Organismo <input id="peticion-organismo" required maxlength="120" placeholder="Ej. Ayuntamiento de Cádiz"></label></div>
+<label>Enlace a las bases (opcional)<input id="peticion-bases" type="url" maxlength="400" placeholder="https://..."></label>
+<button type="submit" class="btn-amazon">Preparar solicitud por correo</button><p class="peticion-note">Se abrirá tu correo para que puedas revisar y enviar la petición a OpoRadar Cádiz. No te suscribe a ningún boletín. No incluyas datos personales innecesarios.</p><p id="peticion-status" role="status" hidden></p>
+</form>
+</details><script src="/peticiones-temario.js" defer></script>
+<link rel="stylesheet" href="/peticiones-temario.css">
 
   <div class="catalogo" aria-label="Productos de temario">
     <article class="producto-card libro-destacado" aria-labelledby="libro-titulo">
       <div class="cover">
-        <a href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer" aria-label="Abrir la página de compra en Amazon del Libro Test de Subalterno y Conserje">
+        <a href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer sponsored" aria-label="Abrir la página de compra en Amazon del Libro Test de Subalterno y Conserje">
           <img src="/assets/libro-test-subalterno-portada.jpg" alt="Portada del libro «Libro Test de Subalterno y Conserje» de OpoRadarCádiz, con 1.150 preguntas tipo test de oposiciones" width="480" height="644" loading="eager" decoding="async">
         </a>
       </div>
       <div class="producto-body">
         <p class="book-kicker">EDICIÓN EN PAPEL · DISPONIBLE EN AMAZON</p>
         <h2 id="libro-titulo">Libro Test de Subalterno y Conserje</h2>
-        <p class="desc">Preguntas de exámenes reales y actualizadas, con solucionario y acceso al aula virtual.</p>
+        <p class="desc">Preguntas de exámenes anteriores y preguntas actualizadas, con solucionario y acceso al aula virtual.</p>
         <ul class="book-highlights" aria-label="Qué incluye"><li><strong>1.150</strong> preguntas</li><li><strong>10</strong> temas</li><li><strong>6</strong> modos de estudio</li></ul>
         <p class="meta">Acceso al aula por QR, tras verificar la compra.</p>
         <div class="producto-actions">
-          <a class="btn-amazon" href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer">Comprar en Amazon <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="btn-amazon" href="https://link.amazon/B0aPLCznu" target="_blank" rel="noopener noreferrer sponsored">Comprar en Amazon <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          
           <form class="muestra-form" method="post" action="/descargar-muestra"><button type="submit" class="btn-muestra"><span>Descargar muestra gratuita</span><span aria-hidden="true">↓</span></button></form>
         </div>
-        <p class="muestra-note">Sin registro ni correo · Contadores anónimos de descarga y clics a Amazon.</p>
+        <p class="muestra-note">En calidad de afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p><p class="muestra-note">Sin registro ni correo · Contadores anónimos de descarga y clics a Amazon.</p>
       </div>
     </article>
 
@@ -272,7 +282,7 @@
         
         <ul class="book-modes" aria-label="Seis modalidades del aula virtual">
           <li><span>1</span> Tests por temas</li><li><span>2</span> Tests aleatorios</li><li><span>3</span> Simulacros</li>
-          <li><span>4</span> Mis errores</li><li><span>5</span> Te explicamos</li><li><span>6</span> Normativa</li>
+          <li><span>4</span> Mis errores</li><li><span>5</span> Lo esencial para aprobar</li><li><span>6</span> Normativa</li>
         </ul>
         <p class="book-small">Con el QR, verifica tu correo y la compra para acceder.</p>
         <a class="book-aula-link" href="/aulas/subalterno/">Conocer el aula virtual →</a>

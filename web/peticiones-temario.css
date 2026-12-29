@@ -1,0 +1,11 @@
+.temario-peticion{margin:12px 0 16px;padding:12px 15px;border:1px solid #c5dcd8;border-left:4px solid #075f6e;border-radius:10px;background:#edf8f7;color:#123e49}
+.temario-peticion summary{font-weight:750;cursor:pointer;line-height:1.35;min-height:32px;list-style-position:inside}
+.temario-peticion summary span{float:right}
+.temario-peticion form{display:grid;gap:10px;margin-top:12px}
+.peticion-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.temario-peticion label{font-size:.85rem;font-weight:650;min-width:0}
+.temario-peticion input{display:block;width:100%;margin-top:4px;padding:8px;color:#102c42;background:white;border:1px solid #aebfc8;border-radius:7px;min-height:44px;font:inherit}
+.temario-peticion p{font-size:.85rem}
+.temario-peticion .peticion-note,.temario-peticion [role=status]{font-size:.74rem;line-height:1.4;color:#36505b}
+.temario-peticion button{justify-self:start;min-height:44px}
+@media(max-width:500px){.peticion-fields{grid-template-columns:1fr}}
