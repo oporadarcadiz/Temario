@@ -218,7 +218,7 @@
 .temario-peticion input{display:block;width:100%;margin-top:4px;padding:8px;color:#102c42;background:white;border:1px solid #aebfc8;border-radius:7px;min-height:44px;font:inherit}
 .temario-peticion p{font-size:.85rem}
 .temario-peticion .peticion-note,.temario-peticion [role=status]{font-size:.74rem;line-height:1.4;color:#36505b}
-.temario-peticion button{justify-self:start;min-height:44px}
+.temario-peticion button{justify-self:start;min-height:44px}.temario-peticion button:disabled{opacity:.65}.temario-peticion [data-success=true]{font-weight:750;color:#08633f;font-size:.95rem}
 @media(max-width:500px){.peticion-fields{grid-template-columns:1fr}}
 
 </style>
@@ -248,23 +248,36 @@
 <details id="solicitar-temario" class="temario-peticion"><summary>¿No encuentras tu temario? Solicítalo <span aria-hidden="true">→</span></summary>
 <form id="peticion-form">
 <p>Cuéntanos qué oposición estás preparando. Nos ayudará a elegir los próximos temarios.</p>
-<div class="peticion-fields"><label>Oposición <input id="peticion-oposicion" required maxlength="120" placeholder="Ej. Administrativo C1"></label><label>Organismo <input id="peticion-organismo" required maxlength="120" placeholder="Ej. Ayuntamiento de Cádiz"></label></div>
+<div class="peticion-fields"><label>Oposición <input id="peticion-oposicion" required minlength="2" maxlength="120" placeholder="Ej. Administrativo C1"></label><label>Organismo <input id="peticion-organismo" required minlength="2" maxlength="120" placeholder="Ej. Ayuntamiento de Cádiz"></label></div>
 <label>Enlace a las bases (opcional)<input id="peticion-bases" type="url" maxlength="400" placeholder="https://..."></label>
-<button type="submit" class="btn-amazon">Preparar solicitud por correo</button><p class="peticion-note">Se abrirá tu correo para que puedas revisar y enviar la petición a OpoRadar Cádiz. No te suscribe a ningún boletín. No incluyas datos personales innecesarios.</p><p id="peticion-status" role="status" hidden></p>
+<button type="submit" class="btn-amazon">Enviar solicitud</button><p class="peticion-note">No necesitas registrarte ni dar tu correo. Tu petición se guarda de forma privada en OpoRadar Cádiz. No incluyas datos personales ni enlaces privados.</p><p id="peticion-status" role="status" hidden></p>
 </form>
 </details><script>
 'use strict';
 (()=>{
  const form=document.getElementById('peticion-form');if(!form)return;
- const box=document.getElementById('peticion-status');
- form.addEventListener('submit',e=>{
- e.preventDefault();
- const name=document.getElementById('peticion-oposicion').value.trim(),org=document.getElementById('peticion-organismo').value.trim(),url=document.getElementById('peticion-bases').value.trim();
- if(!name||!org){box.textContent='Indica la oposición y el organismo.';box.hidden=false;return;}
- if(url&&!/^https?:\/\//i.test(url)){box.textContent='El enlace a las bases debe empezar por https:// o http://.';box.hidden=false;return;}
- const body=['Hola, OpoRadar Cádiz:','Me interesa un temario para esta oposición:','','Oposición: '+name,'Organismo: '+org,'Bases: '+(url||'No facilitadas'),'','Gracias.'].join('\n');
- const mail='mailto:oporadarcadiz@gmail.com?subject='+encodeURIComponent('Solicitud de temario: '+name.replace(/[\r\n]/g,' '))+'&body='+encodeURIComponent(body);
- box.textContent='Si no se abre tu aplicación de correo, puedes enviarlo a oporadarcadiz@gmail.com.';box.hidden=false;location.href=mail;
+ const box=document.getElementById('peticion-status'),button=form.querySelector('button[type=submit]');
+ let pending=null;
+ const notice=(message,success=false)=>{box.textContent=message;box.hidden=false;box.dataset.success=String(success)};
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(button.disabled)return;
+  const name=document.getElementById('peticion-oposicion').value.trim(),org=document.getElementById('peticion-organismo').value.trim(),url=document.getElementById('peticion-bases').value.trim();
+  if(name.length<2||org.length<2||/[@<>]/.test(name+org)){notice('Indica la oposición y el organismo, sin datos personales.');return;}
+  if(url){try{let u=new URL(url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||/@/.test(url)||[...u.searchParams.keys()].some(x=>/^(token|password|email|session|signature|key|auth|code)$/i.test(x)))throw Error();}catch{notice('Introduce solo un enlace público a las bases, sin datos personales.');return;}}
+  const cfg=window.OPO_SUPABASE||{};
+  if(!cfg.url||!cfg.anonKey||!/^(https:\/\/jtyjdrrxmuppulbekfai\.supabase\.co)\/?$/.test(cfg.url)){notice('No se puede conectar en este momento. Inténtalo más tarde.');return;}
+  const values={p_oposicion:name,p_organismo:org,p_enlace:url||null},identity=JSON.stringify(values);
+  if(!pending||pending.identity!==identity)pending={identity,id:crypto.randomUUID()};
+  button.disabled=true;notice('Enviando tu solicitud…');
+  try{
+   const headers={apikey:cfg.anonKey,'Content-Type':'application/json'};if(cfg.anonKey.startsWith('eyJ'))headers.Authorization='Bearer '+cfg.anonKey;
+   const response=await fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/oporadar_solicitar_temario',{method:'POST',headers,body:JSON.stringify({p_id:pending.id,...values}),cache:'no-store',credentials:'omit'});
+   const data=await response.json().catch(()=>null);
+   if(!response.ok){if(data?.message==='limite_diario'){notice('Hoy hemos recibido muchas peticiones similares. Vuelve a intentarlo mañana.');return;}if(data?.message==='peticion_invalida'){notice('Revisa los campos y el enlace. No incluyas datos personales.');return;}throw Error();}
+   if(data!==true)throw Error();
+   form.reset();pending=null;notice('¡Solicitud recibida! Gracias por ayudarnos a elegir los próximos temarios.',true);
+  }catch{notice('No hemos podido confirmar el envío. Pulsa de nuevo para reintentar sin duplicarlo.');}
+  finally{button.disabled=false;}
  });
 })();
 </script>
