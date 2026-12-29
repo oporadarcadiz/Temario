@@ -237,6 +237,25 @@
 <meta name="twitter:description" content="Libro Test de Subalterno y Conserje en papel: 1.150 preguntas tipo test, diez temas, solucionario y seis modalidades de aula virtual para compradores autorizados. Descarga la muestra gratuita o compra en Amazon.">
 <meta name="twitter:image" content="https://oporadar-cadiz.pages.dev/assets/libro-test-subalterno-portada.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"Libro Test de Subalterno y Conserje","url":"https://oporadar-cadiz.pages.dev/tema1-venta","image":"https://oporadar-cadiz.pages.dev/assets/libro-test-subalterno-portada.jpg","description":"Libro Test de Subalterno y Conserje en papel: 1.150 preguntas tipo test, diez temas, solucionario y seis modalidades de aula virtual para compradores autorizados. Descarga la muestra gratuita o compra en Amazon.","inLanguage":"es","bookFormat":"https://schema.org/Paperback","sameAs":"https://www.amazon.es/dp/B0HWZ25MTG","identifier":{"@type":"PropertyValue","propertyID":"ASIN","value":"B0HWZ25MTG"}}</script>
+<style>
+/* Dos notas independientes, no comparten celda en el catálogo móvil. */
+.libro-destacado .aviso-compra{display:grid;gap:4px;color:#425d70;font-size:.78rem;line-height:1.35}
+.libro-destacado .aviso-compra p{margin:0}
+.temario-peticion summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}
+.temario-peticion summary::-webkit-details-marker{display:none}
+.temario-peticion summary::before{content:'▸';color:#075F6E;flex:none}
+.temario-peticion[open] summary::before{content:'▾'}
+.temario-peticion summary span{margin-left:auto;float:none}
+.temario-page button:focus-visible,.temario-page a:focus-visible,.temario-page summary:focus-visible{outline:3px solid #075F6E;outline-offset:3px}
+@media(max-width:750px){
+ .temario-page .lead{font-size:.93rem;line-height:1.42}
+ .libro-destacado .desc{font-size:.89rem;line-height:1.38}
+ .libro-destacado .aviso-compra{grid-column:1/-1;grid-row:7;font-size:.75rem;text-align:center;padding:2px 0}
+ .libro-destacado .producto-actions .btn-amazon,.libro-destacado .producto-actions .btn-muestra{font-size:.83rem;min-height:44px}
+ .book-small,.book-panel figcaption{font-size:.78rem}
+ .temario-peticion input{font-size:1rem}
+}
+</style>
 </head>
 <body class="radar-atlantico">
 <a class="skip" href="#contenido">Ir al contenido</a>
@@ -300,7 +319,7 @@
           
           <form class="muestra-form" method="post" action="/descargar-muestra"><button type="submit" class="btn-muestra"><span>Descargar muestra gratuita</span><span aria-hidden="true">↓</span></button></form>
         </div>
-        <p class="muestra-note">En calidad de afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p><p class="muestra-note">Sin registro ni correo · Contadores anónimos de descarga y clics a Amazon.</p>
+        <div class="aviso-compra"><p>En calidad de afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p><p>Sin registro ni correo · Contadores anónimos de descarga y clics a Amazon.</p></div>
       </div>
     </article>
 
