@@ -209,6 +209,18 @@
     .producto-card.is-soon .desc{font-size:.8rem}
   }
   @media(max-width:360px){.libro-destacado{grid-template-columns:65px minmax(0,1fr);gap:4px 7px}.libro-destacado .cover,.libro-destacado .cover img{width:65px}.book-panel:not(.aula-panel){grid-template-columns:minmax(0,1fr) 132px}.aula-panel .book-modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.temario-peticion{margin:12px 0 16px;padding:12px 15px;border:1px solid #c5dcd8;border-left:4px solid #075f6e;border-radius:10px;background:#edf8f7;color:#123e49}
+.temario-peticion summary{font-weight:750;cursor:pointer;line-height:1.35;min-height:32px;list-style-position:inside}
+.temario-peticion summary span{float:right}
+.temario-peticion form{display:grid;gap:10px;margin-top:12px}
+.peticion-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.temario-peticion label{font-size:.85rem;font-weight:650;min-width:0}
+.temario-peticion input{display:block;width:100%;margin-top:4px;padding:8px;color:#102c42;background:white;border:1px solid #aebfc8;border-radius:7px;min-height:44px;font:inherit}
+.temario-peticion p{font-size:.85rem}
+.temario-peticion .peticion-note,.temario-peticion [role=status]{font-size:.74rem;line-height:1.4;color:#36505b}
+.temario-peticion button{justify-self:start;min-height:44px}
+@media(max-width:500px){.peticion-fields{grid-template-columns:1fr}}
+
 </style>
 <meta name="description" content="Libro Test de Subalterno y Conserje en papel: 1.150 preguntas tipo test, diez temas, solucionario y seis modalidades de aula virtual para compradores autorizados. Descarga la muestra gratuita o compra en Amazon.">
 <link rel="canonical" href="https://oporadar-cadiz.pages.dev/tema1-venta">
@@ -240,8 +252,22 @@
 <label>Enlace a las bases (opcional)<input id="peticion-bases" type="url" maxlength="400" placeholder="https://..."></label>
 <button type="submit" class="btn-amazon">Preparar solicitud por correo</button><p class="peticion-note">Se abrirá tu correo para que puedas revisar y enviar la petición a OpoRadar Cádiz. No te suscribe a ningún boletín. No incluyas datos personales innecesarios.</p><p id="peticion-status" role="status" hidden></p>
 </form>
-</details><script src="/peticiones-temario.js" defer></script>
-<link rel="stylesheet" href="/peticiones-temario.css">
+</details><script>
+'use strict';
+(()=>{
+ const form=document.getElementById('peticion-form');if(!form)return;
+ const box=document.getElementById('peticion-status');
+ form.addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=document.getElementById('peticion-oposicion').value.trim(),org=document.getElementById('peticion-organismo').value.trim(),url=document.getElementById('peticion-bases').value.trim();
+ if(!name||!org){box.textContent='Indica la oposición y el organismo.';box.hidden=false;return;}
+ if(url&&!/^https?:\/\//i.test(url)){box.textContent='El enlace a las bases debe empezar por https:// o http://.';box.hidden=false;return;}
+ const body=['Hola, OpoRadar Cádiz:','Me interesa un temario para esta oposición:','','Oposición: '+name,'Organismo: '+org,'Bases: '+(url||'No facilitadas'),'','Gracias.'].join('\n');
+ const mail='mailto:oporadarcadiz@gmail.com?subject='+encodeURIComponent('Solicitud de temario: '+name.replace(/[\r\n]/g,' '))+'&body='+encodeURIComponent(body);
+ box.textContent='Si no se abre tu aplicación de correo, puedes enviarlo a oporadarcadiz@gmail.com.';box.hidden=false;location.href=mail;
+ });
+})();
+</script>
 
   <div class="catalogo" aria-label="Productos de temario">
     <article class="producto-card libro-destacado" aria-labelledby="libro-titulo">

@@ -1,4 +1,53 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08182d"><title>Planificador de estudio para oposiciones | OpoRadar Cádiz</title><meta name="description" content="Calcula cuántos temas estudiar cada día antes de tu examen y reserva tiempo para repasar y practicar tests."><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="/supabase-config.js" defer></script><script src="/supabase-account.js" defer></script><script src="/ruta.js" defer></script><meta name="robots" content="noindex,follow"><link rel="stylesheet" href="/planificador.css">
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08182d"><title>Planificador de estudio para oposiciones | OpoRadar Cádiz</title><meta name="description" content="Calcula cuántos temas estudiar cada día antes de tu examen y reserva tiempo para repasar y practicar tests."><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="/supabase-config.js" defer></script><script src="/supabase-account.js" defer></script><script src="/ruta.js" defer></script><meta name="robots" content="noindex,follow"><style>
+#planner{max-width:760px;margin:0 auto 2rem;color:#102c42}
+#planner h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;margin:.3rem 0 .45rem}
+.planner-intro{margin:0 0 1rem;color:#345268}
+.planner-card{background:#fff;border:1px solid #d5e0e8;border-radius:16px;padding:clamp(13px,3vw,24px);box-shadow:0 8px 26px #0b29420a}
+.planner-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.planner-fields label{font-size:.88rem;font-weight:700;min-width:0}
+.planner-fields input{display:block;width:100%;min-width:0;box-sizing:border-box;margin:.35rem 0 0;padding:10px 8px;min-height:44px;font:inherit;color:#102c42;background:#f6fafc;border:1px solid #afc1cb;border-radius:8px}
+.planner-card fieldset{margin:16px 0;padding:0;border:0;min-width:0}
+.planner-card legend{font-weight:700;font-size:.88rem;margin-bottom:8px}
+.planner-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.planner-days label{position:relative;cursor:pointer;min-width:0}
+.planner-days input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.planner-days label>span:not(.sr-only){display:flex;align-items:center;justify-content:center;min-height:43px;border:1px solid #afc1cb;border-radius:8px;color:#31495b;background:#f5f8fa;font-weight:700}
+.planner-days input:checked+span{background:#0b5060;border-color:#0b5060;color:white}
+.planner-days input:focus-visible+span{outline:3px solid #cf942b;outline-offset:2px}
+#planner .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#planner form>.button{width:100%;justify-content:center;min-height:44px}
+.planner-note{font-size:.74rem;margin:10px 0 0;color:#516779;text-align:center}
+#planner-error,.planner-warning{background:#fff4db;color:#754400;font-size:.88rem;padding:10px;border-radius:8px}
+.planner-result{margin-top:12px;border-top:4px solid #0b5060}
+.planner-result:focus{outline:none}
+.planner-result .eyebrow{color:#0b5060}
+.planner-result h2{font-size:clamp(1.4rem,4vw,2.1rem);margin:.4rem 0}
+#planner-explain{margin:.5rem 0 1rem}
+.planner-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.planner-metrics div{background:#eef6f7;padding:12px;border-radius:9px}
+.planner-metrics strong,.planner-metrics small{display:block}
+.planner-metrics strong{font-size:1.6rem;color:#0b5060}
+.planner-metrics small{color:#345268;font-size:.79rem}
+#planner details{border-top:1px solid #d5e0e8;padding:13px 0}
+#planner summary{cursor:pointer;font-weight:700}
+#planner-calendar{list-style:none;padding:0;max-height:300px;overflow:auto;margin:8px 0}
+#planner-calendar li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;padding:7px;border-bottom:1px solid #e6ecf0;font-size:.85rem}
+#planner-calendar strong{color:#0b5060}
+.planner-links{display:flex;justify-content:flex-end}
+#planner [hidden]{display:none!important}
+@media(max-width:360px){.planner-fields{gap:7px}.planner-fields input{font-size:.82rem;padding:8px 5px}}
+body.planner-mode{background:#f4f8fa;color:#102c42;--ink:#102c42;--muted:#415b6e;--gold:#eab653;--gold-soft:#8b6118;--line:#cbd9e1}
+body.planner-mode .masthead{min-height:70px}
+body.planner-mode .route-page{width:min(760px,calc(100% - 24px));padding:20px 0 30px;min-height:0}
+body.planner-mode .route-page>.eyebrow{font-size:.68rem}
+body.planner-mode footer{width:min(760px,calc(100% - 24px));padding:18px 0}
+#planner h1,#planner h2{font-family:var(--sans);font-weight:750;letter-spacing:-.04em}
+#planner .button{border-radius:8px}
+@media(max-width:600px){body.planner-mode .route-page{padding-top:12px}body.planner-mode .masthead{min-height:56px}}
+body.planner-mode .masthead .wordmark img{width:36px;height:36px;object-fit:contain;vertical-align:middle;border-radius:6px;margin-right:6px}
+body.planner-mode [data-cloud-status]{display:none!important}
+body.planner-mode footer .wordmark::before{content:none!important}
+</style>
 </head><body><a class="skip" href="#contenido">Ir al contenido</a><header class="masthead"><a class="wordmark" href="/" aria-label="OpoRadar Cádiz, inicio"><img src="/assets/marca-faro-dorado.jpg" width="38" height="38" alt="">Opo<b>Radar</b><small>CADIZ</small></a><nav aria-label="Principal"><a href="/convocatorias.html">Convocatorias</a><a href="/estudiar.html">Estudiar</a><a href="/tema1-venta.html">Temario</a><a href="/planes.html">Planes</a><a href="/cuenta.html">Mi cuenta</a></nav><a class="nav-action" href="/estudiar.html"><span aria-hidden="true">＋</span> Estudiar</a></header><main id="contenido" class="route-page wrap"><p class="eyebrow">RUTA DE ESTUDIO</p><section id="planner" hidden aria-labelledby="planner-title">
 <h1 id="planner-title">Tu plan de estudio</h1>
 <p class="planner-intro">¿Cuánto tienes que estudiar cada día para llegar a tiempo al examen?</p>

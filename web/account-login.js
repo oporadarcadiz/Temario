@@ -58,12 +58,12 @@
     }
     const email=emailInput.value.trim();
     submit.disabled=true;
-    notice(feedback,'Solicitando el código de acceso…');
+    notice(feedback,'Solicitando el acceso por correo…');
     try{
       await window.OpoAccountReady;
       if(!window.OpoAccount?.isConfigured())throw Error('auth_unavailable');
       await window.OpoAccount.signInEmail(email);
-      notice(feedback,'Solicitud procesada. Revisa tu correo e introduce el código recibido en el formulario de abajo.','success');
+      notice(feedback,'Revisa tu correo y pulsa el enlace de acceso. Si recibes un código, abre la opción de abajo e introdúcelo.','success');
     }catch(error){
       notice(feedback,explanation(error),'error');
     }finally{
