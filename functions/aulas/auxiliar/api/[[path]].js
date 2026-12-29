@@ -705,7 +705,9 @@ async function handle(ctx) {
     const admin = await requireAdmin(ctx, req);
     const rows = await sbAll(ctx,'aula3_solicitud_acceso','?select=id,estado&order=id.asc');
     const pendientes = (rows || []).filter(r => String(r.estado) === 'PENDIENTE').length;
-    return ok({ admin: { id: admin.userId }, pendientes, total: (rows || []).length });
+    let altas=null;
+    try{altas=await adminResumenAltas(ctx)}catch(_){}
+    return ok({ admin: { id: admin.userId }, pendientes, total: (rows || []).length, altas });
   }
   if (p === '/admin/solicitudes' && method === 'GET') {
     await requireAdmin(ctx, req);
@@ -715,6 +717,7 @@ async function handle(ctx) {
     let list = Array.isArray(rows) ? rows : [];
     if (estado) list = list.filter(r => String(r.estado).toUpperCase() === estado);
     if (q) list = list.filter(r => [r.email,r.pedido_amazon,r.pedido_normalizado,r.estado].some(v => String(v||'').toLowerCase().includes(q)));
+    try{list=await adminAnotarPeriodos(ctx,list)}catch(_){}
     return ok({ solicitudes: list });
   }
   if (method === 'GET' && p.startsWith('/admin/justificante/')) {
@@ -1014,6 +1017,51 @@ async function handle(ctx) {
   }
 
   throw err(404, 'NO_ENCONTRADO', 'Ruta no encontrada.');
+}
+
+// Altas: solo tras requireAdmin; los registros son exclusivamente informativos.
+async function adminResumenAltas(ctx) {
+  const total={registradas:0,activas:0,prorrogadas:0,proximas7:0,sin_acceso:0,ultimo_alta:null,proximo_vencimiento:null};
+  let last=''; const now=Date.now(), next=now+7*86400000;
+  for(let page=0;page<100;page++){
+    const rows=await sb(ctx,'GET','aula3_trial_access',{query:'?select=user_id,activation_at,trial_end&order=user_id.asc&limit=100'+(last?'&user_id=gt.'+encodeURIComponent(last):'')});
+    if(!Array.isArray(rows)||rows.length>100)throw Error('Datos no disponibles');
+    if(!rows.length)return total;
+    if(rows.some(r=>!r.user_id||!(/^[0-9a-f-]{36}$/i.test(r.user_id))))throw Error('Datos no disponibles');
+    const auth=await sb(ctx,'GET','aula3_autorizacion',{query:'?select=user_id,estado&user_id=in.('+rows.map(r=>r.user_id).join(',')+')&limit=100'});
+    if(!Array.isArray(auth))throw Error('Datos no disponibles');
+    const states=new Map(auth.map(r=>[r.user_id,r.estado]));
+    for(const r of rows){
+      const a=Date.parse(r.activation_at), b=Date.parse(r.trial_end);
+      if(!Number.isFinite(a)||!Number.isFinite(b)||b-a!==1440*3600000||a>now)throw Error('Datos no disponibles');
+      total.registradas++;
+      if(!total.ultimo_alta||a>Date.parse(total.ultimo_alta))total.ultimo_alta=new Date(a).toISOString();
+      if(states.get(r.user_id)!=='ACTIVA'){total.sin_acceso++;continue}
+      if(b<=now){total.prorrogadas++;continue}
+      total.activas++;
+      if(b<=next)total.proximas7++;
+      if(!total.proximo_vencimiento||b<Date.parse(total.proximo_vencimiento))total.proximo_vencimiento=new Date(b).toISOString();
+    }
+    const newest=rows.at(-1).user_id;
+    if(newest===last)throw Error('Paginación no disponible');
+    last=newest;
+    if(rows.length<100)return total;
+  }
+  // Nunca devolver contadores parciales como si fueran totales.
+  throw Error('Contabilidad no disponible');
+}
+async function adminAnotarPeriodos(ctx,list) {
+  const indexed=new Map();
+  const ids=list.map(r=>String(r.id||'')).filter(id=>/^[0-9a-f-]{36}$/i.test(id));
+  for(let i=0;i<ids.length;i+=50){
+    const rows=await sb(ctx,'GET','aula3_trial_access',{query:'?select=solicitud_id,activation_at,trial_end&solicitud_id=in.('+ids.slice(i,i+50).join(',')+')&limit=50'});
+    if(!Array.isArray(rows))throw Error('Datos no disponibles');
+    for(const r of rows){
+      const a=Date.parse(r.activation_at),b=Date.parse(r.trial_end);
+      if(Number.isFinite(a)&&Number.isFinite(b)&&b-a===1440*3600000)indexed.set(r.solicitud_id,{activation_at:new Date(a).toISOString(),trial_end:new Date(b).toISOString()});
+    }
+  }
+  return list.map(r=>indexed.has(r.id)?{...r,trial:indexed.get(r.id)}:r);
 }
 
 export async function onRequest(context) {

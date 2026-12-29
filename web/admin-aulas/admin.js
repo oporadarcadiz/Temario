@@ -1,10 +1,10 @@
 import {CLASSES,count,summary,route,tokens} from './model.mjs';
 const $=id=>document.getElementById(id);
-let session='',counts={},selected=null,version=0,authEpoch=0,installEvent=null,refreshEpoch=null,loggingOut=false;
+let session='',counts={},altas={},selected=null,version=0,authEpoch=0,installEvent=null,refreshEpoch=null,loggingOut=false;
 function e(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
 function stat(m){$('status').textContent=m}
 function setBadge(n){try{if(n===null||n===0){navigator.clearAppBadge?.().catch(()=>{})}else{navigator.setAppBadge?.(n).catch(()=>{})}}catch(_){}}
-function clearPrivate(){version++;authEpoch++;session='';counts={};selected=null;setBadge(null);$('list').replaceChildren();$('stats').hidden=true;$('stats').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=false;$('total').textContent='—';$('summary-note').textContent='Inicia sesión para ver los avisos';$('login').hidden=false;$('logout').hidden=true;$('refresh').disabled=true;draw()}
+function clearPrivate(){version++;authEpoch++;session='';counts={};altas={};selected=null;setBadge(null);$('list').replaceChildren();$('stats').hidden=true;$('stats').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=false;$('total').textContent='—';$('total-altas').textContent='—';$('summary-note').textContent='Inicia sesión para ver los avisos';$('login').hidden=false;$('logout').hidden=true;$('refresh').disabled=true;draw()}
 async function request(a,path,{method='GET',body,token=session}={}){
  if(!token)throw Object.assign(Error('Inicia sesión.'),{status:401});
  const options={method,cache:'no-store',credentials:'same-origin',redirect:'error',headers:{Authorization:'Bearer '+token}};
@@ -16,15 +16,20 @@ async function request(a,path,{method='GET',body,token=session}={}){
 $("install").addEventListener('click',async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true}});
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installEvent=event;$('install').hidden=false});
 window.addEventListener('appinstalled',()=>$('install').hidden=true);
+function altaValida(x){
+ return x&&['registradas','activas','prorrogadas','proximas7','sin_acceso'].every(k=>count(x[k])!==null)&&
+ x.registradas===x.activas+x.prorrogadas+x.sin_acceso&&x.proximas7<=x.activas ? x : null;
+}
+function fecha(x){const t=Date.parse(x);return Number.isFinite(t)?new Intl.DateTimeFormat('es-ES',{dateStyle:'short',timeZone:'Europe/Madrid'}).format(t):'—'}
 function draw(){
  const grid=$('grid');grid.replaceChildren();
  for(const a of CLASSES){
   const n=count(counts[a.id]);const b=e('button','', 'card');b.type='button';b.style.setProperty('--accent',a.color);b.dataset.active=String(Boolean(a.api&&session&&n!==null));b.disabled=!(a.api&&session&&n!==null);
   b.append(e('div','','card-top'));const content=e('div','','card-body');const top=e('div','','card-kicker');
-  top.append(e('span','AULA '+a.id));top.append(e('span',n===null?'—':String(n),'badge'+(n>0?' alert':n===0?' zero':'')));content.append(top,e('h3',a.title),e('p',a.subtitle),e('span',!a.api?'Sin solicitudes conectadas':n===null?'Pendientes no disponibles':n===0?'Sin pendientes · Ver lista':n+' pendientes · Ver lista','open'));b.append(content);
+  top.append(e('span','AULA '+a.id));top.append(e('span',n===null?'—':String(n),'badge'+(n>0?' alert':n===0?' zero':'')));content.append(top,e('h3',a.title),e('p',a.subtitle),e('span',!a.api?'Sin solicitudes conectadas':n===null?'Pendientes no disponibles':n===0?'Sin pendientes · Ver lista':n+' pendientes · Ver lista','open'));if(a.api&&session){const x=altaValida(altas[a.id]);content.append(e('span',x?('Altas: '+x.registradas+' · Incluidas: '+x.activas):'Altas: —','trial-count'))}b.append(content);
   b.addEventListener('click',()=>open(a));grid.append(b);
  }
- const n=summary(counts);$('total').textContent=n===null?'—':String(n);if(session)$('summary-note').textContent=n===null?'Alguna aula no está disponible':'Aulas con solicitudes conectadas';setBadge(session?n:null);
+ const aa=CLASSES.filter(a=>a.api).map(a=>altaValida(altas[a.id]));$('total-altas').textContent=session&&aa.every(Boolean)?String(aa.reduce((n,x)=>n+x.registradas,0)):'—';const n=summary(counts);$('total').textContent=n===null?'—':String(n);if(session)$('summary-note').textContent=n===null?'Alguna aula no está disponible':'Aulas con solicitudes conectadas';setBadge(session?n:null);
 }
 async function authenticate(){
  if(loggingOut)return;clearPrivate();const check=authEpoch;stat('Comprobando permisos…');
@@ -40,10 +45,10 @@ async function authenticate(){
 async function refresh(){
  if(!session||refreshEpoch===authEpoch)return;const epoch=authEpoch;refreshEpoch=epoch;stat('Actualizando solicitudes…');
  const capture=session;try{
- const entries=await Promise.all(CLASSES.filter(a=>a.api).map(async a=>{try{const r=await request(a,'/admin/resumen');const d=await r.json();return[a.id,count(d.pendientes),null]}catch(err){return[a.id,null,err.status]}}));
+ const entries=await Promise.all(CLASSES.filter(a=>a.api).map(async a=>{try{const r=await request(a,'/admin/resumen');const d=await r.json();return[a.id,count(d.pendientes),null,altaValida(d.altas)]}catch(err){return[a.id,null,err.status,null]}}));
  if(capture!==session||epoch!==authEpoch)return;
  if(entries.some(([id,,status])=>id===2&&(status===401||status===403))){clearPrivate();stat('Tu sesión ha caducado o no tiene permisos.');return}
- for(const [id,n] of entries)counts[id]=n;if(selected&&count(counts[selected.id])===null){version++;selected=null;$('list').replaceChildren();$('stats').replaceChildren();$('stats').hidden=true;$('detail').hidden=true;$('dashboard').hidden=false;}draw();stat(summary(counts)===null?'No se han podido consultar todos los contadores.':'Última comprobación: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))
+ for(const [id,n,,a] of entries){counts[id]=n;altas[id]=a;}if(selected&&count(counts[selected.id])===null){version++;selected=null;$('list').replaceChildren();$('stats').replaceChildren();$('stats').hidden=true;$('detail').hidden=true;$('dashboard').hidden=false;}draw();stat(summary(counts)===null?'No se han podido consultar todos los contadores.':'Última comprobación: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))
  }finally{if(refreshEpoch===epoch)refreshEpoch=null}
 }
 function open(a){
@@ -52,20 +57,24 @@ function open(a){
 }
 function back(){version++;selected=null;$('list').replaceChildren();$('stats').replaceChildren();$('stats').hidden=true;$('detail').hidden=true;$('dashboard').hidden=false;refresh()}
 async function loadStats(a,v){
- const specs=[['/admin/muestra-descargas','Descargas de la muestra'],['/admin/muestra-clics-amazon','Clics de Amazon desde la web']];
+ const specs=a.id===2?[['/admin/muestra-descargas','Descargas de la muestra'],['/admin/muestra-clics-amazon','Clics de Amazon desde la web']]:[];
  const all=await Promise.all(specs.map(async ([path,title])=>{try{const r=await request(a,path);const d=await r.json();if(![d.hoy,d.ultimos7dias,d.total].every(n=>count(n)!==null))return null;return {title,...d}}catch(_){return null}}))
  if(v!==version||a!==selected||!session)return;
- const stats=$('stats');stats.replaceChildren();let visible=0;for(const x of all){if(!x)continue;visible++;stats.append(e('h3',x.title),e('p','Hoy: '+x.hoy+' · 7 días: '+x.ultimos7dias+' · Total: '+x.total))}
- if(visible){stats.append(e('p','Son interacciones, no ventas ni personas únicas.','muted'));stats.hidden=false;}
+ const stats=$('stats');stats.replaceChildren();let visible=1;const aStats=altaValida(altas[a.id]);stats.append(e('h3','Altas y periodo incluido'));
+ if(aStats){stats.append(e('p','Registradas: '+aStats.registradas+' · Incluidas: '+aStats.activas+' · Prorrogadas: '+aStats.prorrogadas),e('p','Próximos 7 días: '+aStats.proximas7+' · Sin acceso activo: '+aStats.sin_acceso),e('p','Última alta: '+fecha(aStats.ultimo_alta)+' · Próximo fin: '+fecha(aStats.proximo_vencimiento)))}else stats.append(e('p','Contabilidad no disponible. Inténtalo de nuevo.'));
+ stats.append(e('p','Renovación de pago: todavía no habilitada.','muted'));
+ let publicStats=0;for(const x of all){if(!x)continue;visible++;publicStats++;stats.append(e('h3',x.title),e('p','Hoy: '+x.hoy+' · 7 días: '+x.ultimos7dias+' · Total: '+x.total))}
+ if(publicStats)stats.append(e('p','Son interacciones, no ventas ni personas únicas.','muted'));if(visible)stats.hidden=false;
 }
 async function loadList(){
  if(!selected||!session)return;
- const a=selected,v=++version;$('list').replaceChildren(e('p','Cargando solicitudes…'));$('stats').replaceChildren();$('stats').hidden=true;if(a.id===2)loadStats(a,v);
+ const a=selected,v=++version;$('list').replaceChildren(e('p','Cargando solicitudes…'));$('stats').replaceChildren();$('stats').hidden=true;loadStats(a,v);
  try{
  const r=await request(a,'/admin/solicitudes?estado='+encodeURIComponent($('filter').value));const d=await r.json();
  if(v!==version||a!==selected||!session)return;$('list').replaceChildren();
  const rows=Array.isArray(d.solicitudes)?d.solicitudes:[];if(!rows.length){$('list').append(e('p','No hay solicitudes en este estado.'));return}
  for(const s of rows){if(typeof s.id!=='string'||!(/^[A-Za-z0-9_-]+$/.test(s.id)))continue;const node=e('article','','request');node.append(e('h3',s.estado||'Solicitud'),e('p','Correo: '+(s.email||'—')),e('p','Pedido: '+(s.pedido_amazon||'—')),e('p','Recibida: '+(s.creado_en||'—')));
+ if(s.trial&&fecha(s.trial.activation_at)!=='—'&&fecha(s.trial.trial_end)!=='—')node.append(e('p','Alta: '+fecha(s.trial.activation_at)+' · Fin 60 días: '+fecha(s.trial.trial_end),'trial-detail'));
  const label=e('label','Nota de revisión (opcional)');const nota=document.createElement('textarea');nota.maxLength=500;nota.rows=2;label.append(nota);node.append(label);
  const actions=e('div','','actions'),proof=e('button','Descargar justificante','secondary'),approve=e('button','Autorizar'),reject=e('button',s.estado==='AUTORIZADA'?'Revocar acceso':'Rechazar','danger');
  proof.disabled=!s.justificante_ruta;approve.disabled=true;reject.disabled=s.estado==='RECHAZADA';

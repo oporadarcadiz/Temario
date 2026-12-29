@@ -11,3 +11,5 @@
  .card .open{margin-top:7px;font-size:.72rem;line-height:1.18}
  .footer{font-size:.71rem;margin:12px 0 2px}.text-btn{min-height:34px;font-size:.77rem}
 }
+
+.trial-count{display:block;color:#12695e;font-size:.73rem;font-weight:750;margin-top:4px}.trial-detail{color:#12695e;font-weight:650}.summary-altas{min-width:0;border-left:1px solid var(--line);padding-left:12px}.summary-altas .muted{display:block}@media(max-width:600px){.summary-altas{padding-left:7px}.summary-altas .muted{display:none}.summary .label{font-size:.61rem}.trial-count{font-size:.66rem;line-height:1.2}.summary{gap:5px}.summary #refresh{font-size:.71rem;padding:6px 7px}}
