@@ -89,6 +89,25 @@ async function requireActiva(ctx, req) {
   }
   return user;
 }
+
+// Los 60 días son exclusivamente informativos: no conceden ni quitan acceso.
+// El usuario se identifica por su sesión validada, nunca por un parámetro.
+async function leerTrialInformativo(ctx,user) {
+  try {
+    const admins=await sb(ctx,'GET','aula2_administrador',{query:`?select=user_id&user_id=eq.${safeUser(user)}&limit=1`});
+    if(!Array.isArray(admins) || admins.length) return null;
+    const rows=await sb(ctx,'GET','aula2_trial_access',{query:`?select=activation_at,trial_end&user_id=eq.${safeUser(user)}&limit=1`});
+    if(!Array.isArray(rows) || rows.length!==1) return null;
+    const start=new Date(rows[0].activation_at), end=new Date(rows[0].trial_end);
+    if(!Number.isFinite(start.getTime()) || end.getTime()-start.getTime()!==60*24*60*60*1000 || start.getTime()>Date.now()) return null;
+    return {activation_at:start.toISOString(),trial_end:end.toISOString(),
+      estado:Date.now()<end.getTime()?'INCLUIDO':'PRORROGADO',
+      renovacion_voluntaria:true,pagos_disponibles:false};
+  } catch {
+    // Una incidencia de lectura nunca bloquea los derechos adquiridos.
+    return null;
+  }
+}
 async function requireAdmin(ctx, req) {
   const user = await authUser(ctx, req);
   const rows = await sb(ctx, 'GET', 'aula2_administrador', { query: `?select=user_id&user_id=eq.${encodeURIComponent(user.userId)}&limit=1` });
@@ -872,7 +891,9 @@ async function handle(ctx) {
     const rows=await sb(ctx,'GET','aula2_autorizacion',{query:`?select=user_id,estado&user_id=eq.${safeUser(u)}&limit=1`});
     if(!Array.isArray(rows)) throw err(503,'ACCESO_NO_VERIFICADO','No se pudo verificar el acceso.');
     const autorizado=rows.length===1 && rows[0].estado==='ACTIVA';
-    return ok({autenticado:true,autorizado,usuario:{id:u.userId,email:u.email},...(autorizado?{}:{error:{code:'NO_AUTORIZADO',message:'Tu cuenta no tiene acceso activo a Aula 2.'}})});
+    const trial = autorizado && env(ctx,'AULA2_TRIAL_INFO')==='1'
+      ? await leerTrialInformativo(ctx,u) : null;
+    return ok({autenticado:true,autorizado,usuario:{id:u.userId,email:u.email},...(trial?{trial}:{}),...(autorizado?{}:{error:{code:'NO_AUTORIZADO',message:'Tu cuenta no tiene acceso activo a Aula 2.'}})});
   }
 
   // Todas las rutas de contenido necesitan el banco definitivo, siempre en servidor.

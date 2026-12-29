@@ -183,6 +183,22 @@
           root.querySelector('.a2-card').innerHTML = '<div class="a2-head"><span class="a2-ok">✓ Acceso autorizado</span><button type="button" class="a2-close" aria-label="Cerrar">×</button></div><p style="margin:8px 0 0;font-size:13px">' + (d.usuario && d.usuario.email ? String(d.usuario.email).replace(/[<>]/g, '') : 'Tu cuenta') + '</p><button type="button" id="a2-salir">Cerrar sesión</button>';
           root.querySelector('.a2-close').addEventListener('click', function () { ocultarCard(); });
           document.getElementById('a2-salir').addEventListener('click', cerrarSesion);
+          // Información del periodo (no es un control de autorización).
+          var trial = d.trial;
+          if(trial && trial.pagos_disponibles===false && trial.renovacion_voluntaria===true &&
+              ['INCLUIDO','PRORROGADO'].includes(trial.estado)){
+            var inicio=new Date(trial.activation_at), fin=new Date(trial.trial_end);
+            if(Number.isFinite(inicio.getTime()) && fin.getTime()-inicio.getTime()===60*24*60*60*1000){
+              var textoPeriodo=trial.estado==='INCLUIDO'
+                ? 'Tus 60 días incluidos terminan el '+new Intl.DateTimeFormat('es-ES',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Madrid'}).format(fin)+'. Sin cobros automáticos.'
+                : 'Tu acceso continúa prorrogado sin coste mientras la suscripción no esté disponible.';
+              var periodo=document.createElement('p');
+              periodo.textContent=textoPeriodo; periodo.setAttribute('role','status');
+              periodo.style.cssText='font-size:13px;margin:6px 0 0';
+              root.querySelector('.a2-card').appendChild(periodo);
+              document.querySelectorAll('[data-trial-info]').forEach(function(n){n.textContent=textoPeriodo;n.hidden=false;});
+            }
+          }
         } else if (d.autenticado === true && d.autorizado === false) {
           msg('Tu correo está confirmado. Solicita el acceso con tu justificante o consulta el estado de la solicitud.', 'error');
           document.getElementById('a2-logout-form').hidden = false;
