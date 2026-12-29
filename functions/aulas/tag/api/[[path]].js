@@ -100,6 +100,24 @@ async function requireActiva(ctx, req) {
   }
   return user;
 }
+// Nunca usar datos del comprador para definir fechas o permisos.
+async function leerTrialInformativo(ctx,user) {
+  try {
+    const admins=await sb(ctx,'GET','aula2_administrador',{query:`?select=user_id&user_id=eq.${safeUser(user)}&limit=1`});
+    if(!Array.isArray(admins) || admins.length) return null;
+    const rows=await sb(ctx,'GET','aula4_trial_access',{query:`?select=activation_at,trial_end&user_id=eq.${safeUser(user)}&limit=1`});
+    if(!Array.isArray(rows) || rows.length!==1) return null;
+    const start=new Date(rows[0].activation_at), end=new Date(rows[0].trial_end);
+    if(!Number.isFinite(start.getTime()) || end.getTime()-start.getTime()!==60*24*60*60*1000) return null;
+    return {activation_at:start.toISOString(),trial_end:end.toISOString(),
+      estado:Date.now()<end.getTime()?'INCLUIDO':'PRORROGADO',
+      renovacion_voluntaria:true, pagos_disponibles:false};
+  } catch {
+    // Si falta la nueva tabla o hay una incidencia de lectura, conservar acceso
+    // ya autorizado por el mecanismo vigente. Sin cambios en identidad o permiso.
+    return null;
+  }
+}
 async function requireAdmin(ctx, req) {
   const user = await authUser(ctx, req);
   const rows = await sb(ctx, 'GET', 'aula2_administrador', { query: `?select=user_id&user_id=eq.${encodeURIComponent(user.userId)}&limit=1` });
@@ -232,8 +250,13 @@ function vista(q, conClave = false) {
   return conClave ? { ...base, respuesta: indexLetra(q.correcta), letraCorrecta: q.correcta, fuente:enlacePublico(q.fuente), plantilla:enlacePublico(q.plantilla), fuenteUrl:enlacePublico(q.fuente), plantillaUrl:enlacePublico(q.plantilla) } : base;
 }
 function barajar(a) { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
-function seleccionar({ temas = [], cantidad = 10, procedencia = 'AMBAS', evitar = false, vistos = new Set(), equilibrada = true }) {
+function esABCDValida(q) {
+  const ops = [q.a,q.b,q.c,q.d].map(v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('es'));
+  return ops.every(Boolean) && new Set(ops).size===4 && /^[ABCD]$/.test(String(q.correcta??'').trim().toUpperCase());
+}
+function seleccionar({ temas = [], cantidad = 10, procedencia = 'AMBAS', evitar = false, vistos = new Set(), equilibrada = true, soloABCD = false }) {
   let pool = CATALOGO.slice();
+  if(soloABCD) pool=pool.filter(esABCDValida);
   if (temas.length) { const s = new Set(temas.map(Number)); pool = pool.filter((q) => s.has(q.tema_id)); }
   if (procedencia === 'EXAMEN_OFICIAL') pool = pool.filter((q) => q.origen_norm === 'EXAMEN_OFICIAL');
   if (procedencia === 'CREACION_PROPIA') pool = pool.filter((q) => q.origen_norm !== 'EXAMEN_OFICIAL');
@@ -481,8 +504,9 @@ async function crearSesion(ctx, u, body) {
       const prev = await sbAll(ctx,'aula4_progreso_pregunta', `?select=pregunta_uid&user_id=eq.${safeUser(u)}&order=pregunta_uid.asc`);
       for (const r of prev || []) vistos.add(r.pregunta_uid);
     }
-    preguntas = seleccionar({ temas, cantidad, procedencia, evitar, vistos, equilibrada: body.seleccion !== 'azar' });
+    preguntas = seleccionar({ temas, cantidad, procedencia, evitar, vistos, equilibrada: body.seleccion !== 'azar', soloABCD: modo==='simulacro' });
   }
+  if(modo==='simulacro'&&preguntas.length!==cantidad) throw err(400,'BANCO_INSUFICIENTE','No hay suficientes preguntas con cuatro alternativas válidas para esos filtros. Elige menos preguntas o más temas.');
   if (!preguntas.length) throw err(400, 'SIN_PREGUNTAS', 'No hay preguntas disponibles con esos filtros.');
   // Cargar el test existente, responder y finalizar no consumen el cupo.
   // El límite se comprueba antes de abandonar cualquier sesión anterior.
@@ -840,7 +864,10 @@ async function handle(ctx) {
     const rows=await sb(ctx,'GET','aula4_autorizacion',{query:`?select=user_id,estado&user_id=eq.${safeUser(u)}&limit=1`});
     if(!Array.isArray(rows)) throw err(503,'ACCESO_NO_VERIFICADO','No se pudo verificar el acceso.');
     const autorizado=rows.length===1 && rows[0].estado==='ACTIVA';
-    return ok({autenticado:true,autorizado,usuario:{id:u.userId,email:u.email},...(autorizado?{}:{error:{code:'NO_AUTORIZADO',message:'Tu cuenta no tiene acceso activo a Aula 4.'}})});
+    // Metadato exclusivamente informativo. No concede ni quita acceso.
+    const trial = autorizado && env(ctx,'AULA4_TRIAL_INFO')==='1'
+      ? await leerTrialInformativo(ctx,u) : null;
+    return ok({autenticado:true,autorizado,usuario:{id:u.userId,email:u.email},...(trial?{trial}:{}),...(autorizado?{}:{error:{code:'NO_AUTORIZADO',message:'Tu cuenta no tiene acceso activo a Aula 4.'}})});
   }
 
   // Todas las rutas de contenido necesitan el banco definitivo, siempre en servidor.

@@ -115,6 +115,20 @@ if find "$OUT/aulas/tag" -type f | grep -Ei '/(banco|explicaciones|fixtures|serv
   echo "ERROR: material privado de Aula 4" >&2; exit 1
 fi
 
+# Aula 3 Auxiliar: interfaz pública, backend independiente. Sin material privado.
+mkdir -p "$OUT/aulas/auxiliar" "$OUT/functions/aulas/auxiliar/api"
+while IFS= read -r name; do
+  test -n "$name" && test -f "web/aulas/auxiliar/$name"
+  mkdir -p "$OUT/aulas/auxiliar/$(dirname "$name")"
+  cp "web/aulas/auxiliar/$name" "$OUT/aulas/auxiliar/$name"
+done < scripts/aula3-public-files.txt
+cp "functions/aulas/auxiliar/api/[[path]].js" "$OUT/functions/aulas/auxiliar/api/[[path]].js"
+if find "$OUT/aulas/auxiliar" -type f | grep -Ei '/(banco|explicaciones|fixtures|servidor|datos-privados)[^/]*\.(json|sql|mjs)$'; then
+  echo "ERROR: material privado de Aula 3" >&2; exit 1
+fi
+# Únicamente catálogo vacío de nombres de temas y fichero entrenador vacío.
+test "$(cat "$OUT/aulas/auxiliar/tests-por-temas/entrenador-radar-comentarios-aprobados.json")" = '{}'
+
 # Panel administrativo central: únicamente interfaz, sin datos ni secretos.
 mkdir -p "$OUT/admin-aulas"
 for name in index.html admin.css admin.js model.mjs manifest.webmanifest icon.svg; do
@@ -134,6 +148,7 @@ cat > "$OUT/_redirects" <<'REDIRECTS'
 /convocatorias/:slug /convocatoria?slug=:slug 302
 /acceso-aula2 /aulas/subalterno/solicitud-acceso.html 302
 /acceso/aula-4 /aulas/tag/ 302
+/acceso/aula-3 /aulas/auxiliar/ 302
 /solicitud-acceso /aulas/subalterno/solicitud-acceso.html 302
 REDIRECTS
 

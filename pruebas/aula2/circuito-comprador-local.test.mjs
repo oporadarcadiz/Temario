@@ -58,7 +58,7 @@ test('circuito comprador integral: API real del repo, SQL propuesta real en PGli
       }
       assert.fail('Unexpected '+name+' '+method);
     }
-    const list=n=>Array.from({length:n},(_,i)=>({id:i}));
+    const list=n=>Array.from({length:n},(_,i)=>({id:String(i)}));
     if(name==='aula2_ficha5_contenido_preview')return json([{contenido:{explicaciones:list(175)}}]);
     if(name==='aula2_ficha6_contenido_preview')return json([{contenido:{fichas:list(220),tablas:list(32),comparaciones:list(16)}}]);
     const rows=tables[name];assert.ok(rows,name);

@@ -8,10 +8,10 @@
    html.dataset.a2UiState=state;
    const title=document.getElementById('titulo');
    if(document.body.classList.contains('a2-ux-home')&&title){
-     title.textContent=state==='autorizado'?'¿Qué quieres practicar hoy?':'Aula del Libro Test de Subalterno';
+     title.textContent=state==='autorizado'?'Tu plan de estudio':'Subalterno y Conserje · Cádiz';
      const desc=document.getElementById('intro-desc');
-     if(desc)desc.textContent=state==='autorizado'?'Elige una modalidad y continúa a tu ritmo.':'Entrena las 1.150 preguntas del libro y repasa con seis modalidades.';
-     document.querySelectorAll('.cta-label').forEach(el=>{el.textContent=state==='autorizado'?el.dataset.practice:'Ver modalidad';});
+     if(desc)desc.textContent=state==='autorizado'?'Elige una modalidad.':'Entrena las 1.150 preguntas del libro y repasa con seis modalidades.';
+     document.querySelectorAll('.cta-label').forEach(el=>{el.textContent=state==='autorizado'?el.dataset.practice:(el.dataset.preview||'Ver modalidad');});
    }
    if(document.body.classList.contains('a2-ux-request')&&state!=='visitante'&&!root.dataset.uxCollapsedAfterAccess){
      root.dataset.uxCollapsedAfterAccess='1';const card=root.querySelector('#a2-card'),reopen=root.querySelector('#a2-reopen');

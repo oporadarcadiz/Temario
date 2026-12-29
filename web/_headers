@@ -40,3 +40,9 @@
   Content-Type: application/javascript; charset=utf-8
 /admin-aulas/manifest.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
+
+/aulas/auxiliar/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+/aulas/auxiliar/aula3-manifest-20261224.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8

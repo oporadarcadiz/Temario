@@ -1,0 +1,76 @@
+/* AUX C2 · OpoRadar Cádiz — identidad atlántica compacta, solo en Auxiliar. */
+:root{--ink:#123154;--paper:#edf5fc;--ux-navy:#123154;--ux-ink:#123154;--ux-gold:#087e82;--ux-paper:#edf5fc;--ux-muted:#405b72;--tag-paper:#edf5fc;--tag-gold:#00a7a4;--tag-teal:#123154;--tag-pet:#123154;--tag-oro:#00a7a4;--tag-marfil:#edf5fc;--aula3-navy:#123154;--aula3-navy-soft:#174d79;--aula3-bg:#edf5fc;--aula3-ink:#123154;--aula3-muted:#405b72;--aula3-oro:#087e82;--aula3-oro-soft:#d9f4f1;--aula3-oro-brand:#00a7a4;--aux-cyan:#087e82;--aux-coral:#bc3f51}
+body{background:#edf5fc!important;color:#123154}
+.site-header,body.a2-ux-module header,body.a2-ux-home .site-header,.tag-lib-header{background:linear-gradient(112deg,#0e2d4d,#174f79)!important;color:#fff!important;border-bottom:3px solid #2ed1c9!important}
+.site-header a,header .brand,header .brand small,header .header-back,header .ficha-back,header .tag,.tag-lib-header a{color:#fff!important}
+.site-header .tag{background:#ffffff17;border-color:#82c3d6;font-weight:800}
+.a2-ux-home main.wrap{padding-top:12px;padding-bottom:14px}
+.a2-ux-home .intro{border:1px solid #c9dce9;border-left:5px solid #087e82;border-radius:14px;background:linear-gradient(112deg,#fff 60%,#ddf5f4)!important;box-shadow:0 5px 16px #163c5d0d;padding:15px 19px}
+.a2-ux-home .intro .eyebrow{color:#087176;font-weight:850;font-size:.73rem;letter-spacing:.11em}
+.a2-ux-home .intro h1{color:#123154;letter-spacing:-.025em;font-size:clamp(1.75rem,4vw,2.65rem);line-height:1.04}
+.a2-ux-home .intro .buyer-card{background:#f0f8ff;border-color:#c4ddeb;border-radius:10px}
+.a2-ux-home .intro .buyer-card h2{color:#123154}
+.a2-ux-home .grid-title-row{border-bottom:1px solid #c5dce9;padding-bottom:6px;margin-top:12px}
+.a2-ux-home .grid-title-row h2{color:#123154}
+.a2-ux-home .grid{gap:10px}
+.a2-ux-home .card{background:#fff!important;border-radius:13px;border:1px solid color-mix(in srgb,var(--accent),white 70%);border-top:4px solid var(--accent);min-height:145px;padding:12px 14px;box-shadow:0 4px 12px #163c5d0c;overflow:hidden}
+.a2-ux-home .card.blue{--accent:#185caa;--icon-bg:#e1efff}
+.a2-ux-home .card.green{--accent:#087c80;--icon-bg:#d9f5f0}
+.a2-ux-home .card.yellow{--accent:#bd3e50;--icon-bg:#ffe4e8}
+.a2-ux-home .card.pink{--accent:#7648a6;--icon-bg:#f0e5ff}
+.a2-ux-home .card.lilac{--accent:#126f9d;--icon-bg:#dceffc}
+.a2-ux-home .card.peach{--accent:#3f58a5;--icon-bg:#e8edff}
+.a2-ux-home .card .number{width:53px;height:53px;border-radius:0 8px 0 52px;font-size:1.38rem;color:#fff;background:var(--accent)!important}
+.a2-ux-home .card .number b{right:12px;top:10px}
+.a2-ux-home .card .icon{background:var(--icon-bg)!important;color:var(--accent)!important;border-color:color-mix(in srgb,var(--accent),white 70%);border-radius:11px;width:36px;height:36px}
+.a2-ux-home .card h2{margin:8px 0 4px;color:#123154;font-size:1rem}
+.a2-ux-home .card p{color:#3b536a;font-size:.8rem}
+.a2-ux-home .card-meta{color:#3c566d}
+.a2-ux-home .card .cta{font-weight:800;background:var(--accent)!important;color:#fff!important;border:1px solid transparent;border-radius:8px;margin-top:6px;padding:5px 9px}
+.a2-ux-home .card:focus-visible,.a2-ux-home .card:hover{outline:2px solid var(--accent);outline-offset:2px;box-shadow:0 8px 20px #163c5d1a}
+.primary-ux,.a2-ux-module .primary,.a2-ux-module .btn-primary,.a2-ux-request #btn-enviar,#aula3-login-slot #aula3-acceso #a2-enviar,.a2-app-button{background:#087e82!important;color:white!important;border-color:#076d70!important}
+.primary-ux:hover,.a2-app-button:hover{background:#05696e!important}
+.a2-app-install{border:1px solid #a9d9e1;background:linear-gradient(105deg,#fff,#e4f8f6)!important;border-radius:12px;box-shadow:0 3px 12px #163c5d0a}
+.a2-app-install h2{color:#123154!important}
+.a2-app-install-head img{width:52px;height:52px;border-radius:12px}
+.a2-app-install-head{grid-template-columns:52px minmax(0,1fr) auto}
+.a2-app-install summary,.a2-app-login-help summary,.ux-link{color:#135f8b!important}
+.a2-ux-home .progress,.a2-ux-home .access{background:white;border-color:#c9dce9}
+.tag-preview{border:1px solid #a9d9e1;border-left:4px solid #087e82;background:#e4f8f6;color:#124e59;padding:6px 10px;border-radius:8px;font-size:.77rem;font-weight:750;margin:0 0 8px}
+.tag-study{width:min(980px,calc(100% - 28px));margin:16px auto;font:15px/1.5 system-ui,sans-serif}
+.tag-study h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;margin:6px 0}
+.tag-study .tag-panel{background:white;border:1px solid #c9dce9;border-radius:12px;padding:14px;margin:12px 0}
+.tag-study label{display:block;font-weight:700;margin:9px 0 4px}
+.tag-study select,.tag-study input{font:inherit;width:100%;padding:10px;border:1px solid #a1b9cc;border-radius:7px;background:white;color:#123154}
+.tag-study button{background:#087e82;color:white;border:0;border-radius:8px;padding:10px 15px;font-weight:750;cursor:pointer}
+.tag-study button:disabled{opacity:.55;cursor:not-allowed}
+.tag-study .tag-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.tag-study article{padding:12px;background:white;border:1px solid #c9dce9;border-radius:9px;border-left:4px solid #087e82}
+.tag-study article h3{margin:0 0 6px;font-size:.95rem;color:#123154}.tag-study article p{margin:0;color:#405b72}
+.tag-study nav a{color:#135f8b;font-weight:700}
+body.te5{--te-accent:#d9f5f1;--te-accent-soft:#eafaf7;--te-accent-line:#8ad0cd;--te-navy:#123154;--te-navy-soft:#17557d;--te-bg:#edf5fc;--te-paper:#fff;--te-line:#c9dce9;--te-line-soft:#e4eef6;--te-muted:#405b72}
+body.te5 .hero{border-left:5px solid #087e82;background:linear-gradient(110deg,#f6fcff,#d9f5f1)}
+body.te5 .chip[aria-pressed=true]{color:#07545b;background:#d9f5f1;border-color:#64bcb8;box-shadow:none}
+body.te5 .aviso-datos{background:#e8f5fb;border-color:#badbe9;border-left-color:#126f9d;color:#26435a}
+.tag-lib-hero{background:linear-gradient(105deg,#f2faff,#d9f5f1)!important;border-color:#8ad0cd!important;border-left:5px solid #087e82!important}
+.tag-lib a,.tag-lib-card small,.tag-lib-note{color:#234e6c}
+.tag-lib-card a{background:#e1efff}
+body :focus-visible{outline-color:#126f9d}
+@media(min-width:721px){.a2-ux-home .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.a2-ux-home .intro{padding:13px 12px}.a2-ux-home .grid{gap:8px}.a2-ux-home .card{min-height:137px!important;padding:9px 10px}.a2-ux-home .card .number{width:45px;height:45px;border-radius:0 8px 0 45px;font-size:1.2rem}.a2-ux-home .card .number b{right:10px;top:9px}.a2-ux-home .card h2{font-size:.92rem;margin:6px 0 4px}.a2-ux-home .card .icon{width:31px;height:31px}.a2-ux-home .card .cta{font-size:.68rem}.a2-app-install-head{grid-template-columns:46px minmax(0,1fr)}.a2-app-install-head img{width:46px;height:46px}.a2-ux-home .grid-title-row{margin-top:11px}}
+@media(max-width:350px){.a2-ux-home .card{padding:8px;min-height:131px!important}.a2-ux-home .card h2{font-size:.87rem}.a2-ux-home .card p{font-size:.72rem}.a2-ux-home .intro h1{font-size:1.55rem}}
+@media(prefers-reduced-motion:reduce){.a2-ux-home .card{transition:none!important}}
+
+@media(max-width:720px){.a2-ux-home main.wrap{padding-top:8px}.a2-ux-home .intro{padding:10px 12px}.a2-ux-home .intro p{font-size:.87rem;line-height:1.35}.a2-ux-home .intro .buyer-card{padding:9px 10px;gap:8px}.a2-ux-home .intro .buyer-card p{font-size:.83rem}.a2-ux-home .intro .secondary-links{gap:7px;line-height:1.25}.a2-app-install-head img{width:48px;height:48px}.a2-app-install-head{grid-template-columns:48px minmax(0,1fr)}.a2-app-install{padding:8px 10px}.a2-app-install details{margin-top:5px;padding-top:5px}.a2-ux-home .card p{line-height:1.25}.a2-ux-home .card{min-height:130px!important}}
+
+/* Bloque instalable: columnas explícitas. El botón conserva anchura intrínseca. */
+#a2-app-install.a2-app-install{padding:10px 12px}
+#a2-app-install .a2-app-install-head{grid-template-columns:46px minmax(0,1fr) max-content;grid-template-areas:"icon copy action";gap:8px 12px;align-items:center}
+#a2-app-install .a2-app-install-head>img{grid-area:icon;width:46px;height:46px;align-self:center}
+#a2-app-install .a2-app-install-head>div{grid-area:copy;min-width:0}
+#a2-app-install #a2-install-button{grid-area:action;justify-self:end;align-self:center;white-space:nowrap;width:max-content;max-width:100%;margin:0;min-height:36px;padding:7px 12px;line-height:1.2;font-size:.81rem}
+#a2-app-install #a2-install-details:not([open]){display:none}
+#a2-app-install #a2-install-details>summary{display:none}
+#a2-app-install #a2-install-details[open]{margin:8px 0 0;padding-top:8px;border-top:1px solid #c0dfe5}
+#a2-app-install .a2-app-steps>div{padding:8px 10px}
+@media(max-width:480px){#a2-app-install.a2-app-install{padding:8px 10px}#a2-app-install .a2-app-install-head{grid-template-columns:42px minmax(0,1fr);grid-template-areas:"icon copy" ". action";gap:5px 9px}#a2-app-install .a2-app-install-head>img{width:42px;height:42px}#a2-app-install #a2-install-button{justify-self:start;min-height:34px;padding:6px 11px}#a2-app-install h2{margin-bottom:2px}#a2-app-install p{line-height:1.25}}

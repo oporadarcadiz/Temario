@@ -1,0 +1,32 @@
+{
+  "id": "/aulas/auxiliar/",
+  "name": "OpoRadarCádiz · Auxiliar Administrativo C2",
+  "short_name": "AUX C2",
+  "description": "Tu aula de preparación de Auxiliar Administrativo/a (C2). Seis modalidades de práctica para compradores autorizados.",
+  "lang": "es",
+  "start_url": "/aulas/auxiliar/",
+  "scope": "/aulas/auxiliar/",
+  "display": "standalone",
+  "theme_color": "#123154",
+  "background_color": "#EDF5FC",
+  "icons": [
+    {
+      "src": "assets/aula3-app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/aula3-app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/aula3-app-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

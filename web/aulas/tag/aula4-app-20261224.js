@@ -75,7 +75,7 @@
     btn.addEventListener('click',async()=>{
       if(preview()||!installEvent){details.open=!details.open;btn.setAttribute('aria-expanded',String(details.open));return;}
       const e=installEvent;installEvent=null;btn.disabled=true;
-      try{await e.prompt();const choice=await e.userChoice;if(choice.outcome==='accepted'){el('a2-app-note').textContent='Instalación solicitada. Busca el icono Aula 4 Radar en tu pantalla.';}else{details.open=true;}}catch{details.open=true;}finally{btn.disabled=false;refresh();}
+      try{await e.prompt();const choice=await e.userChoice;if(choice.outcome==='accepted'){el('a2-app-note').textContent='Instalación solicitada. Busca el icono TAG A1 en tu pantalla.';}else{details.open=true;}}catch{details.open=true;}finally{btn.disabled=false;refresh();}
     });
     details.addEventListener('toggle',()=>btn.setAttribute('aria-expanded',String(details.open)));
     submit.addEventListener('click',async()=>{
@@ -94,3 +94,4 @@
   }
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(typeof window==='undefined'?null:window);
+

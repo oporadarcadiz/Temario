@@ -5,7 +5,7 @@ const api = readFileSync(new URL('../../functions/aulas/subalterno/api/[[path]].
 // Permite ejecutar las pruebas también desde una copia aislada de la Function.
 const {onRequest} = await import('data:text/javascript;base64,'+Buffer.from(api).toString('base64'));
 const env={SUPABASE_URL:'https://synthetic.invalid',SUPABASE_SERVICE_ROLE_KEY:'server-test-only',SUPABASE_ANON_KEY:'anon-test-only'};
-const list=n=>Array.from({length:n},(_,i)=>({id:i}));
+const list=n=>Array.from({length:n},(_,i)=>({id:String(i)}));
 const catalogs={'te-explicamos':{explicaciones:list(175)},normativa:{fichas:list(220),tablas:list(32),comparaciones:list(16)}};
 test('F5/F6: anonimato, token inválido, usuario sin permiso, acceso activo y catálogo incompleto', async t=>{
   const original=globalThis.fetch;

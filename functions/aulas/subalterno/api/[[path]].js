@@ -208,8 +208,13 @@ function vista(q, conClave = false) {
   return conClave ? { ...base, respuesta: indexLetra(q.correcta), letraCorrecta: q.correcta } : base;
 }
 function barajar(a) { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
-function seleccionar({ temas = [], cantidad = 10, procedencia = 'AMBAS', evitar = false, vistos = new Set(), equilibrada = true }) {
+function esABCDValida(q) {
+  const ops = [q.a,q.b,q.c,q.d].map(v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('es'));
+  return ops.every(Boolean) && new Set(ops).size===4 && /^[ABCD]$/.test(String(q.correcta??'').trim().toUpperCase()) && (ops[3]!=='43' || q.id==='EP-SUB-T8-031') /* distractor D=43 legítimo cotejado con libro p.177; resto D=43 no apto para simulacro */;
+}
+function seleccionar({ temas = [], cantidad = 10, procedencia = 'AMBAS', evitar = false, vistos = new Set(), equilibrada = true, soloABCD = false }) {
   let pool = CATALOGO.slice();
+  if(soloABCD) pool=pool.filter(esABCDValida);
   if (temas.length) { const s = new Set(temas.map(Number)); pool = pool.filter((q) => s.has(q.tema_id)); }
   if (procedencia === 'EXAMEN_OFICIAL') pool = pool.filter((q) => q.origen_norm === 'EXAMEN_OFICIAL');
   if (procedencia === 'CREACION_PROPIA') pool = pool.filter((q) => q.origen_norm !== 'EXAMEN_OFICIAL');
@@ -456,8 +461,9 @@ async function crearSesion(ctx, u, body) {
       const prev = await sb(ctx, 'GET', 'aula2_progreso_pregunta', { query: `?select=pregunta_uid&user_id=eq.${safeUser(u)}&limit=2000` });
       for (const r of prev || []) vistos.add(r.pregunta_uid);
     }
-    preguntas = seleccionar({ temas, cantidad, procedencia, evitar, vistos, equilibrada: body.seleccion !== 'azar' });
+    preguntas = seleccionar({ temas, cantidad, procedencia, evitar, vistos, equilibrada: body.seleccion !== 'azar', soloABCD: modo==='simulacro' });
   }
+  if(modo==='simulacro'&&preguntas.length!==cantidad) throw err(400,'BANCO_INSUFICIENTE','No hay suficientes preguntas con cuatro alternativas válidas para esos filtros. Elige menos preguntas o más temas.');
   if (!preguntas.length) throw err(400, 'SIN_PREGUNTAS', 'No hay preguntas disponibles con esos filtros.');
   // Cargar el test existente, responder y finalizar no consumen el cupo.
   // El límite se comprueba antes de abandonar cualquier sesión anterior.
