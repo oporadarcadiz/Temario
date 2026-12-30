@@ -46,3 +46,11 @@
   Referrer-Policy: no-referrer
 /aulas/auxiliar/aula3-manifest-20261224.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
+
+# Dosieres editoriales públicos, exclusivamente los cuatro autorizados.
+/muestras/*
+  Content-Type: application/pdf
+  Content-Disposition: attachment
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=300

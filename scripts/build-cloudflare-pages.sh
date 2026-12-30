@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # OpoRadarCádiz: compilación pública para Cloudflare Pages.
-# Publicación por lista positiva: ningún PDF, SQL, juego prémium, archivo interno ni secreto.
+# Publicación por lista positiva: solo cuatro dosieres PDF públicos aprobados; ningún PDF privado, SQL, juego prémium, archivo interno ni secreto.
 set -euo pipefail
 OUT=".cloudflare-dist"
 rm -rf "$OUT"
@@ -45,6 +45,18 @@ for name in content-sources.json convocatorias.json favicon.svg identidad-oporad
   test -f "web/assets/$name"
   cp "web/assets/$name" "$OUT/assets/$name"
 done
+# Colección Libro Test: exclusivamente portadas frontales y dosieres gratuitos.
+for name in libro-test-aux-c2-portada.webp libro-test-tag-a1-portada.webp libro-test-sas-c2-portada.webp; do
+  test -f "web/assets/$name"
+  cp "web/assets/$name" "$OUT/assets/$name"
+done
+mkdir -p "$OUT/muestras"
+for name in muestra-subalterno.pdf muestra-aux-c2.pdf muestra-tag-a1.pdf muestra-sas-c2.pdf; do
+  test -f "web/muestras/$name"
+  test "$(head -c 5 "web/muestras/$name")" = '%PDF-'
+  cp "web/muestras/$name" "$OUT/muestras/$name"
+done
+test "$(find "$OUT/muestras" -type f | wc -l)" -eq 4
 cp web/aulas/index.html "$OUT/aulas/index.html"
 cp web/aulas/tema-1/index.html "$OUT/aulas/tema-1/index.html"
 
@@ -105,6 +117,7 @@ rm -f "$OUT/aulas/subalterno/tests-por-temas/server-preview.mjs" \
 cp functions/package.json "$OUT/functions/package.json"
 # Únicamente el dosier gratuito aprobado, embebido en una función de descarga.
 cp functions/descargar-muestra.js "$OUT/functions/descargar-muestra.js"
+cp functions/descargar-muestra-subalterno.js "$OUT/functions/descargar-muestra-subalterno.js"
 cp functions/contar-clic-amazon.js "$OUT/functions/contar-clic-amazon.js"
 mkdir -p "$OUT/functions/aulas/subalterno/api"
 cp "functions/aulas/subalterno/api/[[path]].js" "$OUT/functions/aulas/subalterno/api/[[path]].js"
@@ -184,7 +197,7 @@ HTML404
 for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/aula2-client.js aulas/subalterno/aula2-theme.css aulas/subalterno/catalogo-publico.json aulas/subalterno/solicitud-acceso.html aulas/subalterno/revision-solicitudes.html aulas/subalterno/revision-solicitudes.js aulas/subalterno/tests-por-temas/index.html aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/supuestos-practicos/index.html aulas/subalterno/supuestos-practicos/practico.js aulas/subalterno/supuestos-practicos/practico.css aulas/subalterno/mis-errores/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/te-explicamos/acceso-privado-v1.js aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/acceso-privado-v1.js aulas/subalterno/assets/marca-faro-dorado.jpg functions/package.json 'functions/aulas/subalterno/api/[[path]].js' robots.txt sitemap.xml _headers _redirects 404.html; do
   test -f "$OUT/$required"
 done
-if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then
+if find "$OUT" -type f ! -path "$OUT/muestras/muestra-subalterno.pdf" ! -path "$OUT/muestras/muestra-aux-c2.pdf" ! -path "$OUT/muestras/muestra-tag-a1.pdf" ! -path "$OUT/muestras/muestra-sas-c2.pdf" \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then
   echo "ERROR: se ha incluido un archivo interno o privado" >&2
   exit 1
 fi
