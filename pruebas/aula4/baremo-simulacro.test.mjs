@@ -52,7 +52,7 @@ globalThis.fetch=async (input,init={})=>{
 // Harness DOM mínimo: ejecuta el script activo de la página y el backend actual
 // por sus rutas reales. No usa un navegador porque no hay binario Chromium instalado.
 const html=await fs.readFile(resolve(root,'../../web/aulas/tag/simulacros/index.html'),'utf8');
-assert.match(html,/src="\.\/simulacros-ux20261223\.js\?v=nota-20261228"/);
+assert.match(html,/src="\.\/simulacros-ux20261223\.js\?v=reservas-20261230"/);
 assert.match(html,/value="50" checked/);
 const storage=new Map();
 function makeDOM(){

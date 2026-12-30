@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es" data-base="/aulas/auxiliar">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Supuestos prácticos · AUX C2 · OpoRadarCádiz</title>
+<link rel="stylesheet" href="practicos.css"><script src="../aula3-client.js"></script><script type="module" src="practicos.js"></script></head>
+<body>
+<header class="top"><a href="../" aria-label="Volver a mi aula"><img src="../assets/marca-faro-dorado.jpg" alt=""> <span>OpoRadar Cádiz<small>Mi Radar · AUX C2</small></span></a><div class="topactions"><span class="badge">Ficha 7</span><button type="button" class="secondary logout" id="logout" hidden>Cerrar sesión</button></div></header>
+<main class="wrap">
+<nav aria-label="Miga de pan"><a href="../">Mi aula</a> / Supuestos prácticos</nav>
+<section class="hero"><span class="badge">Tercer ejercicio</span><h1>Supuestos prácticos</h1><p>Entrena situaciones reales de trabajo administrativo, redacta documentos y practica informática.</p></section>
+<aside class="notice" id="intro-notice"><strong>Entrenamiento propio, no examen oficial.</strong> Las bases permiten cuestionario escrito o uso de ordenador. El tribunal aún debe concretar formato y criterios. Práctica de hasta 60 minutos. Nota objetiva de 0 a 10; referencia de superación 5. Las tareas abiertas se comparan con una respuesta modelo y no se autocalifican. <a href="https://sede.dipucadiz.es/edictos/edicto/descargar-documento.action?idDocu=214814" target="_blank" rel="noopener noreferrer">Bases oficiales ↗</a></aside>
+<p id="status" role="status">Comprobando acceso…</p>
+<section id="setup" class="panel" hidden><h2>¿Qué quieres entrenar?</h2>
+<p class="muted">Usa exclusivamente datos ficticios. El borrador se conserva en esta pestaña hasta que entregues, caduque o cierres sesión.</p>
+<div class="choices"><button id="complete" class="primary">Simulación mixta · 60 min</button><button id="resume" class="secondary" hidden>Continuar práctica pendiente</button></div>
+<h3>Casos individuales · 30 min</h3><div id="catalogue" class="catalogue"></div></section>
+<section id="exam" class="panel" hidden><div class="examtop"><div><h2 id="caseTitle"></h2><p id="casePos"></p><small class="muted">Práctica orientativa</small></div><div class="clock"><small>Tiempo restante</small><strong id="clock" role="timer" aria-live="off"></strong></div></div>
+<div id="scenario"></div><div id="form"></div><div class="actions"><button id="prev" class="secondary">← Caso anterior</button><button id="next" class="secondary">Caso siguiente →</button><button id="submit" class="primary">Entregar y corregir</button><button id="cancel" class="secondary">Abandonar práctica</button></div><p id="saved" role="status" class="muted"></p></section>
+<section id="result" class="panel" hidden><h2>Resultado de práctica</h2><p id="score" class="score"></p><p id="summary"></p><p class="notice">La nota se calcula únicamente con las tareas objetivas, sin penalización de errores en esta práctica. No es una nota oficial ni mide por sí sola el tercer ejercicio. Lee las respuestas modelo y revisa tus tareas abiertas.</p><div id="review"></div><button id="again" class="primary">Hacer otra práctica</button></section>
+</main><footer><a href="../">Volver a AUX C2</a> · OpoRadar Cádiz</footer></body></html>

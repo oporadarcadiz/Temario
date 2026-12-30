@@ -37,7 +37,8 @@
           <label class="size"><input type="radio" name="tamano" value="40"><span><strong>40 preguntas</strong><small>40 minutos · Práctica media</small></span></label>
           <label class="size"><input type="radio" name="tamano" value="50" checked><span><strong>50 preguntas</strong><small>60 minutos · Formato de convocatoria</small></span></label>
         </fieldset>
-        <div class="smallprint"><strong>Reglas de práctica:</strong> preguntas repartidas entre temas cuando el catálogo lo permite, sin repetirlas. Las bases permiten hasta cinco reservas, solo para sustituir preguntas anuladas; aquí no se simulan anulaciones. No verás las respuestas correctas hasta terminar. Al agotarse el tiempo se corregirá lo que hayas guardado.</div>
+        <div class="smallprint"><strong>Reglas de práctica:</strong> preguntas repartidas entre temas cuando el catálogo lo permite, sin repetirlas. Las bases permiten hasta cinco reservas, solo para sustituir preguntas anuladas. Elige abajo si quieres practicar cómo funciona esa sustitución. No verás las respuestas correctas hasta terminar. Al agotarse el tiempo se corregirá lo que hayas guardado.</div>
+        <label class="size"><input type="checkbox" id="reservasTAG"><span><strong>Entrenar reservas y anulaciones</strong><small>Solo en el simulacro de 50 preguntas: cinco reservas de práctica dentro de los mismos 60 minutos. El servidor simula entre 0 y 5 anulaciones al azar, las revela al corregir y sustituye por orden. Solo se puntúan 50. No son anulaciones ni reservas oficiales. Se guarda la nota en tu historial; este entrenamiento no modifica tus errores ni rachas de estudio.</small></span></label>
         <button id="empezar" class="primary" disabled>Empezar simulacro →</button>
       </div>
       <aside class="panel side" aria-labelledby="resumen-title"><h2 id="resumen-title">Tu sesión</h2>
@@ -63,12 +64,12 @@
 
     <section id="resultados" class="panel results" hidden aria-labelledby="resultadoTitulo"><span class="eyebrow">Simulacro terminado</span><h2 id="resultadoTitulo" tabindex="-1">Resultado</h2><p id="notaTAG" class="nota-tag" role="status" aria-live="polite"></p><p id="estadoTAG" class="note"></p><p class="muted" id="resumenResultado"></p><div class="result-stats"><div><strong id="aciertos">0</strong><span>Aciertos</span></div><div><strong id="fallos">0</strong><span>Fallos</span></div><div><strong id="blancos">0</strong><span>En blanco</span></div></div>
       <p id="avisoResultado" class="note">Resultado de práctica, no constituye una calificación oficial ni garantiza plaza o inclusión en la bolsa.</p>
-      <div class="review-controls" role="group" aria-label="Filtrar corrección"><button data-revision="todas" aria-pressed="true">Todas</button><button data-revision="fallos" aria-pressed="false">Fallos</button><button data-revision="blancos" aria-pressed="false">En blanco</button><button data-revision="aciertos" aria-pressed="false">Aciertos</button></div>
+      <p id="detalleReservasTAG" class="note" hidden></p><div class="review-controls" role="group" aria-label="Filtrar corrección"><button data-revision="todas" aria-pressed="true">Todas</button><button data-revision="fallos" aria-pressed="false">Fallos</button><button data-revision="blancos" aria-pressed="false">En blanco</button><button data-revision="aciertos" aria-pressed="false">Aciertos</button></div>
       <div id="revision" class="review"></div><p id="revisionVacia" class="muted" hidden>No hay preguntas en esta categoría.</p>
       <button id="nuevo" class="primary">Preparar otro simulacro →</button>
     </section>
     <p class="footer-note">OpoRadarCádiz · Simulacros</p>
   </main>
-  <script type="module" src="./simulacros-ux20261223.js?v=nota-20261228"></script>
+  <script type="module" src="./simulacros-ux20261223.js?v=reservas-20261230"></script>
 </body>
 </html>

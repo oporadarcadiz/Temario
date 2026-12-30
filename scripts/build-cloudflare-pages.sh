@@ -68,6 +68,12 @@ for dir in tests-por-temas tests-aleatorios simulacros mis-errores; do
   mkdir -p "$OUT/aulas/subalterno/$dir"
   cp -R "web/aulas/subalterno/$dir/." "$OUT/aulas/subalterno/$dir/"
 done
+# Ficha 7 · solo interfaz, nunca los JSON de supuestos o claves.
+mkdir -p "$OUT/aulas/subalterno/supuestos-practicos"
+for name in index.html practico.css practico.js; do
+  test -f "web/aulas/subalterno/supuestos-practicos/$name"
+  cp "web/aulas/subalterno/supuestos-practicos/$name" "$OUT/aulas/subalterno/supuestos-practicos/$name"
+done
 # Las fichas 5 y 6 cargan su material desde rutas autenticadas. Solo se
 # despliegan los recursos de interfaz, nunca sus catálogos JSON.
 for dir in te-explicamos normativa; do
@@ -158,7 +164,7 @@ cat > "$OUT/404.html" <<'HTML404'
 HTML404
 
 # Fallar cerrando el build ante ausencias inesperadas.
-for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/aula2-client.js aulas/subalterno/aula2-theme.css aulas/subalterno/catalogo-publico.json aulas/subalterno/solicitud-acceso.html aulas/subalterno/revision-solicitudes.html aulas/subalterno/revision-solicitudes.js aulas/subalterno/tests-por-temas/index.html aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/mis-errores/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/te-explicamos/acceso-privado-v1.js aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/acceso-privado-v1.js aulas/subalterno/assets/marca-faro-dorado.jpg functions/package.json 'functions/aulas/subalterno/api/[[path]].js' robots.txt sitemap.xml _headers _redirects 404.html; do
+for required in index.html estudiar.html convocatorias.html assets/preguntas.json assets/subalterno.json aulas/subalterno/index.html aulas/subalterno/aula2-client.js aulas/subalterno/aula2-theme.css aulas/subalterno/catalogo-publico.json aulas/subalterno/solicitud-acceso.html aulas/subalterno/revision-solicitudes.html aulas/subalterno/revision-solicitudes.js aulas/subalterno/tests-por-temas/index.html aulas/subalterno/tests-aleatorios/index.html aulas/subalterno/simulacros/index.html aulas/subalterno/supuestos-practicos/index.html aulas/subalterno/supuestos-practicos/practico.js aulas/subalterno/supuestos-practicos/practico.css aulas/subalterno/mis-errores/index.html aulas/subalterno/te-explicamos/index.html aulas/subalterno/te-explicamos/acceso-privado-v1.js aulas/subalterno/normativa/index.html aulas/subalterno/normativa/app.js aulas/subalterno/normativa/styles.css aulas/subalterno/normativa/acceso-privado-v1.js aulas/subalterno/assets/marca-faro-dorado.jpg functions/package.json 'functions/aulas/subalterno/api/[[path]].js' robots.txt sitemap.xml _headers _redirects 404.html; do
   test -f "$OUT/$required"
 done
 if find "$OUT" -type f \( -iname '*.pdf' -o -iname '*.sql' -o -iname '*.md' -o -iname '*.ts' -o -iname '*.cjs' -o -iname '*.zip' -o -iname '*.env' \) | grep -q .; then

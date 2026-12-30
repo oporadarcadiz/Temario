@@ -110,7 +110,7 @@ function renderMeta() {
 
 function renderStats(model) {
   const p = state.progreso || {};
-  const sesiones=p.sesiones||[];
+  const sesiones=(p.sesiones||[]).filter(s=>!s.reservasPractica);
   const intentos = Number(p.intentos ?? sesiones.reduce((n,x)=>n+Number(x.cantidad??x.resumen?.totalPreguntas??0),0));
   const aciertos = Number(p.aciertos ?? sesiones.reduce((n,x)=>n+Number(x.aciertos??x.resumen?.aciertos??0),0));
   const pct = intentos > 0 ? Math.round((aciertos / intentos) * 100) : null;
@@ -269,10 +269,10 @@ function renderHistorial(model) {
     return `
       <div class="history-item">
         <div>
-          <p class="history-title">${escapeHtml(formatModo(s.modo))} · ${escapeHtml(s.estado || '')}</p>
+          <p class="history-title">${escapeHtml(s.reservasPractica?'Simulacro · Reservas (práctica didáctica)':formatModo(s.modo))} · ${escapeHtml(s.estado || '')}</p>
           <div class="history-meta">${escapeHtml(formatFecha(s.fechaInicio || s.fechaFin || s.finalizadoAt))} · ${total} preguntas · ${errores} errores · ${blancas} en blanco</div>
         </div>
-        <div class="history-score">${pct}%</div>
+        <div class="history-score">${s.reservasPractica?(Number.isFinite(s.puntosTAG)?escapeHtml(new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}).format(s.puntosTAG))+' / 50 puntos':'Nota no disponible'):pct+'%'}</div>
       </div>`;
   }).join('');
 }

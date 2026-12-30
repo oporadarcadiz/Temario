@@ -277,6 +277,73 @@ function seleccionar({ temas = [], cantidad = 10, procedencia = 'AMBAS', evitar 
   return barajar(frescas).slice(0, cantidad);
 }
 
+/* ---- Reservas didácticas TAG ----
+   50 ordinarias + 5 reservas de práctica. No son reservas de un examen oficial
+   ni se decide una anulación por haber fallado o dejado en blanco la pregunta.
+   El plan se fija en el servidor al crear el intento, no se revela hasta el cierre.
+   No hay cambios en los identificadores, claves ni en el esquema de datos. */
+function planReservasTAG(s) {
+  const plan=s.resumen?.reservasTAG;
+  if(plan===undefined) return null;
+  const uids=s.preguntas_uid||[];
+  if(s.modo!=='simulacro'||plan?.version!==1||s.cantidad_solicitada!==50||uids.length!==55||new Set(uids).size!==55||
+     !Array.isArray(plan.anuladas)||plan.anuladas.length>5||new Set(plan.anuladas).size!==plan.anuladas.length||
+     plan.anuladas.some(n=>!Number.isInteger(n)||n<1||n>50))
+    throw err(503,'RESERVAS_NO_VALIDAS','No se ha podido confirmar el plan de reservas del simulacro.');
+  const anuladas=plan.anuladas.slice().sort((a,b)=>a-b);
+  return {version:1,anuladas,
+    sustituciones:anuladas.map((ordinaria,i)=>({ordinaria,reserva:51+i})),
+    reservasNoUtilizadas:Array.from({length:5-anuladas.length},(_,i)=>51+anuladas.length+i)};
+}
+function puntuablesTAG(s) {
+  const plan=planReservasTAG(s),uids=s.preguntas_uid||[];
+  if(!plan) return uids;
+  const anuladas=new Set(plan.anuladas);
+  return uids.slice(0,50).filter((_,i)=>!anuladas.has(i+1)).concat(uids.slice(50,50+anuladas.size));
+}
+function resumenSesionTAG(s,intentos) {
+  const base=resumenDe(intentos);
+  if(s.modo==='simulacro'){
+    base.puntosTAG=Math.max(0,(4*base.aciertos-base.errores)/4);
+    base.aptoTAG=base.total===50?base.puntosTAG>=25:null;
+  }
+  const plan=planReservasTAG(s);
+  if(plan) base.reservasTAG=plan;
+  return base;
+}
+// Snapshot privado de las 50 puntuables. Guarda elecciones y resultado
+// derivado (acierto/error/blanco), nunca la letra correcta del banco.
+// Una sesión ya finalizada solo se puede leer, no reconstruir del borrador.
+function snapshotReservasTAG(s) {
+  const plan=planReservasTAG(s);
+  const items=s.resumen?.intentosTAG;
+  const uids=puntuablesTAG(s);
+  const valido=plan&&s.estado==='FINALIZADA'&&Array.isArray(items)&&items.length===50&&
+    items.every((it,i)=>it&&Object.keys(it).sort().join(',')==='pregunta_uid,respuesta,resultado'&&
+      it.pregunta_uid===uids[i]&&(it.respuesta===null?it.resultado==='BLANCO':
+      typeof it.respuesta==='string'&&/^[ABCD]$/.test(it.respuesta)&&['ACIERTO','ERROR'].includes(it.resultado)));
+  if(!valido) throw err(503,'RESULTADO_NO_VALIDO','No se ha podido confirmar el resultado guardado del simulacro.');
+  const calculado=resumenSesionTAG(s,items);
+  for(const k of ['total','aciertos','errores','fallos','blancos','puntuacion','nota','notaSobre10','puntosTAG','aptoTAG'])
+    if(calculado[k]!==s.resumen[k])throw err(503,'RESULTADO_NO_VALIDO','No se ha podido confirmar el resultado guardado del simulacro.');
+  return items;
+}
+function resumenPublicoTAG(s) {
+  if(planReservasTAG(s))return s.estado==='FINALIZADA'?resumenSesionTAG(s,snapshotReservasTAG(s)):{};
+  return s.resumen||{};
+}
+async function intentosSesion(ctx,u,s) {
+  return planReservasTAG(s)?(s.estado==='FINALIZADA'?snapshotReservasTAG(s):[]):getIntentos(ctx,u,s.id);
+}
+function ordenDetalleReservas(s,detalle) {
+  if(!planReservasTAG(s)) return detalle;
+  if(detalle.length!==50)throw err(503,'RESULTADO_NO_VALIDO','No se han podido recuperar las 50 preguntas puntuables del resultado guardado.');
+  const numeracion=new Map(s.preguntas_uid.map((id,i)=>[id,i+1]));
+  return detalle.map(q=>{
+    const incoherente=q.resultado==='ACIERTO'?q.opcion!==q.respuesta:q.resultado==='ERROR'?q.opcion===q.respuesta:false;
+    return {...q,...(incoherente?{respuesta:null,letraCorrecta:null,explicacion:'',explicacionEstado:'PENDIENTE'}:{}),posicionSimulacro:numeracion.get(q.id)};
+  }).sort((a,b)=>a.posicionSimulacro-b.posicionSimulacro);
+}
 /* ---- Sesiones y corrección ---- */
 const getSesion = (ctx, u, id) => sb(ctx, 'GET', 'aula4_test_sesion', { query: `?select=*&id=eq.${encodeURIComponent(id)}&user_id=eq.${safeUser(u)}&limit=1` }).then((r) => r?.[0] || null);
 const getIntentos = (ctx, u, id) => sb(ctx, 'GET', 'aula4_test_intento', { query: `?select=*&sesion_id=eq.${encodeURIComponent(id)}&user_id=eq.${safeUser(u)}&order=respondida_en.asc` });
@@ -342,7 +409,8 @@ async function abandonarSesion(ctx, u, s) {
 // Fichas 2, 3 y 4: agrupar las operaciones REST del cierre dentro del presupuesto de
 // subpeticiones de Pages. Mantiene las claves únicas, permisos y formatos existentes.
 async function finalizarPorLotes(ctx, u, s, borrador) {
-  const filas = (s.preguntas_uid || []).flatMap(uid => {
+  const puntuables=puntuablesTAG(s);
+  const filas = puntuables.flatMap(uid => {
     const q = POR_ID.get(uid);
     if (!q) return [];
     const v = borrador[uid];
@@ -356,8 +424,25 @@ async function finalizarPorLotes(ctx, u, s, borrador) {
       finalizacion_id: null
     }];
   });
-  if (filas.length !== (s.preguntas_uid || []).length || !filas.length)
+  if (filas.length !== puntuables.length || !filas.length)
     throw err(503, 'BANCO_NO_DISPONIBLE', 'No se han recuperado todas las preguntas del test.');
+  if(planReservasTAG(s)) {
+    const items=filas.map(({pregunta_uid,respuesta,resultado})=>({pregunta_uid,respuesta,resultado}));
+    const resumen={...resumenSesionTAG(s,items),intentosTAG:items};
+    // Un solo PATCH condicional guarda los 50 registros, el resultado y
+    // el cierre. Quien pierde la carrera solo lee al ganador persistido.
+    // No escribe intentos/progreso en tablas comunes ni necesita SQL nueva.
+    if(!Number.isSafeInteger(s.version)||s.version<1)throw err(503,'RESERVAS_NO_VALIDAS','No se ha podido confirmar la versión de la sesión.');
+    const filtroVersion='&version=eq.'+s.version;
+    const cerradas=await sb(ctx,'PATCH','aula4_test_sesion',{
+      query:`?id=eq.${encodeURIComponent(s.id)}&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO${filtroVersion}`,
+      body:{estado:'FINALIZADA',finalizada_en:new Date().toISOString(),resumen,borrador:{},version:s.version+1},
+      prefer:'return=representation'
+    });
+    const ganador=cerradas?.[0]||await getSesion(ctx,u,s.id);
+    if(ganador?.estado!=='FINALIZADA')throw err(409,'SESION_ACTUALIZADA','La sesión cambió durante el cierre. Reintenta para recuperar las últimas respuestas guardadas.');
+    return snapshotReservasTAG(ganador);
+  }
   await sb(ctx, 'POST', 'aula4_test_intento', {
     query: '?on_conflict=sesion_id,pregunta_uid', body: filas,
     prefer: 'resolution=ignore-duplicates,return=minimal'
@@ -394,7 +479,7 @@ async function finalizarPorLotes(ctx, u, s, borrador) {
 
 async function finalizar(ctx, u, s, { respuestas = null } = {}) {
   if (!['EN_CURSO','FINALIZADA'].includes(s.estado)) throw err(409, 'SESION_NO_ACTIVA', 'Sesión no disponible.');
-  if (s.estado === 'FINALIZADA') return getIntentos(ctx, u, s.id);
+  if (s.estado === 'FINALIZADA') return intentosSesion(ctx, u, s);
   const borrador = { ...(s.borrador || {}) };
   if (s.modo !== 'simulacro' && respuestas && typeof respuestas === 'object') for (const [k, v] of Object.entries(respuestas)) if (v !== null && v !== undefined && v !== '') borrador[k] = v;
   if (['test_aleatorio','simulacro','repaso_errores'].includes(s.modo)) return finalizarPorLotes(ctx, u, s, borrador);
@@ -434,7 +519,8 @@ function detalleDe(intentos, explicaciones = new Map()) {
 /* ---- Formatos de respuesta compatibles con las seis fichas ---- */
 function sesionAula(s, { final = false } = {}) {
   const uids = s.preguntas_uid || [];
-  const preguntas = uids.map((id) => POR_ID.get(id)).filter(Boolean).map((q) => vista(q, final));
+  const plan=planReservasTAG(s);
+  const preguntas = (final&&plan?puntuablesTAG(s):uids).map((id) => POR_ID.get(id)).filter(Boolean).map((q) => vista(q, final));
   const base = {
     id: s.id, estado: final ? 'FINALIZADA' : ['test_aleatorio','simulacro','repaso_errores'].includes(s.modo) && s.estado !== 'EN_CURSO' ? s.estado : 'ABIERTA',
     modo: s.modo === 'test_aleatorio' ? 'test' : s.modo,
@@ -445,7 +531,8 @@ function sesionAula(s, { final = false } = {}) {
     preguntas, borrador: s.borrador || {}
   };
   if (s.expira_en) base.expiraAt = s.expira_en;
-  if (final) Object.assign(base, resumenDe(s.resumen ? [] : []), { resumen: s.resumen || {} });
+  if (final) Object.assign(base, resumenDe(s.resumen ? [] : []), { resumen: resumenPublicoTAG(s) });
+  if(plan){base.reservasPractica=true;base.cantidad=50;base.total=50;if(final){base.reservasTAG=plan;base.borrador={};}}
   return base;
 }
 function sesionF1(s, intentos = []) {
@@ -484,9 +571,12 @@ async function crearSesion(ctx, u, body) {
   const temas = Array.isArray(body.temas) ? body.temas.map(Number) : (body.temaId ? [Number(body.temaId)] : []);
   if(temas.some(t=>!Number.isInteger(t)||t<1||t>35)) throw err(400,'TEMA_NO_VALIDO','Tema no válido.');
   const cantidad = Math.max(1, Math.min(60, Number(body.cantidad || 10) | 0));
+  const reservasPractica=body.reservasPractica===true;
+  if(reservasPractica&&(modo!=='simulacro'||cantidad!==50))throw err(400,'RESERVAS_NO_VALIDAS','El entrenamiento de reservas está disponible solo en el formato completo de 50 preguntas.');
+  const cantidadBanco=reservasPractica?55:cantidad;
   const procedencia = ['EXAMEN_OFICIAL', 'CREACION_PROPIA'].includes(String(body.procedencia || '').toUpperCase()) ? String(body.procedencia).toUpperCase() : 'AMBAS';
   const evitar = body.evitarRepetidas !== false;
-  const modoCorreccion = body.modoCorreccion === 'GUIADO' ? 'GUIADO' : (modo === 'simulacro' || body.examen === true || body.modoCorreccion === 'EXAMEN' ? 'EXAMEN' : (['EXAMEN'].includes(String(body.modo || '').toUpperCase()) ? 'EXAMEN' : 'GUIADO'));
+  const modoCorreccion = reservasPractica ? 'EXAMEN' : body.modoCorreccion === 'GUIADO' ? 'GUIADO' : (modo === 'simulacro' || body.examen === true || body.modoCorreccion === 'EXAMEN' ? 'EXAMEN' : (['EXAMEN'].includes(String(body.modo || '').toUpperCase()) ? 'EXAMEN' : 'GUIADO'));
 
   let preguntas;
   if (modo === 'repaso_errores') {
@@ -504,9 +594,9 @@ async function crearSesion(ctx, u, body) {
       const prev = await sbAll(ctx,'aula4_progreso_pregunta', `?select=pregunta_uid&user_id=eq.${safeUser(u)}&order=pregunta_uid.asc`);
       for (const r of prev || []) vistos.add(r.pregunta_uid);
     }
-    preguntas = seleccionar({ temas, cantidad, procedencia, evitar, vistos, equilibrada: body.seleccion !== 'azar', soloABCD: modo==='simulacro' });
+    preguntas = seleccionar({ temas, cantidad:cantidadBanco, procedencia, evitar, vistos, equilibrada: body.seleccion !== 'azar', soloABCD: modo==='simulacro' });
   }
-  if(modo==='simulacro'&&preguntas.length!==cantidad) throw err(400,'BANCO_INSUFICIENTE','No hay suficientes preguntas con cuatro alternativas válidas para esos filtros. Elige menos preguntas o más temas.');
+  if(modo==='simulacro'&&preguntas.length!==cantidadBanco) throw err(400,'BANCO_INSUFICIENTE','No hay suficientes preguntas con cuatro alternativas válidas para esos filtros. Elige menos preguntas o más temas.');
   if (!preguntas.length) throw err(400, 'SIN_PREGUNTAS', 'No hay preguntas disponibles con esos filtros.');
   // Cargar el test existente, responder y finalizar no consumen el cupo.
   // El límite se comprueba antes de abandonar cualquier sesión anterior.
@@ -518,10 +608,10 @@ async function crearSesion(ctx, u, body) {
   const duracion = modo==='simulacro' && cantidad===50 ? 60 : Math.max(1, Math.min(60, Number(body.duracionMinutos || cantidad) | 0));
   const payload = {
     user_id: u.userId, modo, modo_correccion: modoCorreccion, estado: 'EN_CURSO',
-    temas, procedencia, cantidad_solicitada: preguntas.length,
+    temas, procedencia, cantidad_solicitada: reservasPractica?50:preguntas.length,
     preguntas_uid: preguntas.map((q) => q.id), cursor: 0, version: 1,
     creada_en: new Date(ahora).toISOString(), actualizada_en: new Date(ahora).toISOString(),
-    resumen: null, borrador: {},
+    resumen: reservasPractica?{reservasTAG:{version:1,anuladas:barajar(Array.from({length:50},(_,i)=>i+1)).slice(0,Math.floor(Math.random()*6)).sort((a,b)=>a-b)}}:null, borrador: {},
     expira_en: modo === 'simulacro' ? new Date(ahora + duracion * 60000).toISOString() : null
   };
   await sb(ctx, 'PATCH', 'aula4_test_sesion', {
@@ -902,7 +992,7 @@ async function handle(ctx) {
     const sesiones = await sb(ctx, 'GET', 'aula4_test_sesion', { query: `?select=id,modo,modo_correccion,estado,temas,cantidad_solicitada,creada_en,finalizada_en,resumen&user_id=eq.${safeUser(u)}&order=creada_en.desc&limit=200` });
     const historial = (sesiones || []).filter((s) => s.estado === 'FINALIZADA').map((s) => ({
       id: s.id, modo: s.modo === 'test_aleatorio' ? 'test' : s.modo,
-      cantidad: s.cantidad_solicitada, finalizadoAt: s.finalizada_en,
+      cantidad: s.cantidad_solicitada, finalizadoAt: s.finalizada_en, ...(s.modo==='simulacro'&&s.resumen?.reservasTAG?.version===1?{reservasPractica:true,puntosTAG:s.resumen.puntosTAG}:{}),
       aciertos: s.resumen?.aciertos || 0, fallos: s.resumen?.fallos || 0, errores: s.resumen?.errores || 0,
       blancos: s.resumen?.blancos || 0, puntuacion: s.resumen?.puntuacion || 0
     }));
@@ -979,13 +1069,15 @@ async function handle(ctx) {
   }
 
   if (p === '/sesion' && method === 'POST') {
-    const s = await crearSesion(ctx, u, await req.json().catch(() => ({})));
+    const body=await req.json().catch(() => ({}));
+    if(body.reservasPractica===true)throw err(400,'RESERVAS_NO_VALIDAS','Abre la ficha de simulacros.');
+    const s = await crearSesion(ctx, u, body);
     const intentos = await getIntentos(ctx, u, s.id);
     return ok({ sesion: sesionF1(s, intentos), abandonadas: [], aviso: '' });
   }
   if (p === '/sesion/activa' && method === 'GET') {
     const filas = await sb(ctx, 'GET', 'aula4_test_sesion', { query: `?select=*&user_id=eq.${safeUser(u)}&estado=eq.EN_CURSO&order=creada_en.desc&limit=1` });
-    if (!filas?.[0]) return ok({ sesion: null });
+    if (!filas?.[0]||planReservasTAG(filas[0])) return ok({ sesion: null });
     return ok({ sesion: await recuperarF1(ctx, filas[0], await getIntentos(ctx, u, filas[0].id)) });
   }
 
@@ -996,10 +1088,10 @@ async function handle(ctx) {
     const accion = m[2] || '';
 
     if (!accion && method === 'GET') {
-      const intentos = await getIntentos(ctx, u, s.id);
+      const intentos = await intentosSesion(ctx, u, s);
       if (s.estado === 'FINALIZADA') {
         const explicaciones = await explicacionesPorUid(ctx, intentos.map(i => i.pregunta_uid));
-        return ok({ sesion: { ...sesionAula(s, { final: true }), aciertos: s.resumen?.aciertos || 0, fallos: s.resumen?.fallos || 0, blancos: s.resumen?.blancos || 0, resumen: s.resumen || {}, preguntas: detalleDe(intentos, explicaciones) } });
+        return ok({ sesion: { ...sesionAula(s, { final: true }), aciertos: s.resumen?.aciertos || 0, fallos: s.resumen?.fallos || 0, blancos: s.resumen?.blancos || 0, resumen: resumenPublicoTAG(s), preguntas: ordenDetalleReservas(s,detalleDe(intentos, explicaciones)) } });
       }
       return ok({ sesion: sesionAula(s), servidorAt: new Date().toISOString() });
     }
@@ -1014,13 +1106,18 @@ async function handle(ctx) {
       const uid = String(body.preguntaId || body.idPregunta || body.pregunta_uid || '').trim();
       if (!uid || !(s.preguntas_uid || []).includes(uid)) throw err(400, 'PREGUNTA_NO_VALIDA', 'Pregunta no válida para esta sesión.');
       const v = body.opcion;
+      if(planReservasTAG(s)&&v!==null&&(!Number.isInteger(v)||v<0||v>3))throw err(400,'OPCION_NO_VALIDA','Selecciona una de las cuatro opciones o deja en blanco.');
       const borrador = { ...(s.borrador || {}) };
       if (v === null || v === undefined || v === '') delete borrador[uid]; else borrador[uid] = v;
-      await sb(ctx, 'PATCH', 'aula4_test_sesion', { query: `?id=eq.${encodeURIComponent(s.id)}&user_id=eq.${safeUser(u)}`, body: { borrador, cursor: Number(body.cursor || 0), actualizada_en: new Date().toISOString() }, prefer: 'return=minimal' });
+      const entrenamiento=planReservasTAG(s);
+      if(entrenamiento&&(!Number.isSafeInteger(s.version)||s.version<1))throw err(503,'RESERVAS_NO_VALIDAS','No se ha podido confirmar la versión de la sesión.');
+      const guardado=await sb(ctx, 'PATCH', 'aula4_test_sesion', { query: `?id=eq.${encodeURIComponent(s.id)}&user_id=eq.${safeUser(u)}${entrenamiento?'&estado=eq.EN_CURSO&version=eq.'+s.version:''}`, body: { borrador, cursor: Number(body.cursor || 0), actualizada_en: new Date().toISOString(), ...(entrenamiento?{version:s.version+1}:{}) }, prefer: entrenamiento?'return=representation':'return=minimal' });
+      if(entrenamiento&&!guardado?.length)throw err(409,'SESION_ACTUALIZADA','La sesión ha cambiado. Reanuda el simulacro para recuperar tus respuestas guardadas.');
       return ok({ guardado: true, servidorAt: new Date().toISOString() });
     }
 
     if (accion === 'responder' && method === 'POST') {
+      if(planReservasTAG(s))throw err(405,'OPERACION_NO_VALIDA','En simulacros con reservas, guarda las respuestas sin corregir.');
       if (s.estado !== 'EN_CURSO') throw err(409, 'SESION_NO_ACTIVA', 'La sesión ya no está en curso.');
       const body = await req.json().catch(() => ({}));
       const uid = String(body.idPregunta || body.pregunta_uid || body.preguntaId || '').trim();
@@ -1043,13 +1140,13 @@ async function handle(ctx) {
       const body = accion === 'finalizar' ? await req.json().catch(() => ({})) : {};
       const intentos = await finalizar(ctx, u, s, { respuestas: body.respuestas || null });
       const explicaciones = await explicacionesPorUid(ctx, intentos.map(i => i.pregunta_uid));
-      const detalle = detalleDe(intentos, explicaciones);
-      const resumen = resumenDe(intentos);
-      if(s.modo==='simulacro'){resumen.puntosTAG=Number((resumen.aciertos-0.25*resumen.errores).toFixed(2));resumen.aptoTAG=resumen.total===50?resumen.puntosTAG>=25:null;}
+      const detalle = ordenDetalleReservas(s,detalleDe(intentos, explicaciones));
+      const resumen = planReservasTAG(s)?resumenSesionTAG(s,intentos):resumenDe(intentos);
+      if(s.modo==='simulacro'&&!planReservasTAG(s)){resumen.puntosTAG=Number((resumen.aciertos-0.25*resumen.errores).toFixed(2));resumen.aptoTAG=resumen.total===50?resumen.puntosTAG>=25:null;}
       return ok({
         sesion: { ...sesionAula(s, { final: true }), estado: 'FINALIZADA', resumen, aciertos: resumen.aciertos, fallos: resumen.fallos, blancos: resumen.blancos },
         resultado: { id: s.id, estado: 'FINALIZADA', modo: s.modo === 'test_aleatorio' ? 'test' : s.modo, preguntas: detalle, ...resumen, reglas: { nota: s.modo==='simulacro' ? `Puntuación TAG: ${resumen.puntosTAG} de ${resumen.total}. Cada error resta 0,25. ${resumen.aptoTAG===null?'Práctica parcial.':resumen.aptoTAG?'Umbral de práctica superado.':'Por debajo de 25 puntos.'}` : `Nota de práctica ${resumen.nota} sobre 10.` } },
-        resumen, sincronizado: true, detalle
+        resumen, sincronizado: true, ...(planReservasTAG(s)?{progresoPreguntas:false}:{}), detalle
       });
     }
   }
@@ -1058,6 +1155,7 @@ async function handle(ctx) {
   if (m) {
     const s = await getSesion(ctx, u, decodeURIComponent(m[1]));
     if (!s) throw err(404, 'SESION_NO_ENCONTRADA', 'Sesión no encontrada.');
+    if(planReservasTAG(s))throw err(405,'OPERACION_NO_VALIDA','Abre la ficha de simulacros para gestionar esta sesión.');
     if (m[2] === 'responder' && method === 'POST') {
       const body = await req.json().catch(() => ({}));
       const uid = String(body.idPregunta || body.pregunta_uid || '').trim();

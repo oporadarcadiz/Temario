@@ -10,7 +10,8 @@
    if(document.body.classList.contains('a2-ux-home')&&title){
      title.textContent=state==='autorizado'?'Tu plan de estudio':'Subalterno y Conserje · Cádiz';
      const desc=document.getElementById('intro-desc');
-     if(desc)desc.textContent=state==='autorizado'?'Elige una modalidad.':'Entrena las 1.150 preguntas del libro y repasa con seis modalidades.';
+     if(desc)desc.textContent=state==='autorizado'?'Elige una modalidad.':'Entrena las 1.150 preguntas del libro y repasa con nuestras fichas de estudio.';
+     const gridTitle=document.getElementById('grid-title');if(gridTitle)gridTitle.textContent=state==='autorizado'?'Las siete modalidades':'Modalidades de práctica';
      document.querySelectorAll('.cta-label').forEach(el=>{el.textContent=state==='autorizado'?el.dataset.practice:(el.dataset.preview||'Ver modalidad');});
    }
    if(document.body.classList.contains('a2-ux-request')&&state!=='visitante'&&!root.dataset.uxCollapsedAfterAccess){

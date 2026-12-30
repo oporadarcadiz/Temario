@@ -1,3 +1,107 @@
+const { practicaAuxRoute } = (() => {
+/* Ficha 7, server-only scoring logic. Content is retrieved through the existing
+   authenticated service-role request; this module includes no question keys. */
+const enc=new TextEncoder(), dec=new TextDecoder();
+const MAX_BODY=42000, GRACE=30_000;
+const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const safeString=(v,max)=>typeof v==='string'&&v.length<=max;
+const normalizeFormula=s=>s.trim().replace(/\s+/g,'').toUpperCase();
+const normNumber=s=>{const t=s.trim().replace(',','.');return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(t)?Number(t):NaN};
+const publicCase=c=>({id:c.id,title:c.title,category:c.category,story:c.story,...(c.table?{table:c.table}:{}),items:c.items.map(({id,kind,prompt,options})=>({id,kind,prompt,...(options?{options}:{})}))});
+function validateBank(b){
+  if(b?.version!==1||b?.aula!==3||!Array.isArray(b.cases)||b.cases.length<4||b.cases.length>40) return false;
+  const ids=new Set(),caseIds=new Set();
+  for(const c of b.cases){
+    if(!safeString(c?.id,40)||caseIds.has(c.id)||!safeString(c.title,200)||!['administrativa','informatica'].includes(c.category)||!safeString(c.story,3000)||!Array.isArray(c.items)||c.items.length<5||c.items.length>20)return false;
+    caseIds.add(c.id);
+    if(c.table&&(!Array.isArray(c.table.headers)||c.table.headers.length>10||!Array.isArray(c.table.rows)||c.table.rows.length>40||c.table.rows.some(row=>!Array.isArray(row)||row.length!==c.table.headers.length||row.some(v=>!safeString(v,100)))||c.table.headers.some(v=>!safeString(v,100))))return false;
+    for(const x of c.items){
+      if(!safeString(x?.id,40)||ids.has(x.id)||!safeString(x.prompt,1500)||!x.source||!safeString(x.source.ref,250)||!safeString(x.source.url,500)||x.source.url&&!/^https:\/\//.test(x.source.url))return false;
+      ids.add(x.id);
+      if(x.kind==='test'){
+        if(!Array.isArray(x.options)||x.options.length!==4||new Set(x.options).size!==4||x.options.some(s=>!safeString(s,500))||!Number.isInteger(x.key)||x.key<0||x.key>=4||!safeString(x.why,2000))return false;
+      }else if(['number','formula','text'].includes(x.kind)){
+        if(!Array.isArray(x.key)||!x.key.length||x.key.length>20||x.key.some(s=>!safeString(s,500))||!safeString(x.why,2000))return false;
+      }else if(x.kind==='writing'){
+        if(!safeString(x.model,2500)||!Array.isArray(x.rubric)||x.rubric.length<3||x.rubric.some(s=>!safeString(s,250)))return false;
+      }else return false;
+    }
+  }
+  return b.cases.some(c=>c.category==='administrativa')&&b.cases.some(c=>c.category==='informatica');
+}
+function assess(cases,answers,err){
+  if(!answers||typeof answers!=='object'||Array.isArray(answers)||Object.getPrototypeOf(answers)!==Object.prototype)throw err(400,'RESPUESTA_INVALIDA','Respuestas inválidas.');
+  const allowed=new Map(cases.flatMap(c=>c.items.map(x=>[x.id,x])));
+  for(const [id,value] of Object.entries(answers)){
+    const x=allowed.get(id);
+    if(!x||!(x.kind==='test'?Number.isInteger(value)&&value>=0&&value<=3:safeString(value,x.kind==='writing'?2200:240)))throw err(400,'RESPUESTA_INVALIDA','Hay una respuesta no válida.');
+  }
+  let correct=0,objective=0,unanswered=0,writing=0;
+  const result=cases.map(c=>({id:c.id,title:c.title,items:c.items.map(x=>{
+    const v=answers[x.id], blank=v===undefined||typeof v==='string'&&!v.trim();
+    const common={id:x.id,prompt:x.prompt,kind:x.kind,source:x.source,response:blank?null:v};
+    if(x.kind==='writing'){writing++;return {...common,model:x.model,rubric:x.rubric};}
+    objective++;
+    if(blank)unanswered++;
+    const hit=!blank&&(x.kind==='test'?v===x.key:x.kind==='number'?x.key.some(k=>Number.isFinite(normNumber(v))&&normNumber(v)===normNumber(k)):x.kind==='formula'?x.key.some(k=>normalizeFormula(v)===normalizeFormula(k)):x.key.some(k=>String(v).trim().toLowerCase()===k.trim().toLowerCase()));
+    if(hit)correct++;
+    return {...common,hit,blank,solution:x.kind==='test'?x.options[x.key]:x.key[0],...(x.kind==='test'?{chosen:blank?null:x.options[v]}:{}),why:x.why};
+  })}));
+  return {score:Math.round(1000*correct/objective)/100,passed:correct*2>=objective,correct,objective,unanswered,writing,result};
+}
+async function keyFor(secret){
+  return crypto.subtle.importKey('raw',enc.encode('oporadarcadiz:aux-c2-practicos:v1:'+secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+}
+async function sign(secret,obj){
+  const payload=b64(enc.encode(JSON.stringify(obj)));
+  const sig=await crypto.subtle.sign('HMAC',await keyFor(secret),enc.encode(payload));
+  return payload+'.'+b64(new Uint8Array(sig));
+}
+async function parse(secret,token,err){
+  try{
+    if(!safeString(token,2500))throw Error();
+    const parts=token.split('.'); if(parts.length!==2)throw Error();
+    if(!await crypto.subtle.verify('HMAC',await keyFor(secret),un64(parts[1]),enc.encode(parts[0])))throw Error();
+    return JSON.parse(dec.decode(un64(parts[0])));
+  }catch{throw err(400,'INTENTO_INVALIDO','El intento no es válido. Inicia otro.');}
+}
+async function body(req,err){
+  try{const reader=req.body.getReader(), chunks=[];let total=0;while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_BODY){await reader.cancel();throw Error();}chunks.push(value);}const buf=new Uint8Array(total);let offset=0;for(const chunk of chunks){buf.set(chunk,offset);offset+=chunk.byteLength;}return JSON.parse(dec.decode(buf));}
+  catch{throw err(400,'SOLICITUD_INVALIDA','La solicitud no tiene un formato válido.');}
+}
+function select(arr){const n=new Uint32Array(1);crypto.getRandomValues(n);return arr[n[0]%arr.length];}
+async function practicaAuxRoute({req,p,u,secret,bank,ok,err,now=()=>Date.now()}){
+  if(!secret||!validateBank(bank))throw err(503,'PRACTICOS_NO_DISPONIBLES','Los supuestos prácticos no están disponibles todavía.');
+  const method=req.method;
+  if(p==='/aula/practicos/catalogo'&&method==='GET'){
+    return ok({version:bank.version,cases:bank.cases.map(c=>({id:c.id,title:c.title,category:c.category,objective:c.items.filter(x=>x.kind!=='writing').length,writing:c.items.filter(x=>x.kind==='writing').length}))});
+  }
+  if(p==='/aula/practicos/iniciar'&&method==='POST'){
+    const b=await body(req,err);let cases,duration;
+    if(b?.mode==='completo'){
+      cases=['administrativa','informatica'].map(cat=>select(bank.cases.filter(c=>c.category===cat)));duration=60;
+    }else if(b?.mode==='caso'){
+      const c=bank.cases.find(x=>x.id===b.caseId);if(!c)throw err(400,'CASO_INVALIDO','Elige un caso disponible.');
+      cases=[c];duration=30;
+    }else throw err(400,'MODO_INVALIDO','Elige una modalidad.');
+    const issued=now(),exp=issued+duration*60_000;
+    const token=await sign(secret,{uid:u.userId,version:bank.version,caseIds:cases.map(x=>x.id),issued,exp,nonce:crypto.randomUUID()});
+    return ok({attempt:{token,expiraAt:new Date(exp).toISOString(),duration,cases:cases.map(publicCase)},servidorAt:new Date(issued).toISOString()});
+  }
+  if(p==='/aula/practicos/corregir'&&method==='POST'){
+    const b=await body(req,err),token=await parse(secret,b?.token,err);
+    if(token.uid!==u.userId)throw err(403,'NO_AUTORIZADO','Este intento corresponde a otra cuenta.');
+    if(token.version!==bank.version||!Array.isArray(token.caseIds)||token.caseIds.length<1||token.caseIds.length>2||!Number.isFinite(token.exp)||!Number.isFinite(token.issued)||token.exp-token.issued>3_600_000)throw err(409,'INTENTO_ACTUALIZADO','El catálogo ha cambiado; comienza un nuevo intento.');
+    if(now()>token.exp+GRACE)throw err(409,'TIEMPO_AGOTADO','No se ha entregado a tiempo. Inicia otro intento.');
+    const cases=token.caseIds.map(id=>bank.cases.find(c=>c.id===id));if(cases.some(x=>!x))throw err(409,'INTENTO_ACTUALIZADO','El catálogo ha cambiado.');
+    return ok({grading:assess(cases,b.answers,err),version:bank.version});
+  }
+  throw err(404,'NO_ENCONTRADO','Ruta no encontrada.');
+}
+
+return { practicaAuxRoute };
+})();
 /* OpoRadarCádiz · Aula 3 · backend Cloudflare Pages.
    Única fuente de datos: Supabase (auth.users + aula3_*).
    El banco privado NO está en este repositorio público: vive en la tabla
@@ -773,6 +877,17 @@ async function handle(ctx) {
     await requireAdmin(ctx, req);
     const rows = await sb(ctx, 'GET', 'aula3_autorizacion', { query: '?select=user_id,estado,origen,created_at,updated_at&order=updated_at.desc&limit=500' });
     return ok({ autorizaciones: Array.isArray(rows) ? rows : [] });
+  }
+
+  // Ficha 7 aislada del banco F1/F2/F3 y de las fichas editoriales.
+  if(p.startsWith('/aula/practicos/')){
+    const u=await requireActiva(ctx,req);
+    if(env(ctx,'AULA3_PRACTICOS_ENABLED')==='0') throw err(404,'NO_ENCONTRADO','Modalidad no disponible.');
+    await consumirLimite(ctx,'catalogo',u.userId);
+    let rows;
+    try{rows=await sb(ctx,'GET','aula3_practicos_catalogo',{query:'?select=contenido&slug=eq.ficha7-v1&limit=1'});}catch{throw err(503,'PRACTICOS_NO_DISPONIBLES','Los supuestos prácticos no están disponibles todavía.');}
+    const bank=Array.isArray(rows)&&rows.length===1?rows[0].contenido:null;
+    return practicaAuxRoute({req,p,u,secret:env(ctx,'AULA3_RATE_LIMIT_KEY')||env(ctx,'SUPABASE_SERVICE_ROLE_KEY'),bank,ok,err});
   }
 
   // Catálogos conceptuales C2 separados del banco de preguntas.

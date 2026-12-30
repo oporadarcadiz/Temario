@@ -64,6 +64,9 @@ body.a2-ux-home .card.yellow{--accent:#906012;--icon-bg:#fff0c8}
 body.a2-ux-home .card.pink{--accent:#ad3d65;--icon-bg:#ffe8ef}
 body.a2-ux-home .card.lilac{--accent:#68459a;--icon-bg:#efe5ff}
 body.a2-ux-home .card.peach{--accent:#a14d29;--icon-bg:#ffeadf}
+body.a2-ux-home .card.steel{--accent:#315b85;--icon-bg:#e3effe;grid-column:1/-1;}
+body.a2-ux-home .card.steel .card-top{max-width:none;}
+html[data-a2-ui-state="autorizado"] body.a2-ux-home .card.steel[data-a2-when="autorizado"]{display:flex!important}
 body.a2-ux-home .card .card-top{width:100%;height:auto;min-height:34px;align-items:center;justify-content:space-between}
 body.a2-ux-home .card .icon{width:34px;height:34px;background:var(--icon-bg)!important;color:var(--accent)!important;border-color:color-mix(in srgb,var(--accent),white 50%)}
 body.a2-ux-home .card .number{position:relative;right:auto;top:auto;width:27px;height:27px;border-radius:9px!important;display:grid;place-items:center;padding:0!important;background:var(--accent)!important;color:#fff!important;text-shadow:none;font-size:.95rem;line-height:1;letter-spacing:0}
@@ -132,7 +135,7 @@ body.a2-ux-home #a2-app-install p{line-height:1.28}
     <section class="intro" aria-labelledby="titulo">
    <p class="eyebrow">TU LIBRO · TU ENTRENAMIENTO</p>
    <h1 id="titulo">Subalterno y Conserje · Cádiz</h1>
-   <p id="intro-desc">Entrena las 1.150 preguntas del libro y repasa con seis modalidades.</p>
+   <p id="intro-desc">Entrena las 1.150 preguntas del libro y repasa con nuestras fichas de estudio.</p>
    <div data-a2-when="visitante">
      <div class="buyer-card"><div><h2>¿Ya tienes el libro?</h2><p>60 días incluidos con nuevas compras, desde la activación verificada. Confirma tu correo, adjunta el justificante de Amazon y te avisaremos cuando revisemos tu solicitud.</p></div><a class="primary-ux" href="solicitud-acceso.html">Ya tengo el libro: solicitar acceso →</a></div>
      <div class="secondary-links"><a class="ux-link" href="solicitud-acceso.html">Consultar mi solicitud</a><a class="ux-link" href="/tema1-venta.html">Todavía no tengo el libro</a><a class="ux-link" href="/estudiar.html#route-sub">Probar 5 preguntas gratis</a></div><p style="font-size:.86rem;margin:.5rem 0 0">La muestra pública no requiere registro. El Aula completa es para compradores autorizados.</p>
@@ -151,7 +154,7 @@ body.a2-ux-home #a2-app-install p{line-height:1.28}
 
  <section id="a2-app-install" class="a2-app-install" aria-labelledby="a2-app-install-title" hidden>
    <div class="a2-app-install-head"><img src="assets/aula2-app-192.png" width="46" height="46" alt="">
-     <div><h2 id="a2-app-install-title">Llévate Subalterno en el móvil</h2><p id="a2-app-note">Un icono, seis modalidades. Entra cuando quieras sin escanear el QR.</p></div>
+     <div><h2 id="a2-app-install-title">Llévate Subalterno en el móvil</h2><p id="a2-app-note">Un icono, siete modalidades. Entra cuando quieras sin escanear el QR.</p></div>
      <button id="a2-install-button" type="button" class="a2-app-button" aria-controls="a2-install-details" aria-expanded="false">Añadir al móvil</button></div>
    <details id="a2-install-details"><summary>Cómo añadir el icono</summary>
      <div class="a2-app-steps"><div><strong>Android · Chrome</strong><p>Abre el menú ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p></div>
@@ -159,7 +162,7 @@ body.a2-ux-home #a2-app-install p{line-height:1.28}
      <p>Usa tu mismo correo autorizado. Si la sesión caduca, solicita un enlace nuevo. Necesitas conexión a internet para practicar: no se descargan las preguntas privadas para uso sin conexión.</p>
    </details>
  </section>
- <div class="grid-title-row"><h2 id="grid-title">Las seis modalidades</h2><div data-a2-when="visitante"><p>Conócelas antes de empezar. Las preguntas requieren acceso confirmado.</p></div><div data-a2-when="confirmado"><p>Disponibles cuando se autorice tu compra.</p></div><div data-a2-when="autorizado"><p>Elige lo que quieras entrenar.</p></div></div>
+ <div class="grid-title-row"><h2 id="grid-title">Modalidades de práctica</h2><div data-a2-when="visitante"><p>Conócelas antes de empezar. Las preguntas requieren acceso confirmado.</p></div><div data-a2-when="confirmado"><p>Disponibles cuando se autorice tu compra.</p></div><div data-a2-when="autorizado"><p>Elige lo que quieras entrenar.</p></div></div>
     <section class="grid" aria-label="Modalidades de práctica">
       <a class="card blue" href="tests-por-temas/"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h9M5 12h9M5 18h6"/><path d="m16 17 1.5 1.5L21 15"/></svg></span><span class="number"><b>1</b></span></span><h2>Tests por temas</h2><p>Elige temas y entrena con preguntas del libro.</p><span class="card-meta">10 · 20 · 40 · 60 preguntas</span><span class="cta"><span class="cta-label" data-practice="Empezar test" data-preview="Ver tests por temas">Ver tests por temas</span> <span aria-hidden="true">→</span></span></a>
       <a class="card green" href="tests-aleatorios/"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l10 10h3"/><path d="m17 14 3 3-3 3"/><path d="M4 17h3l3-3M17 7h3"/><path d="m17 4 3 3-3 3"/></svg></span><span class="number"><b>2</b></span></span><h2>Tests aleatorios</h2><p>Mezcla todo el temario, sin repetir en la sesión.</p><span class="card-meta">Selección aleatoria</span><span class="cta"><span class="cta-label" data-practice="Empezar test" data-preview="Ver test aleatorio">Ver test aleatorio</span> <span aria-hidden="true">→</span></span></a>
@@ -167,13 +170,14 @@ body.a2-ux-home #a2-app-install p{line-height:1.28}
       <a class="card pink" href="mis-errores/"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 1 1 2 5"/><path d="M5 5v6h6"/></svg></span><span class="number"><b>4</b></span></span><h2>Mis errores</h2><p>Repasa lo que fallaste y comprueba tu evolución.</p><span class="card-meta">Repaso sin borrar historial</span><span class="cta"><span class="cta-label" data-practice="Repasar errores" data-preview="Ver repaso de errores">Ver repaso de errores</span> <span aria-hidden="true">→</span></span></a>
       <a class="card lilac" href="te-explicamos/"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M8.5 14.5a6 6 0 1 1 7 0c-.8.7-1.2 1.4-1.3 2.5H9.8c-.1-1.1-.5-1.8-1.3-2.5Z"/></svg></span><span class="number"><b>5</b></span></span><h2>Temario visual</h2><p>Entiende los conceptos con fichas, ejemplos y ejercicios de comprensión.</p><span class="card-meta">213 fichas · 10 temas</span><span class="cta"><span class="cta-label" data-practice="Estudiar el temario" data-preview="Ver fichas de estudio">Ver fichas de estudio</span> <span aria-hidden="true">→</span></span></a>
       <a class="card peach" href="normativa/"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5 7.8 4.4 4.6 4.8v12.4c3.2-.4 5.7.2 7.4 1.7 1.7-1.5 4.2-2.1 7.4-1.7V4.8c-3.2-.4-5.7.2-7.4 1.7Z"/><path d="M12 6.5v12.4"/></svg></span><span class="number"><b>6</b></span></span><h2>Normativa</h2><p>Consulta los textos oficiales por tema.</p><span class="card-meta">Consulta y normativa</span><span class="cta"><span class="cta-label" data-practice="Consultar ahora" data-preview="Ver normativa">Ver normativa</span> <span aria-hidden="true">→</span></span></a>
+      <a class="card steel" data-a2-when="autorizado" href="supuestos-practicos/"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h8m-8 4 2 2 4-4"/></svg></span><span class="number"><b>7</b></span></span><h2>Supuestos prácticos</h2><p>Prepara el segundo ejercicio con casos escritos y tipo test.</p><span class="card-meta">3 supuestos · Corrección razonada</span><span class="cta"><span class="cta-label" data-practice="Practicar supuestos" data-preview="Ver supuestos prácticos">Ver supuestos prácticos</span> <span aria-hidden="true">→</span></span></a>
     </section>
     <section class="progress" aria-labelledby="progreso"><h2 id="progreso">Estudia a tu ritmo</h2><p>Practica por temas, vuelve a tus errores y retoma las sesiones disponibles en cada modalidad.</p><div data-a2-when="autorizado"><a class="ux-link" href="mis-errores/">Ver mi progreso y errores →</a></div><div data-a2-when="visitante"><p>Confirma tu acceso para empezar a guardar tu aprendizaje.</p></div></section>
-    <section class="access" id="acceso" aria-live="polite"><h2 id="acceso-titulo">Acceso al aula</h2><p id="acceso-texto">Accede con el enlace enviado a tu correo. Solo los compradores autorizados pueden utilizar las seis fichas.</p><a class="button" href="solicitud-acceso.html">Solicitar acceso</a></section>
+    <section class="access" id="acceso" aria-live="polite"><h2 id="acceso-titulo">Acceso al aula</h2><p id="acceso-texto">Accede con el enlace enviado a tu correo. Solo los compradores autorizados pueden utilizar las siete fichas.</p><a class="button" href="solicitud-acceso.html">Solicitar acceso</a></section>
   </main>
   <footer class="footer"><div class="wrap footer-inner"><strong>Cada pregunta te acerca a tu plaza.</strong><nav><a href="../../privacidad.html">Privacidad</a><a href="../../condiciones.html">Condiciones</a></nav></div></footer>
   <script>
-    const names={temas:"Tests por temas",aleatorios:"Tests aleatorios",simulacros:"Simulacros",errores:"Mis errores",explicamos:"Temario visual",normativa:"Normativa"};
+    const names={temas:"Tests por temas",aleatorios:"Tests aleatorios",simulacros:"Simulacros",errores:"Mis errores",explicamos:"Temario visual",normativa:"Normativa",practicos:"Supuestos prácticos"};
     const mode=new URLSearchParams(location.search).get("modalidad");
     if(mode&&names[mode]){document.getElementById("acceso-titulo").textContent=names[mode];document.getElementById("acceso-texto").textContent="Esta modalidad está disponible para compradores con acceso confirmado. Inicia sesión o solicita acceso desde el aula."}
     // Portada: la cuenta debe poder cerrarse aunque su panel esté plegado.

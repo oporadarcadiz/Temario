@@ -530,6 +530,83 @@ function catalogoEditorialF5(contenido, v2) {
   return {...original,explicaciones,temas};
 }
 
+/* Aula 2 · práctica del segundo ejercicio. Los supuestos originales y sus claves
+   viven exclusivamente en un catálogo Supabase dedicado, sin acceso directo de comprador.
+   No están en Git ni en activos web; usa el service_role ya existente.
+   No crea sesiones de examen ni modifica progreso; práctica formativa repetible. */
+const PRACTICO_IDS = Object.freeze(['recepcion','seguridad','reprografia']);
+const PRACTICO_VERSION = '2026-12-30.v2';
+function noPractico(){return err(503,'PRACTICO_NO_DISPONIBLE','Los supuestos prácticos no están disponibles en este momento. Inténtalo más tarde.');}
+async function cargarCatalogoPractico(ctx,ids){
+  // La consulta solo se realiza DESPUÉS de requireActiva y consumirLimite.
+  // Claves fijas de servidor, nunca un filtro construido a partir de entrada arbitraria.
+  const claves=ids.flatMap(id=>[id+'_test',id+'_escrito']);
+  if(!ids.length||ids.some(id=>!PRACTICO_IDS.includes(id)))throw noPractico();
+  let filas;
+  try{filas=await sb(ctx,'GET','aula2_practicos_catalogo',{query:'?select=clave,contenido&clave=in.('+claves.join(',')+')&limit='+String(claves.length)});}catch{throw noPractico();}
+  if(!Array.isArray(filas)||filas.length!==claves.length||new Set(filas.map(f=>f?.clave)).size!==claves.length||filas.some(f=>!claves.includes(f?.clave)||!f.contenido||typeof f.contenido!=='object'||Array.isArray(f.contenido)||new TextEncoder().encode(JSON.stringify(f.contenido)).length>5000))throw noPractico();
+  return new Map(filas.map(f=>[f.clave,f.contenido]));
+}
+function contenidoPractico(filas,id){
+  // Falla cerrado ante datos ausentes, de otra versión o malformados.
+  const t=filas.get(id+'_test'),e=filas.get(id+'_escrito');
+  const txt=(x,max=2000)=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
+  if(t?.id!==id||e?.id!==id||t?.version!==PRACTICO_VERSION||e?.version!==PRACTICO_VERSION||!txt(t.titulo,120)||!txt(t.temas,120)||!txt(t.situacion)||!Number.isInteger(t.minutos)||t.minutos<5||t.minutos>60||!Array.isArray(t.test)||t.test.length!==5||t.test.some(q=>!txt(q?.enunciado)||!Array.isArray(q.opciones)||q.opciones.length!==4||q.opciones.some(o=>!txt(o,500))||new Set(q.opciones).size!==4||!Number.isInteger(q.correcta)||q.correcta<0||q.correcta>3||!txt(q.explicacion))||!Array.isArray(e.escrito)||e.escrito.length!==5||e.escrito.some(q=>!txt(q?.enunciado)||!txt(q.modelo)||!Array.isArray(q.criterios)||q.criterios.length!==3||q.criterios.some(c=>!txt(c,200)))||!Array.isArray(t.fuentes)||t.fuentes.length<1||t.fuentes.length>6||t.fuentes.some(x=>!Array.isArray(x)||x.length!==2||!txt(x[0],250)||typeof x[1]!=='string'||!/^https:\/\/(?:www\.boe\.es|institucional\.cadiz\.es)\//.test(x[1])))throw noPractico();
+  return {id,titulo:t.titulo,temas:t.temas,situacion:t.situacion,minutos:t.minutos,version:t.version,fuentes:t.fuentes,test:t.test,escrito:e.escrito};
+}
+function practicoPublico(c,modo){
+  return {id:c.id,titulo:c.titulo,temas:c.temas,minutos:c.minutos,version:c.version,situacion:c.situacion,modo,preguntas:c[modo].map(q=>modo==='test'?{enunciado:q.enunciado,opciones:q.opciones}:{enunciado:q.enunciado})};
+}
+async function cuerpoPractico(req){
+  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('Content-Type')||''))throw err(415,'FORMATO_NO_VALIDO','Envía la solicitud en formato JSON.');
+  // No leer ni almacenar textos del alumno; la corrección escrita es autoevaluación.
+  const longitud=Number(req.headers.get('Content-Length')||0);
+  if(longitud>1024)throw err(413,'SOLICITUD_DEMASIADO_GRANDE','La solicitud es demasiado grande.');
+  const reader=req.body?.getReader();if(!reader)throw err(400,'SOLICITUD_NO_VALIDA','La solicitud no es válida.');
+  let size=0;const chunks=[];
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1024){await reader.cancel();throw err(413,'SOLICITUD_DEMASIADO_GRANDE','La solicitud es demasiado grande.');}chunks.push(value);}}
+  catch(ex){if(ex.status)throw ex;throw err(400,'SOLICITUD_NO_VALIDA','La solicitud no es válida.');}
+  const data=new Uint8Array(size);let offset=0;for(const c of chunks){data.set(c,offset);offset+=c.byteLength;}
+  try{const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));if(!b||typeof b!=='object'||Array.isArray(b))throw Error('invalid');return b;}catch{throw err(400,'SOLICITUD_NO_VALIDA','La solicitud no es válida.');}
+}
+async function gestionarPractico(ctx,req,p,method){
+  // Autenticación Bearer y autorización ACTIVA en CADA petición, con el
+  // mismo Rate Limit durable que los restantes catálogos privados.
+  const u=await requireActiva(ctx,req);
+  await consumirLimite(ctx,'catalogo',u.userId);
+  if(p==='/aula/practicos'&&method==='GET'){
+    const filas=await cargarCatalogoPractico(ctx,PRACTICO_IDS);
+    const casos=PRACTICO_IDS.map(id=>contenidoPractico(filas,id)).map(({id,titulo,temas,minutos,version})=>({id,titulo,temas,minutos,version}));
+    return ok({version:PRACTICO_VERSION,casos});
+  }
+  const m=p.match(/^\/aula\/practicos\/([a-z]+)\/(test|escrito)$/);
+  if(!m)throw err(404,'SUPUESTO_NO_ENCONTRADO','No se encuentra ese supuesto.');
+  if(!PRACTICO_IDS.includes(m[1]))throw err(404,'SUPUESTO_NO_ENCONTRADO','No se encuentra ese supuesto.');
+  const modo=m[2];
+  if(!['GET','POST'].includes(method))throw err(405,'OPERACION_NO_VALIDA','Operación no disponible.');
+  const c=contenidoPractico(await cargarCatalogoPractico(ctx,[m[1]]),m[1]);
+  if(method==='GET')return ok({caso:practicoPublico(c,modo)});
+  if(method!=='POST')throw err(405,'OPERACION_NO_VALIDA','Operación no disponible.');
+  const origin=req.headers.get('Origin');
+  // Bearer no es cookie y exige preflight CORS; comprobación adicional de origen.
+  if(origin&&origin!==new URL(req.url).origin)throw err(403,'ORIGEN_NO_VALIDO','Origen de la solicitud no permitido.');
+  const body=await cuerpoPractico(req);
+  if(body.version!==c.version)throw err(409,'PRACTICO_ACTUALIZADO','Este supuesto se ha actualizado. Abre otra vez el caso.');
+  if(modo==='escrito'){
+    if(body.confirmado!==true||Object.keys(body).sort().join(',')!=='confirmado,version')throw err(400,'RESPUESTA_NO_VALIDA','Confirma que deseas comparar tus respuestas escritas.');
+    return ok({modo,version:c.version,correccion:c.escrito.map(q=>({modelo:q.modelo,criterios:q.criterios})),fuentes:c.fuentes});
+  }
+  if(Object.keys(body).sort().join(',')!=='respuestas,version'||!Array.isArray(body.respuestas)||body.respuestas.length!==5||body.respuestas.some(v=>v!==null&&(!Number.isInteger(v)||v<0||v>3)))throw err(400,'RESPUESTA_NO_VALIDA','Cada respuesta debe ser una opción A–D o estar en blanco.');
+  const correccion=c.test.map((q,i)=>({elegida:body.respuestas[i],correcta:q.correcta,resultado:body.respuestas[i]===null?'blanco':body.respuestas[i]===q.correcta?'acierto':'fallo',explicacion:q.explicacion}));
+  const aciertos=correccion.filter(x=>x.resultado==='acierto').length,blancos=correccion.filter(x=>x.resultado==='blanco').length;
+  const fallos=5-aciertos-blancos;
+  // Baremo pedagógico según §5.1 BOP 165: 20/−5/−2 unidades por pregunta.
+  // Cálculo entero, normalización sobre 5 preguntas; no nota oficial ni reservas.
+  const unidades=20*aciertos-5*fallos-2*blancos;
+  const notaDecimas=Math.max(0,unidades);
+  return ok({modo,version:c.version,correccion,aciertos,fallos,blancos,total:5,notaDecimas,objetivoAlcanzado:notaDecimas>=50,orientativa:true,fuentes:c.fuentes});
+}
+
 /* ---- Enrutado ---- */
 async function handle(ctx) {
   const req = ctx.request;
@@ -871,6 +948,9 @@ async function handle(ctx) {
     const rows = await sb(ctx, 'GET', 'aula2_autorizacion', { query: '?select=user_id,estado,origen,created_at,updated_at&order=updated_at.desc&limit=500' });
     return ok({ autorizaciones: Array.isArray(rows) ? rows : [] });
   }
+
+  // Ficha 7: entrenamiento privado separado, sin banco ni progreso de F1–F6.
+  if(p==='/aula/practicos'||p.startsWith('/aula/practicos/'))return gestionarPractico(ctx,req,p,method);
 
   // Fichas editoriales separadas, privadas: nunca se sirven desde archivos estáticos.
   // El catálogo no depende del banco de tests y exige autorización ACTIVA en cada lectura.

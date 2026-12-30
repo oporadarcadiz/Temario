@@ -45,3 +45,7 @@ tests-por-temas/app.js
 tests-por-temas/entrenador-radar-comentarios-aprobados.json
 tests-por-temas/index.html
 tests-por-temas/styles.css
+supuestos-practicos/index.html
+supuestos-practicos/practicos.css
+supuestos-practicos/practicos.js
+supuestos-practicos/portada-f7.js
