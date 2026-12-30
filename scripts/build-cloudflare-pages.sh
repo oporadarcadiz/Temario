@@ -135,6 +135,23 @@ fi
 # Únicamente catálogo vacío de nombres de temas y fichero entrenador vacío.
 test "$(cat "$OUT/aulas/auxiliar/tests-por-temas/entrenador-radar-comentarios-aprobados.json")" = '{}'
 
+# Aula 5 SAS C2: preparación protegida; lista positiva estricta.
+# Sólo página informativa, recursos de interfaz y función con bloqueo fijo.
+cp web/aula-sas-c2.html "$OUT/aula-sas-c2.html"
+mkdir -p "$OUT/aulas/sas-c2" "$OUT/functions/aulas/sas-c2/api"
+for name in index.html style.css app.js logo.svg icon.svg icon-192.png icon-512.png manifest.webmanifest sw.js; do
+  test -f "web/aulas/sas-c2/$name"
+  cp "web/aulas/sas-c2/$name" "$OUT/aulas/sas-c2/$name"
+done
+cp "functions/aulas/sas-c2/api/[[path]].js" "$OUT/functions/aulas/sas-c2/api/[[path]].js"
+test "$(find "$OUT/aulas/sas-c2" -type f | wc -l)" -eq 9
+test "$(find "$OUT/functions/aulas/sas-c2" -type f | wc -l)" -eq 1
+grep -q 'const PREPARACION=true;' "$OUT/functions/aulas/sas-c2/api/[[path]].js"
+# La ruta de presentación no lleva analítica ni recopila datos.
+if grep -q 'analytics-public-20261224.js' "$OUT/aula-sas-c2.html"; then
+  echo "ERROR: analítica no autorizada en el aula SAS" >&2; exit 1
+fi
+
 # Panel administrativo central: únicamente interfaz, sin datos ni secretos.
 mkdir -p "$OUT/admin-aulas"
 for name in index.html admin.css admin.js model.mjs manifest.webmanifest icon.svg; do
