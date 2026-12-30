@@ -93,9 +93,9 @@ async function loadList(){
  const r=await request(a,'/admin/solicitudes?estado='+encodeURIComponent($('filter').value));const d=await r.json();
  if(v!==version||a!==selected||!session)return;$('list').replaceChildren();
  const rows=Array.isArray(d.solicitudes)?d.solicitudes:[];if(!rows.length){$('list').append(e('p','No hay solicitudes en este estado.'));return}
- for(const s of rows){if(typeof s.id!=='string'||!(/^[A-Za-z0-9_-]+$/.test(s.id)))continue;const node=e('article','','request');node.append(e('h3',s.estado||'Solicitud'),e('p','Correo: '+(s.email||'—')),e('p','Pedido: '+(s.pedido_amazon||'—')),e('p','Recibida: '+(s.creado_en||'—')));
- if(s.trial&&fecha(s.trial.activation_at)!=='—'&&fecha(s.trial.trial_end)!=='—')node.append(e('p','Alta: '+fecha(s.trial.activation_at)+' · Fin 60 días: '+fecha(s.trial.trial_end),'trial-detail'));
- const label=e('label','Nota de revisión (opcional)');const nota=document.createElement('textarea');nota.maxLength=500;nota.rows=2;label.append(nota);node.append(label);
+ for(const s of rows){if(typeof s.id!=='string'||!(/^[A-Za-z0-9_-]+$/.test(s.id)))continue;const node=e('article','','request');node.append(e('h3',s.estado||'Solicitud'));if(a.id===5){node.append(e('p','Edición: '+(s.formato==='KINDLE'?'Kindle · 30 días':'Papel · 60 días')),e('p','Referencia de solicitud: '+s.id.slice(0,8)),e('p','Recibida: '+fecha(s.creado_en)))}else node.append(e('p','Correo: '+(s.email||'—')),e('p','Pedido: '+(s.pedido_amazon||'—')),e('p','Recibida: '+(s.creado_en||'—')));
+ if(s.trial&&fecha(s.trial.activation_at)!=='—'&&fecha(s.trial.trial_end)!=='—')node.append(e('p','Alta: '+fecha(s.trial.activation_at)+' · Fin '+(a.id===5&&s.formato==='KINDLE'?'30':'60')+' días: '+fecha(s.trial.trial_end),'trial-detail'));
+ const label=e('label','Nota de revisión (opcional)');const nota=document.createElement('textarea');nota.maxLength=500;nota.rows=2;label.append(nota);if(a.id!==5)node.append(label);
  const actions=e('div','','actions'),proof=e('button','Descargar justificante','secondary'),approve=e('button','Autorizar'),reject=e('button',s.estado==='AUTORIZADA'?'Revocar acceso':'Rechazar','danger');
  proof.disabled=!s.justificante_ruta;approve.disabled=true;reject.disabled=s.estado==='RECHAZADA';
  let reviewed=false;
@@ -107,15 +107,16 @@ async function loadList(){
  if(v!==version||a!==selected||!session||action==='autorizar'&&!reviewed)return;
  const prompt=action==='autorizar'?'¿Has revisado el justificante y autorizas este comprador de Aula '+a.id+'?':s.estado==='AUTORIZADA'?'¿Revocar únicamente el acceso de Aula '+a.id+'?':'¿Rechazar la solicitud de Aula '+a.id+'?';
  if(!window.confirm(prompt))return;approve.disabled=reject.disabled=proof.disabled=true;
- try{await request(a,'/admin/solicitudes/'+encodeURIComponent(s.id)+'/'+action,{method:'POST',body:{nota:nota.value}});await refresh();await loadList()}
+ try{await request(a,'/admin/solicitudes/'+encodeURIComponent(s.id)+'/'+action,{method:'POST',body:a.id===5?{confirmado:action==='autorizar'}:{nota:nota.value}});await refresh();await loadList()}
  catch(err){if(err.status===401||err.status===403)clearPrivate();else if(v===version){stat(err.message);proof.disabled=!s.justificante_ruta;approve.disabled=!reviewed||s.estado==='AUTORIZADA';reject.disabled=s.estado==='RECHAZADA'}}
  }
  approve.onclick=()=>decide('autorizar');reject.onclick=()=>decide('rechazar');actions.append(proof,approve,reject);node.append(actions);$('list').append(node)}
  }catch(err){if(v!==version)return;if(err.status===401||err.status===403){clearPrivate();stat('Sesión no autorizada.')}else $('list').replaceChildren(e('p','No se ha podido cargar la lista. Inténtalo otra vez.'))}
 }
 $('check-session').addEventListener('click',authenticate);$('refresh').addEventListener('click',async()=>{await refresh();if(selected)await loadList()});$('back').addEventListener('click',back);$('filter').addEventListener('change',loadList);
-$('logout').addEventListener('click',async()=>{if(!window.confirm('¿Cerrar sesión en la administración y en las aulas de este dispositivo?'))return;loggingOut=true;const old=tokens(localStorage);clearPrivate();for(const t of old)try{await fetch('/aulas/tag/api/auth/logout',{method:'POST',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+t}})}catch(_){}try{localStorage.removeItem('aula2_access_token');localStorage.removeItem('aula3_access_token');localStorage.setItem('aula3_signed_out','1');localStorage.removeItem('aula4_access_token');localStorage.setItem('aula4_signed_out','1')}catch(_){}loggingOut=false;stat('Sesión cerrada.');});
+$('logout').addEventListener('click',async()=>{if(!window.confirm('¿Cerrar sesión en la administración y en las aulas de este dispositivo?'))return;loggingOut=true;const old=tokens(localStorage);clearPrivate();for(const t of old)try{await fetch('/aulas/tag/api/auth/logout',{method:'POST',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+t}})}catch(_){}try{localStorage.removeItem('aula2_access_token');localStorage.removeItem('aula3_access_token');localStorage.setItem('aula3_signed_out','1');localStorage.removeItem('aula4_access_token');localStorage.setItem('aula4_signed_out','1');sessionStorage.removeItem('oporadar_sas_c2_access_token_v1');localStorage.setItem('oporadar_sas_c2_logout',String(Date.now()))}catch(_){}loggingOut=false;stat('Sesión cerrada.');});
 window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&session)refresh()});
 window.addEventListener('storage',event=>{if(['aula2_access_token','aula3_access_token','aula4_access_token'].includes(event.key)){clearPrivate();authenticate()}});
 setInterval(()=>{if(document.visibilityState==='visible'&&session)refresh()},30000);
 authenticate();
+
