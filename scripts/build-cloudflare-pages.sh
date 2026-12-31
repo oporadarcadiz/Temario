@@ -12,6 +12,21 @@ for name in index.html convocatorias.html convocatoria.html estudiar.html ruta.h
   cp "web/$name" "$OUT/$name"
 done
 
+
+# Boletín público: solo la edición vigente, el RSS y archivos de ediciones
+# con nombre ISO de fecha; no copiar directorios privados ni enlaces simbólicos.
+test -f web/boletin.html && test ! -L web/boletin.html
+test -f web/boletin.xml && test ! -L web/boletin.xml
+cp web/boletin.html web/boletin.xml "$OUT/"
+mkdir -p "$OUT/boletin"
+for file in web/boletin/????-??-??.html; do
+  name="${file##*/}"
+  [[ "$name" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.html$ ]] || exit 1
+  test -f "$file" && test ! -L "$file"
+  cp "$file" "$OUT/boletin/$name"
+done
+test -f "$OUT/boletin.html" && test -f "$OUT/boletin.xml"
+
 # Analítica manual, exclusivamente en la lista positiva de páginas públicas.
 # No se inyecta en aulas, cuenta, planificador ni en las funciones.
 cp web/analytics-public-20261224.js "$OUT/analytics-public-20261224.js"
