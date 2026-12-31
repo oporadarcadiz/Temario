@@ -4,7 +4,7 @@ let session='',counts={},altas={},selected=null,version=0,authEpoch=0,installEve
 function e(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
 function stat(m){$('status').textContent=m}
 function setBadge(n){try{if(n===null||n===0){navigator.clearAppBadge?.().catch(()=>{})}else{navigator.setAppBadge?.(n).catch(()=>{})}}catch(_){}}
-function clearPrivate(){clearTemarios();version++;authEpoch++;session='';counts={};altas={};selected=null;setBadge(null);$('list').replaceChildren();$('stats').hidden=true;$('stats').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=false;$('total').textContent='—';$('total-altas').textContent='—';$('summary-note').textContent='Inicia sesión para ver los avisos';$('login').hidden=false;$('logout').hidden=true;$('refresh').disabled=true;draw()}
+function clearPrivate(){clearTemarios();clearMuestras();version++;authEpoch++;session='';counts={};altas={};selected=null;setBadge(null);$('list').replaceChildren();$('stats').hidden=true;$('stats').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=false;$('total').textContent='—';$('total-altas').textContent='—';$('summary-note').textContent='Inicia sesión para ver los avisos';$('login').hidden=false;$('logout').hidden=true;$('refresh').disabled=true;draw()}
 async function request(a,path,{method='GET',body,token=session}={}){
  if(!token)throw Object.assign(Error('Inicia sesión.'),{status:401});
  const options={method,cache:'no-store',credentials:'same-origin',redirect:'error',headers:{Authorization:'Bearer '+token}};
@@ -62,13 +62,31 @@ async function loadTemarios(token,epoch){
   $('temario-peticiones').hidden=false;
  }catch{if(token===session&&epoch===authEpoch)clearTemarios();}
 }
+function clearMuestras(){
+ const sec=$('muestras-contador'); if(!sec)return;sec.hidden=true;$('muestras-contador-list').replaceChildren();
+}
+async function loadMuestras(token,epoch){
+ const first=CLASSES.find(a=>a.id===2);
+ try{
+  const res=await request(first,'/admin/muestras-coleccion',{token}),data=await res.json();
+  if(token!==session||epoch!==authEpoch||loggingOut)return;
+  const labels={'subalterno':'Subalterno','aux-c2':'Auxiliar Diputación C2','tag-a1':'TAG A1','sas-c2':'Auxiliar SAS C2'};
+  if(!data.libros||Object.keys(labels).some(k=>!data.libros[k]||!['hoy','ultimos7dias','total'].every(field=>Number.isSafeInteger(data.libros[k][field])&&data.libros[k][field]>=0)))throw Error('Datos no disponibles');
+  const list=$('muestras-contador-list');list.replaceChildren();
+  for(const [key,label] of Object.entries(labels)){
+   const v=data.libros[key],row=e('p','');
+   row.append(e('strong',label+': '+v.total+' total'),document.createTextNode(' · Hoy '+v.hoy+' · 7 días '+v.ultimos7dias));list.append(row);
+  }
+  $('muestras-contador').hidden=false;
+ }catch{if(token===session&&epoch===authEpoch&&!loggingOut)clearMuestras();}
+}
 async function refresh(){
  if(!session||refreshEpoch===authEpoch)return;const epoch=authEpoch;refreshEpoch=epoch;stat('Actualizando solicitudes…');
  const capture=session;try{
  const entries=await Promise.all(CLASSES.filter(a=>a.api).map(async a=>{try{const r=await request(a,'/admin/resumen');const d=await r.json();return[a.id,count(d.pendientes),null,altaValida(d.altas)]}catch(err){return[a.id,null,err.status,null]}}));
  if(capture!==session||epoch!==authEpoch)return;
  if(entries.some(([id,,status])=>id===2&&(status===401||status===403))){clearPrivate();stat('Tu sesión ha caducado o no tiene permisos.');return}
- for(const [id,n,,a] of entries){counts[id]=n;altas[id]=a;}if(selected&&count(counts[selected.id])===null){version++;selected=null;$('list').replaceChildren();$('stats').replaceChildren();$('stats').hidden=true;$('detail').hidden=true;$('dashboard').hidden=false;}draw();void loadTemarios(capture,epoch);stat(summary(counts)===null?'No se han podido consultar todos los contadores.':'Última comprobación: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))
+ for(const [id,n,,a] of entries){counts[id]=n;altas[id]=a;}if(selected&&count(counts[selected.id])===null){version++;selected=null;$('list').replaceChildren();$('stats').replaceChildren();$('stats').hidden=true;$('detail').hidden=true;$('dashboard').hidden=false;}draw();void loadTemarios(capture,epoch);void loadMuestras(capture,epoch);stat(summary(counts)===null?'No se han podido consultar todos los contadores.':'Última comprobación: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))
  }finally{if(refreshEpoch===epoch)refreshEpoch=null}
 }
 function open(a){

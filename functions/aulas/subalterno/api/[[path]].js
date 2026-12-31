@@ -821,6 +821,12 @@ async function handle(ctx) {
 
   // Panel de administración (solo administradoras registradas).
   // Métricas agregadas y de solo lectura; el acceso requiere la misma guarda del panel.
+  if (p === '/admin/muestras-coleccion') {
+    if(method !== 'GET') throw err(405,'OPERACION_NO_VALIDA','Operación no disponible.');
+    await requireAdmin(ctx, req);
+    const libros=await sbRpc(ctx,'oporadar_resumen_descargas_coleccion',{});
+    return ok({libros});
+  }
   if (p === '/admin/muestra-descargas') {
     if(method !== 'GET') throw err(405,'OPERACION_NO_VALIDA','Operación no disponible.');
     await requireAdmin(ctx, req);
