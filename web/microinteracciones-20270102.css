@@ -1,0 +1,12 @@
+/* OpoRadar Cádiz · Liquid Heart. Solo presentación, sin modificar la cuenta. */
+body.radar-atlantico #opportunity-results .opportunity-card-heart{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;line-height:1;background:transparent;color:#c82f45;border-radius:12px}
+body.radar-atlantico #opportunity-results .opportunity-card-heart:focus-visible,.opo-liquid-detail:focus-visible{outline:3px solid #087d75;outline-offset:3px}
+.opo-liquid-heart{display:block;width:30px;height:30px;flex-shrink:0;overflow:visible;color:#d44450}
+.opo-liquid-line{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.opo-liquid-fill{fill:#e44855;clip-path:inset(100% 0 0 0);transition:clip-path .5s cubic-bezier(.12,.72,.25,1)}
+button[aria-pressed=true]>.opo-liquid-heart .opo-liquid-fill{clip-path:inset(0 0 0 0)}
+button[data-touched=yes][aria-pressed=true]>.opo-liquid-heart{animation:opo-liquid-pop .45s .14s both}
+.opo-liquid-detail{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;min-height:44px;max-width:100%;text-align:left}
+.opo-liquid-detail>.opo-liquid-heart{width:25px;height:25px}
+@keyframes opo-liquid-pop{0%,100%{transform:scale(1)}56%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.opo-liquid-fill,.opo-liquid-heart{animation:none!important;transition:none!important}}
