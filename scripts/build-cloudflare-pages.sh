@@ -137,6 +137,11 @@ for name in estudio.css estudio.js demo.html; do
 done
 test -f functions/lib/ruta-diaria.mjs && test ! -L functions/lib/ruta-diaria.mjs
 cp functions/lib/ruta-diaria.mjs "$OUT/functions/lib/ruta-diaria.mjs"
+# Prueba efímera independiente: sin navegación pública ni activación general.
+mkdir -p "$OUT/reto-prueba" "$OUT/functions/reto-prueba"
+for name in index.html style.css app.js public.js sw.js; do cp "web/reto-prueba/$name" "$OUT/reto-prueba/$name"; done
+for name in api.js config.mjs; do cp "functions/reto-prueba/$name" "$OUT/functions/reto-prueba/$name"; done
+cp functions/lib/reto-push.mjs "$OUT/functions/lib/reto-push.mjs"
 cp functions/package.json "$OUT/functions/package.json"
 # Únicamente el dosier gratuito aprobado, embebido en una función de descarga.
 cp functions/descargar-muestra.js "$OUT/functions/descargar-muestra.js"
