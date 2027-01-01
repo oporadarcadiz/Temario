@@ -41,7 +41,7 @@
     return window.OpoData.deriveState(record,date);
   }
   function validISO(value){return /^\d{4}-\d{2}-\d{2}$/.test(value||'')&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;}
-  function isOpen(record,date=today()){return effectiveState(record,date)==='open'&&validISO(record.applicationsEndOn)&&record.applicationsEndOn>=date&&(!record.applicationsStartOn||(validISO(record.applicationsStartOn)&&record.applicationsStartOn<=date))&&!isArchived(record,date);}
+  function isOpen(record,date=today()){return effectiveState(record,date)==='open'&&(window.OpoData.isPermanentApplication(record,date)||(validISO(record.applicationsEndOn)&&record.applicationsEndOn>=date))&&(!record.applicationsStartOn||(validISO(record.applicationsStartOn)&&record.applicationsStartOn<=date))&&!isArchived(record,date);}
   function daysLeft(record,date=today()){return validISO(record.applicationsEndOn)?(Date.parse(record.applicationsEndOn)-Date.parse(date))/86400000:NaN;}
   function isSoon(record,date=today()){return isOpen(record,date)&&daysLeft(record,date)<=7;}
   function isTracking(record){return ['closed','lists','lists_final','exam','key','results','finished'].includes(effectiveState(record));}
@@ -52,7 +52,9 @@
   // remunerados aunque los gestione una entidad colaboradora.
   function isEligibleOpportunity(record){
     const publicBody=/\b(ayuntamiento|diputaci[oó]n|junta de andaluc[ií]a|universidad|consorcio|mancomunidad|agencia p[uú]blica|entidad local|empresa p[uú]blica|empresa municipal|grupo energ[eé]tico|servicio andaluz de salud|administraci[oó]n p[uú]blica)\b/i;
-    if(publicBody.test(record.organism||''))return true;
+    // Ministerios y organismos estatales también pueden convocar plazas del ámbito validado.
+    const stateBody=/^(ministerio\b|administraci[oó]n de justicia\b|autoridad portuaria\b|agencia estatal\b|organismo aut[oó]nomo\b)/i;
+    if(publicBody.test(record.organism||'')||stateBody.test(String(record.organism||'').trim()))return true;
     const kind=String(record.opportunityType||record.tipo_oportunidad||'').toLowerCase();
     const sponsor=record.publicSponsor||record.organismo_financiador||record.organismo_publico||'';
     return ['public_program','programa_publico'].includes(kind)&&record.remunerated===true&&publicBody.test(sponsor);
@@ -153,9 +155,10 @@
     card.dataset.state=archived?'archived':state;
     card.dataset.urgency=soon?'soon':(!archived&&isTracking(record)?'tracking':'other');
     if(cancellation)card.classList.add('opportunity-row-cancelled');
-    const status=addText('p','opportunity-card-status',cancellation?stateLabel('cancelled'):archived?'Archivada':soon?'Cierra pronto':open?'Inscripción abierta':stateLabel(state));
+    const status=addText('p','opportunity-card-status',cancellation?stateLabel('cancelled'):archived?'Archivada':soon?'Cierra pronto':open?(window.OpoData.isPermanentApplication(record)?'Inscripción permanente':'Inscripción abierta'):stateLabel(state));
     link.append(head,meta,status);
-    if(open){const n=daysLeft(record);link.append(addText('p','opportunity-card-date','Hasta '+dateLabel(record.applicationsEndOn)+(n===0?' · Hoy':n===1?' · Mañana':soon?' · '+n+' días':'')));}
+    if(open&&window.OpoData.isPermanentApplication(record)){link.append(addText('p','opportunity-card-date','Sin fecha de cierre publicada · consultar disponibilidad en el organismo'));}
+    else if(open){const n=daysLeft(record);link.append(addText('p','opportunity-card-date','Hasta '+dateLabel(record.applicationsEndOn)+(n===0?' · Hoy':n===1?' · Mañana':soon?' · '+n+' días':'')));}
     else if(!archived&&isTracking(record)){const latest=lastChange(record);if(validISO(latest.date))link.append(addText('p','opportunity-card-date','Último anuncio: '+dateLabel(latest.date)));}
     const heart=document.createElement('button');heart.type='button';heart.className='opportunity-card-heart';heart.style.setProperty('pointer-events','auto','important');heart.style.zIndex='3';const followed=saved.has(record.id);heart.textContent=followed?'♥':'♡';heart.classList.toggle('is-following',followed);heart.setAttribute('aria-pressed',String(followed));heart.setAttribute('aria-label','Seguir '+record.title);heart.title=followed?'Dejar de seguir esta convocatoria':'Seguir esta convocatoria';heart.addEventListener('click',async event=>{event.preventDefault();event.stopPropagation();await window.OpoAccountReady;const account=window.OpoAccount?.get?.();if(!account){followNotice(record);return;}const wasFollowing=saved.has(record.id);if(wasFollowing)saved.delete(record.id);else saved.add(record.id);const persisted=await save();heart.textContent=wasFollowing?'♡':'♥';heart.classList.toggle('is-following',!wasFollowing);heart.setAttribute('aria-pressed',String(!wasFollowing));heart.setAttribute('aria-label',(wasFollowing?'Seguir ':'Dejar de seguir ')+record.title);heart.title=wasFollowing?'Seguir esta convocatoria':'Dejar de seguir esta convocatoria';followNotice(record,persisted?(wasFollowing?'unfollow':'follow'):'local');});
     card.append(link,heart);
@@ -197,3 +200,4 @@
     revision.textContent=`Selección publicada (última revisión de la base: ${dateLabel(data.reviewedOn)}). Las fechas de consulta no se consideran novedades.${data.notice?' '+data.notice:''}`;render();if(opportunities.some(o=>o.id===requestedPhase))document.getElementById(requestedPhase)?.scrollIntoView({block:'start'});}catch{summary.textContent='No se han podido cargar las convocatorias.';results.replaceChildren(addText('p','opportunity-empty','Recarga la página para volver a intentarlo.'));}}
   load();
 })();
+
