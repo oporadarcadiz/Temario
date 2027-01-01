@@ -145,7 +145,7 @@
     const link=document.createElement('a');link.className='opportunity-card-link';link.href=detail;
     const head=addText('div','opportunity-card-head','');
     head.append(addText('h3','',record.title||'Puesto sin especificar'),addText('p','opportunity-card-organism',record.organism||'Organismo no indicado'));
-    const reference=record.expediente_oficial||record.source_reference||record.reference||record.convocationNumber||record.id;
+    const reference=record.expediente_oficial||record.source_reference||record.expedienteOficial||record.sourceReference||record.reference||record.convocationNumber||record.id;
     const count=isTemporaryRoster(record)?'Listado de '+record.rosterCapacity+' aspirantes · contrataciones según necesidad':record.places==null?'Plazas sin determinar':record.places+' '+(Number(record.places)===1?'plaza':'plazas');
     const meta=addText('p','opportunity-card-reference','Ref. '+reference+' · '+count);
     let state=effectiveState(record);
