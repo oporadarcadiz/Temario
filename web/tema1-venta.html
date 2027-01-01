@@ -276,6 +276,8 @@
 .coleccion-cifras strong{color:#0B2942;font-size:.97rem}
 .coleccion-descarga{width:100%;max-width:100%;align-self:end;justify-content:space-between;min-height:44px;font-size:.87rem}
 .muestra-form.coleccion-descarga{margin:0}.coleccion-descarga span:last-child{flex-shrink:0}
+.coleccion-disponible{color:#14563c;background:#e4f6e8;border-color:#a9d8b8}.coleccion-acciones{display:grid;gap:6px;align-self:end;width:100%;min-width:0}.coleccion-compra{width:100%;justify-content:space-between;font-size:.87rem;box-sizing:border-box}.coleccion-afiliado{font-size:.72rem;color:#52697b;line-height:1.3}
+@media(max-width:750px){.coleccion-acciones{grid-column:1/-1}.coleccion-compra{font-size:.85rem}}
 .seccion-subalterno{margin:10px 0 1px}
 @media(max-width:750px){
  .coleccion-proxima{padding-top:5px}
@@ -380,14 +382,14 @@
         <article class="coleccion-libro coleccion-tag-a1" aria-labelledby="libro-tag-a1">
           <img class="coleccion-portada" src="/assets/libro-test-tag-a1-portada.webp" width="858" height="1225" loading="lazy" decoding="async" alt="Portada del Libro Test TAG A1 de OpoRadarCádiz">
           <div class="coleccion-datos">
-            <span class="coleccion-estado">Próximamente a la venta</span>
+            <span class="coleccion-estado coleccion-disponible">Disponible en Amazon</span>
             <p class="coleccion-codigo">TAG A1</p>
             <h3 id="libro-tag-a1">Técnico/a de Administración General</h3>
             <p class="coleccion-organismo">Bolsa · Diputación de Cádiz</p>
             <ul class="coleccion-cifras" aria-label="Contenido del libro"><li><strong>1.305</strong> preguntas</li><li><strong>35</strong> temas</li></ul>
-            <p class="coleccion-metodo">Preguntas de exámenes anteriores, fichas de estudio esencial, aula virtual y simulacros.</p>
+            <p class="coleccion-metodo">Preguntas de exámenes anteriores, fichas de estudio esencial, aula virtual y simulacros. 60 días incluidos con la edición en papel desde la activación verificada.</p>
           </div>
-          <form class="muestra-form coleccion-descarga" method="post" action="/descargar-muestra-coleccion?libro=tag-a1"><button type="submit" class="btn-muestra coleccion-descarga" aria-label="Descargar muestra gratuita del Libro Test TAG A1"><span>Descargar muestra gratuita</span><span aria-hidden="true">↓</span></button></form>
+          <div class="coleccion-acciones"><a class="btn-amazon coleccion-compra" href="https://www.amazon.es/dp/B0HY9L1WQT/ref=nosim?tag=quepercha.es-21" target="_blank" rel="noopener noreferrer sponsored" aria-label="Comprar Libro Test TAG A1 en Amazon, enlace de afiliado">Comprar en Amazon <span aria-hidden="true">↗</span></a><form class="muestra-form coleccion-descarga" method="post" action="/descargar-muestra-coleccion?libro=tag-a1"><button type="submit" class="btn-muestra coleccion-descarga" aria-label="Descargar muestra gratuita del Libro Test TAG A1"><span>Descargar muestra gratuita</span><span aria-hidden="true">↓</span></button></form><small class="coleccion-afiliado">Enlace de afiliado de Amazon.</small></div>
         </article>
         <article class="coleccion-libro coleccion-sas-c2" aria-labelledby="libro-sas-c2">
           <img class="coleccion-portada" src="/assets/libro-test-sas-c2-portada.webp" width="858" height="1225" loading="lazy" decoding="async" alt="Portada del Libro Test SAS C2 de OpoRadarCádiz">
@@ -477,7 +479,7 @@
 <script>
 /* Cuenta clics voluntarios de la web sin impedir la navegación a Amazon. */
 (() => {
-  const links=document.querySelectorAll('a[href="https://link.amazon/B0aPLCznu"]');
+  const links=document.querySelectorAll('a[href="https://link.amazon/B0aPLCznu"],a.coleccion-compra[href="https://www.amazon.es/dp/B0HY9L1WQT/ref=nosim?tag=quepercha.es-21"]');
   function contar(event){
     if (!event.isTrusted || (event.type==='auxclick' && event.button!==1)) return;
     fetch('/contar-clic-amazon',{method:'POST',credentials:'omit',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer'}).catch(()=>{});
