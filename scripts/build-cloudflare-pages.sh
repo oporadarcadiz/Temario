@@ -50,7 +50,7 @@ cp web/calendar.js "$OUT/calendar-20261223.js"
 cp web/convocatoria.js "$OUT/convocatoria-seo2-20261223.js"
 cp web/convocatoria.js "$OUT/convocatoria-fases-20261224.js"
 cp web/phase-roadmap-20261224.js "$OUT/phase-roadmap-20261224.js"
-for name in styles.css radar-atlantico.css convocatorias-compact.css guias-oposiciones-20261223.css; do
+for name in styles.css radar-atlantico.css convocatorias-compact.css guias-oposiciones-20261223.css microinteracciones-20270102.css; do
   test -f "web/$name"
   cp "web/$name" "$OUT/$name"
 done
