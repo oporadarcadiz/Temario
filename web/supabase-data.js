@@ -91,6 +91,17 @@
       eventUrl(e)===c.url&&eventDate(e)===c.publishedOn&&/anulad|sin efectos|suspendid/i.test(eventTitle(e)));
     return official?c:null;
   }
+  // Una fecha ausente sigue siendo desconocida salvo apertura permanente verificada.
+  // El estado explícito requiere fuente y fecha de comprobación; no usa la vigencia de la bolsa como cierre.
+  function isPermanentApplication(record,date=todayISO()){
+    const checked=record?.applicationStatusCheckedOn;
+    return lower(record?.applicationStatus)==='permanent_open'&&record?.opportunityType==='pool'&&
+      record?.processType==='pool'&&record?.published===true&&record?.approved===true&&
+      APPROVED.includes(lower(record?.publicationStatus))&&record?.applicationsEndOn==null&&
+      validDate(checked)&&checked<=date&&safeUrl(record?.applicationStatusSourceUrl)&&
+      (!record?.applicationsStartOn||(validDate(record.applicationsStartOn)&&record.applicationsStartOn<=date))&&
+      (!record?.reviewBefore||(validDate(record.reviewBefore)&&record.reviewBefore>date));
+  }
   // Prioridad excluyente: la novedad oficial más avanzada gana, sin crear otra ficha.
   function deriveState(record,date=todayISO()){
     if(verifiedCancellation(record,date))return 'cancelled';
@@ -115,6 +126,7 @@
        hasEvent(record,['lista_provisional','listas_provisionales','admission_lists','lists'],/lista provisional/i))return 'lists';
 
     if(app==='closed'||app==='cerrado'||status==='closed'||raw==='closed'||(validDate(end)&&end<date))return 'closed';
+    if(app==='permanent_open')return isPermanentApplication(record,date)?'open':'review';
     if(raw==='open'||status==='open'){
       if(validDate(start)&&start>date)return 'published';
       if(!validDate(end))return 'review';
@@ -133,6 +145,7 @@
     if(state==='cancelled')inscription='Inscripción: sin plazo vigente derivado de unas bases anuladas o suspendidas.';
     else if(ADVANCED_STATES.has(state)||lower(record?.applicationStatus)==='closed'||lower(record?.applicationStatus)==='cerrado'||
             state==='closed'||(validDate(end)&&end<date))inscription='Inscripción: cerrada. La ficha original sigue activa para el seguimiento de las novedades oficiales.';
+    else if(state==='open'&&isPermanentApplication(record,date))inscription='Inscripción: permanente, sin fecha de cierre publicada. Consulta en el organismo si sigue habiendo disponibilidad en la bolsa.';
     else if(state==='open')inscription='Inscripción: abierta según las fechas publicadas en la fuente oficial.';
     else if(state==='review')inscription='Inscripción: pendiente de verificar en el organismo; no se presenta como abierta.';
     else inscription='Inscripción: convocatoria publicada; consulta el organismo para confirmar el plazo.';
@@ -153,7 +166,7 @@
   }
 
   window.OpoData={
-    STATE_LABELS,stateLabel,deriveState,dedupeHistory,verifiedCancellation,periodInfo,
+    STATE_LABELS,stateLabel,deriveState,dedupeHistory,verifiedCancellation,periodInfo,isPermanentApplication,
     normalize(record,dbEvents=[]){
       const d=record?.data&&typeof record.data==='object'?record.data:(record||{});
       const id=record?.id||d.id;
@@ -222,3 +235,4 @@
   };
   if(typeof module!=='undefined'&&module.exports)module.exports=window.OpoData;
 })();
+
