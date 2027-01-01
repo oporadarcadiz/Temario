@@ -191,7 +191,7 @@
         applicationStatus:d.applicationStatus||d.estado_inscripcion||record?.application_status||null,
         lastEventType:d.lastEventType||d.ultimo_tipo_evento||record?.ultimo_tipo_evento||null,
         closure:d.closure||record?.closure||null,
-        sourceReference:d.source_reference||record?.source_reference||null,
+        sourceReference:d.sourceReference||d.source_reference||record?.source_reference||null,
         expedienteOficial:d.expediente_oficial||record?.expediente_oficial||null,
         publishedOn:d.publishedOn||d.fecha_publicacion_inicial,
         boePublishedOn:d.boePublishedOn||d.fecha_publicacion_boletin||d.publishedOn||d.fecha_publicacion_inicial,
