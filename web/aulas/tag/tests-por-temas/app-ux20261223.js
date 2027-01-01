@@ -394,11 +394,15 @@ async function cargarCatalogo() {
   } else {
     $('#header-note-texto').textContent = 'Banco definitivo · 1.305 preguntas · progreso compartido';
   }
-  // Arranque del banco definitivo: todos los temas seleccionados y 10 preguntas.
+  // Ruta diaria: solo preselección de un tema real, sin iniciar sesión automáticamente.
+  const ruta = new URLSearchParams(location.search);
+  const temaRuta = ruta.get('ruta') === 'diaria' && /^\d{1,2}$/.test(ruta.get('tema') || '') ? Number(ruta.get('tema')) : null;
+  const elegido = estado.catalogo.temas.find(t => Number(t.id) === temaRuta && t.total > 0);
+  estado.temasSeleccionados.clear();
   for (const tema of estado.catalogo.temas) {
-    if (tema.total > 0) estado.temasSeleccionados.add(tema.id);
+    if (tema.total > 0 && (!elegido || tema.id === elegido.id)) estado.temasSeleccionados.add(tema.id);
   }
-  estado.cantidad = null;
+  estado.cantidad = elegido ? 10 : null;
   renderTemas();
   renderCantidades();
   actualizarDisponibilidad();

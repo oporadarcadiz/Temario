@@ -129,6 +129,14 @@ rm -f "$OUT/aulas/subalterno/tests-por-temas/server-preview.mjs" \
       "$OUT/aulas/subalterno/te-explicamos/fixtures.json"
 
 # Backend server-only de Supabase (Cloudflare Pages Functions). Sin banco local.
+# Ruta diaria: activos compartidos públicos explícitos; backend solo en Functions.
+mkdir -p "$OUT/aulas/estudio-diario" "$OUT/functions/lib"
+for name in estudio.css estudio.js demo.html; do
+  test -f "web/aulas/estudio-diario/$name" && test ! -L "web/aulas/estudio-diario/$name"
+  cp "web/aulas/estudio-diario/$name" "$OUT/aulas/estudio-diario/$name"
+done
+test -f functions/lib/ruta-diaria.mjs && test ! -L functions/lib/ruta-diaria.mjs
+cp functions/lib/ruta-diaria.mjs "$OUT/functions/lib/ruta-diaria.mjs"
 cp functions/package.json "$OUT/functions/package.json"
 # Únicamente el dosier gratuito aprobado, embebido en una función de descarga.
 cp functions/descargar-muestra.js "$OUT/functions/descargar-muestra.js"

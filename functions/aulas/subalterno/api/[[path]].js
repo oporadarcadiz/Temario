@@ -1,3 +1,4 @@
+import { rutaDiaria } from '../../../lib/ruta-diaria.mjs';
 /* OpoRadarCádiz · Aula 2 · backend Cloudflare Pages.
    Única fuente de datos: Supabase (auth.users + aula2_*).
    El banco privado NO está en este repositorio público: vive en la tabla
@@ -615,6 +616,8 @@ async function handle(ctx) {
   const method = String(req.method || 'GET').toUpperCase();
 
   if (method === 'GET' && p === '/health') return ok({ estado: 'ok' });
+  if (p === '/aula/ruta-diaria') return rutaDiaria({ctx,req,aula:2,sb,requireActiva,consumirLimite,ok,err});
+
   if (method === 'GET' && p === '/csrf') return ok({ csrf: 'bearer-' + Date.now().toString(36) });
 
   function redirectAutorizado(req, body) {

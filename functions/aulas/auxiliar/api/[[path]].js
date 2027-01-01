@@ -1,3 +1,4 @@
+import { rutaDiaria } from '../../../lib/ruta-diaria.mjs';
 const { practicaAuxRoute } = (() => {
 /* Ficha 7, server-only scoring logic. Content is retrieved through the existing
    authenticated service-role request; this module includes no question keys. */
@@ -599,6 +600,8 @@ async function handle(ctx) {
   }
   if (method === 'GET' && p === '/health') return ok({ estado: env(ctx,'AULA3_ENABLED')==='1'?'ok':'preparacion', aula:3 });
   if(env(ctx,'AULA3_ENABLED')!=='1') throw err(503,'AULA_EN_PREPARACION','Aula 3 está en preparación. Aún no se admiten solicitudes.');
+  if (p === '/aula/ruta-diaria') return rutaDiaria({ctx,req,aula:3,sb,requireActiva,consumirLimite,ok,err});
+
   if (method === 'GET' && p === '/csrf') return ok({ csrf: 'bearer-' + Date.now().toString(36) });
 
   function redirectAutorizado(req, body) {

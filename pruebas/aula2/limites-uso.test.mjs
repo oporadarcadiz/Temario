@@ -1,11 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-const api=readFileSync(new URL('../../functions/aulas/subalterno/api/[[path]].js',import.meta.url),'utf8');
 const env={SUPABASE_URL:'https://synthetic.invalid',SUPABASE_SERVICE_ROLE_KEY:'server-test-only',SUPABASE_ANON_KEY:'anon-test-only'};
 const uid='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
 const req=(path,body,token='active',ip='')=>({env,request:new Request('https://qa.synthetic.invalid/aulas/subalterno/api'+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(ip?{'CF-Connecting-IP':ip}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})})});
-const newApi=async()=>import('data:text/javascript;base64,'+Buffer.from(api+'\n// '+crypto.randomUUID()).toString('base64'));
+const newApi=async()=>{const url=new URL('../../functions/aulas/subalterno/api/[[path]].js',import.meta.url);url.searchParams.set('test',crypto.randomUUID());return import(url.href);};
 const json=(d,status=200)=>Response.json(d,{status});
 test('OTP aplica límite antes del proveedor, HMAC no revela correo/IP y 429 incluye Retry-After',async t=>{
   const {onRequest}=await newApi(),old=fetch;t.after(()=>globalThis.fetch=old);

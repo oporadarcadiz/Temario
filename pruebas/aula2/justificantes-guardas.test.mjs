@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-const api=readFileSync(new URL('../../functions/aulas/subalterno/api/[[path]].js',import.meta.url),'utf8');
-const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(api).toString('base64'));
+const { onRequest } = await import(new URL('../../functions/aulas/subalterno/api/[[path]].js', import.meta.url).href);
 const env={SUPABASE_URL:'https://synthetic.invalid',SUPABASE_ANON_KEY:'synthetic-anon',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service'};
 const buyer='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa', other='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb', admin='cccccccc-cccc-4ccc-cccc-cccccccccccc';
 const png=Buffer.alloc(70); Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).copy(png);

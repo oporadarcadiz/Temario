@@ -114,6 +114,8 @@ body.a2-ux-home #a2-app-install p{line-height:1.28}
 }
 @media(prefers-reduced-motion:reduce){body.a2-ux-home .card{transition:none!important}}
 </style>
+  <link rel="stylesheet" href="../estudio-diario/estudio.css">
+  <script src="../estudio-diario/estudio.js" defer></script>
 </head>
 <body class="a2-ux-home">
   <header class="site-header"><div class="wrap header-inner">
@@ -143,7 +145,7 @@ body.a2-ux-home #a2-app-install p{line-height:1.28}
 
  <section id="a2-app-install" class="a2-app-install" aria-labelledby="a2-app-install-title" hidden>
    <div class="a2-app-install-head"><img src="assets/aula3-app-192.png" width="46" height="46" alt="Logotipo de OpoRadar Cádiz · AUX C2">
-     <div><h2 id="a2-app-install-title">Llévate AUX C2 en el móvil</h2><p id="a2-app-note">Accede a las seis modalidades sin volver a escanear el QR.</p></div>
+     <div><h2 id="a2-app-install-title">Llévate AUX C2 en el móvil</h2><p id="a2-app-note">Accede a las siete modalidades sin volver a escanear el QR.</p></div>
      <button id="a2-install-button" type="button" class="a2-app-button" aria-controls="a2-install-details" aria-expanded="false">Añadir al móvil</button></div>
    <details id="a2-install-details"><summary>Instrucciones de instalación</summary>
      <div class="a2-app-steps"><div><strong>Android · Chrome</strong><p>Abre el menú ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p></div>
@@ -151,7 +153,9 @@ body.a2-ux-home #a2-app-install p{line-height:1.28}
      <p>Usa tu mismo correo autorizado. Si la sesión caduca, solicita un enlace nuevo. Necesitas conexión a internet para practicar: no se descargan las preguntas privadas para uso sin conexión.</p>
    </details>
  </section>
- <div class="grid-title-row"><h2 id="grid-title">Las seis modalidades</h2><div data-a2-when="visitante"><p>Conócelas antes de empezar. Las preguntas requieren acceso confirmado.</p></div><div data-a2-when="confirmado"><p>Disponibles cuando se autorice tu compra.</p></div><div data-a2-when="autorizado"><p>Elige lo que quieras entrenar.</p></div></div>
+ <section id="rd-home" class="rd" hidden aria-label="Mi estudio de hoy"></section>
+ <div data-a2-when="visitante"><a class="ux-link" href="../estudio-diario/demo.html">Probar una sesión gratuita (muestra de Subalterno) →</a></div>
+ <div class="grid-title-row"><h2 id="grid-title">Las siete modalidades</h2><div data-a2-when="visitante"><p>Conócelas antes de empezar. Las preguntas requieren acceso confirmado.</p></div><div data-a2-when="confirmado"><p>Disponibles cuando se autorice tu compra.</p></div><div data-a2-when="autorizado"><p>Elige lo que quieras entrenar.</p></div></div>
     <section class="grid" aria-label="Modalidades de práctica">
       <a class="card blue" href="tests-por-temas/"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h9M5 12h9M5 18h6"/><path d="m16 17 1.5 1.5L21 15"/></svg></span><span class="number"><b>1</b></span></span><h2>Tests por temas</h2><p>Elige temas y entrena con preguntas del libro.</p><span class="card-meta">10 · 20 · 40 · 60 preguntas</span><span class="cta"><span class="cta-label" data-practice="Empezar test" data-preview="Ver tests por temas">Ver tests por temas</span> <span aria-hidden="true">→</span></span></a>
       <a class="card green" href="tests-aleatorios/"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l10 10h3"/><path d="m17 14 3 3-3 3"/><path d="M4 17h3l3-3M17 7h3"/><path d="m17 4 3 3-3 3"/></svg></span><span class="number"><b>2</b></span></span><h2>Tests aleatorios</h2><p>Mezcla todo el temario, sin repetir en la sesión.</p><span class="card-meta">Selección aleatoria</span><span class="cta"><span class="cta-label" data-practice="Empezar test" data-preview="Ver test aleatorio">Ver test aleatorio</span> <span aria-hidden="true">→</span></span></a>
@@ -162,7 +166,7 @@ body.a2-ux-home #a2-app-install p{line-height:1.28}
 <a class="card blue" id="aux-f7-card" hidden href="supuestos-practicos/" style="--accent:#0f766e;display:none"><span class="card-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="13" rx="2"/><path d="M8 21h8M12 16v5M7 8h10M7 12h6"/></svg></span><span class="number"><b>7</b></span></span><h2>Supuestos prácticos</h2><p>Resuelve expedientes, documentos y ejercicios de informática con corrección razonada.</p><span class="card-meta">Tercer ejercicio · práctica</span><span class="cta"><span class="cta-label">Entrar →</span></span></a>
     </section>
     <section class="progress" aria-labelledby="progreso"><h2 id="progreso">Estudia a tu ritmo</h2><p>Practica por temas, vuelve a tus errores y retoma las sesiones disponibles en cada modalidad.</p><div data-a2-when="autorizado"><a class="ux-link" href="mis-errores/">Ver mi progreso y errores →</a></div><div data-a2-when="visitante"><p>Confirma tu acceso para empezar a guardar tu aprendizaje.</p></div></section>
-    <section class="access" id="acceso" aria-live="polite"><h2 id="acceso-titulo">Acceso al aula</h2><p id="acceso-texto">Accede con el enlace enviado a tu correo. Solo los compradores autorizados pueden utilizar las seis fichas.</p><a class="button" href="solicitud-acceso.html">Solicitar acceso</a></section>
+    <section class="access" id="acceso" aria-live="polite"><h2 id="acceso-titulo">Acceso al aula</h2><p id="acceso-texto">Accede con el enlace enviado a tu correo. Solo los compradores autorizados pueden utilizar las siete fichas.</p><a class="button" href="solicitud-acceso.html">Solicitar acceso</a></section>
   </main>
   <footer class="footer"><div class="wrap footer-inner"><strong>Cada pregunta te acerca a tu plaza.</strong><nav><a href="../../privacidad.html">Privacidad</a><a href="../../condiciones.html">Condiciones</a></nav></div></footer>
   <script>

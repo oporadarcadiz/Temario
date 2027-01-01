@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
-const api = readFileSync(new URL('../../functions/aulas/subalterno/api/[[path]].js', import.meta.url), 'utf8');
-const { onRequest } = await import('data:text/javascript;base64,' + Buffer.from(api).toString('base64'));
+const { onRequest } = await import(new URL('../../functions/aulas/subalterno/api/[[path]].js', import.meta.url).href);
 
 const env = { SUPABASE_URL: 'https://synthetic.invalid', SUPABASE_SERVICE_ROLE_KEY: 'server-test-only', SUPABASE_ANON_KEY: 'anon-test-only' };
 
