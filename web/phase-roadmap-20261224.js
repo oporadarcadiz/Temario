@@ -50,8 +50,10 @@
     const p=norm(r.processType),sys=norm(r.selectionSystem||r.sistema_acceso);
     const pool=p==='pool'||r.opportunityType==='temporary_roster'||/\bbolsa\b/.test(p);
     const combined=['combined','concurso_oposicion','concurso-oposicion'].includes(p)||/concurso[- ]oposicion/.test(sys);
-    const pureMerit=!combined&&(p==='merit'||p==='concurso'||/^(merit|concurso de meritos|concurso puro)\b/.test(sys));
-    const knownExam=!pureMerit&&(combined||p==='opposition'||p==='oposicion'||/\boposicion\b/.test(sys));
+    const noKnowledgeExam=r.knowledgeExamRequired===false;
+    const assessedMerits=r.meritAssessment===true;
+    const pureMerit=!combined&&(p==='merit'||p==='concurso'||/^(merit|concurso de meritos|concurso puro)\b/.test(sys)||(noKnowledgeExam&&assessedMerits));
+    const knownExam=!noKnowledgeExam&&!pureMerit&&(combined||p==='opposition'||p==='oposicion'||/\boposicion\b/.test(sys));
     const examEvent=find('examdate'),examOn=examEvent?parseExam(examEvent):'';
     const examHeld=find('examheld')||find('key')||find('keyfinal');
     const prov=find('provisional'),def=find('definitive');
@@ -60,24 +62,25 @@
     const base=validDate(r.publishedOn)&&r.publishedOn<=today&&https(r.url);
     const end=r.applicationsEndOn,start=r.applicationsStartOn;
     const source=[r.deadlineSourceUrl,r.applicationStatusSourceUrl,r.applicationSourceUrl,r.boeUrl,r.url].find(https);
-    const open=state==='open'&&validDate(end)&&end>=today&&(!validDate(start)||start<=today);
+    const permanent=root?.OpoData?.isPermanentApplication(r,today)===true;
+    const open=state==='open'&&(permanent||(validDate(end)&&end>=today&&(!validDate(start)||start<=today)));
     const closed=state!=='cancelled'&&(state==='closed'||['closed','cerrada','cerrado'].includes(norm(r.applicationStatus))||(validDate(end)&&end<today&&state!=='review')||['lists','lists_final','exam','key','results','finished'].includes(state));
     const stages=[
       s('oep','Oferta de empleo',ev(find('oep'))||(base&&/\bOEP\b|oferta de empleo p[uú]blico/i.test(str(r.offer))?{status:'done',note:'OEP identificada · '+str(r.offer),url:r.url}:null)),
       s('bases','Bases y convocatoria',base?{status:'done',note:'Publicadas · '+fmt(r.publishedOn),url:r.url}:null),
-      s('applications','Inscripción',closed?{status:'done',note:validDate(end)&&end<today?'Cerrada · '+fmt(end):'Plazo cerrado',url:source}:open?{status:'current',note:'Abierta hasta '+fmt(end),url:source}:validDate(start)&&start>today&&source?{status:'pending',note:'Apertura · '+fmt(start),url:source}:(find('opening')?{status:'current',note:'Apertura anunciada · confirmar fechas',url:find('opening').url}:null)),
+      s('applications','Inscripción',closed?{status:'done',note:validDate(end)&&end<today?'Cerrada · '+fmt(end):'Plazo cerrado',url:source}:open?{status:'current',note:permanent?'Inscripción permanente · sin fecha de cierre publicada':'Abierta hasta '+fmt(end),url:source}:validDate(start)&&start>today&&source?{status:'pending',note:'Apertura · '+fmt(start),url:source}:(find('opening')?{status:'current',note:'Apertura anunciada · confirmar fechas',url:find('opening').url}:null)),
       s('provisional','Lista provisional',ev(prov)),
       s('correction','Subsanaciones',correction&&(correctionEnd<today||def&&date(def)>=date(correction))?{status:'done',note:'Plazo terminado · '+fmt(correctionEnd),url:correction.url}:correction&&correctionEnd>=today?{status:'current',note:'Hasta '+fmt(correctionEnd)+' · ya inscritos',url:correction.url}:null),
       s('definitive','Lista definitiva',ev(def))
     ];
     // A scheduled date does not prove that the exercise took place.
-    if(!pureMerit){
+    if(!pureMerit&&!noKnowledgeExam){
       stages.push(s('examdate','Fecha de examen',examEvent?{status:'done',note:examOn?'Anunciada · '+fmt(examOn):'Fecha anunciada · consultar',url:examEvent.url}:null),
         s('examheld','Realización de pruebas',examHeld?ev(examHeld,'Prueba realizada'):examOn?{status:'pending',note:examOn<today?'Fecha pasada · sin confirmar':'Prevista · '+fmt(examOn),url:examEvent.url}:null),
         s('key','Plantilla de respuestas',ev(find('key'),'Plantilla publicada')||(!knownExam?{status:'unknown',note:'Si hay prueba tipo test'}:null)),
         s('claims','Impugnación de preguntas',(find('claims')?{status:'unknown',note:'Trámite anunciado · consultar plazo',url:find('claims').url}:null)||(!knownExam?{status:'unknown',note:'Según las bases'}:null)),
         s('keyfinal','Plantilla definitiva',ev(find('keyfinal'),'Publicada')||(!knownExam?{status:'unknown',note:'Si hay prueba tipo test'}:null)));
-    }else{
+    }else if(!pool){
       stages.push(s('examdate','Fecha de examen',{status:'na',note:'No aplica: concurso de méritos'}),s('examheld','Realización de pruebas',{status:'na',note:'No aplica'}),s('key','Plantilla de respuestas',{status:'na',note:'No aplica'}),s('claims','Impugnación de preguntas',{status:'na',note:'No aplica'}),s('keyfinal','Plantilla definitiva',{status:'na',note:'No aplica'}));
     }
     stages.push(s('results','Resultados',ev(find('results'))),
@@ -121,3 +124,4 @@
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(root)root.OpoPhase=api;
 })(typeof window==='undefined'?null:window);
+
